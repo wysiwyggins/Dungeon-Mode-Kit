@@ -70,6 +70,10 @@ export const ActorStates = {
      * @returns {boolean} True if state was applied, false if immune or already has state
      */
     applyState(stateName, stateData, options = {}) {
+        // Item-domain states (`domain: "item"`) describe item attributes and only
+        // drive UI indicators; they never attach to an actor.
+        if (stateData?.domain === 'item') return false;
+
         // Player-perception states (hallucinating) and states written from the
         // player's point of view (player_only) still only make sense on the
         // player-controlled actor.

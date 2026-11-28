@@ -255,5 +255,13 @@
     "effect_description": "You're held fast",
     "on_apply_message": "[actor_name] is stuck fast!",
     "on_remove_message": "[actor_name] breaks free!"
+  },
+
+  "protected": {
+    "domain": "item",
+    "name": "Protected",
+    "indicator": "[]",
+    "tint": "#2F6FFF",
+    "description": "It is protected from acid."
   }
 }

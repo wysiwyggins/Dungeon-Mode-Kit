@@ -963,7 +963,7 @@ function initRefFields() {
     const { keysOf } = RefFields;
     RefFields.define('item', { file: 'items.json', names: () => keysOf(state.mergedItems),
         label: (k) => state.mergedItems[k]?.name });
-    RefFields.define('state', { file: 'states.json', names: () => keysOf(state.mergedStates),
+    RefFields.define('state', { file: 'states.json', names: () => RefFields.actorStateKeysOf(state.mergedStates),
         label: (k) => state.mergedStates[k]?.name });
     RefFields.define('vfx', { file: 'vfx.json', names: () => keysOf(state.mergedEffects) });
     RefFields.define('sound', { file: 'sounds.json', names: () => state.soundNames || [] });

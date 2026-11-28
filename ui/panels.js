@@ -100,7 +100,7 @@ export const UIPanels = {
                 const letter = String.fromCharCode(97 + i); // 'a', 'b', 'c', etc.
                 // Use getDisplayName() for identification-aware display, truncated for UI
                 let displayName = item.getDisplayName ? item.getDisplayName() : item.name;
-                displayName = this.colorizeItemName(this.truncateText(displayName, 26));
+                displayName = this.decorateItemName(item, displayName, 26);
                 let itemText = `${letter})   ${displayName}`; // Two spaces: tile (offset 5) + blank gap (offset 6)
                 if (item.count > 1) {
                     itemText += ` (×${item.count})`;
@@ -1042,9 +1042,11 @@ export const UIPanels = {
         const description = item.getPanelDescription?.();
         if (description) push(description);
 
-        if (item.getAttribute?.('protected')) {
+        // Item states (domain "item" in states.json) describe themselves
+        const stateLines = this.getItemStates(item).map(def => def.description).filter(Boolean);
+        if (stateLines.length) {
             gap();
-            push('It is protected from acid.');
+            for (const line of stateLines) push(line);
         }
 
         // Detect magic: name what was sensed (the eye beside it in the pack says the same)

@@ -195,6 +195,14 @@ An `enchantable` weapon or armor carries an `enchantment` bonus, shown as a suff
 
 A negative enchantment makes the item `cursed`. Cursed equipment can't be taken off once worn.
 
+### Item states
+
+Entries in `data/states.json` with `"domain": "item"` mark items instead of actors, the way `domain` splits `types.json`. The entry's key is an item attribute. Any item carrying that attribute shows the `indicator` in the entry's `tint` around its name in inventory and item menus: one character goes before the name, and two enclose it. The entry's `description` appears in the item's panel. Item states never apply to actors and aren't offered as `apply_state` choices.
+
+```json
+"protected": { "domain": "item", "name": "Protected", "indicator": "[]", "tint": "#2F6FD0", "description": "It is protected from acid." }
+```
+
 ### Good and bad magic
 
 Detect magic shows each item's polarity, following Brogue. Curses and negative enchantments are bad. Otherwise `magic_polarity` decides, set to `"good"` or `"bad"`. The magic item types default to good, and harmful items override it.

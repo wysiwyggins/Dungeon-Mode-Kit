@@ -22,6 +22,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Variable fields in the actor and personality editors.** The personality editor's Flags section has `provoked_variable`, and the actor editor's Combat group has a Provoked Variable override and a Player Kill Sets list. Each one suggests the open prototype's declared variables and warns about names it doesn't declare.
 - **Wants field in the actor editor.** The Combat group has a Wants field for the item or type an actor trades for in dialogue, suggesting item ids and types.
 - **Arrow-key menu selection.** In the dialogue window, confirm dialog, inventory and item menus, the arrow keys move a highlight through the choices and Enter picks it, alongside letter keys and clicks. The pointer highlights the choice it's over too (`ui/options.js`).
+- **Item states.** A `states.json` entry with `"domain": "item"` gives an item attribute a tinted glyph or pair of brackets around the item's name in inventory and item menus, plus a description line for its panel. Protected items now show in blue brackets.
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
 
 ### Fixed

@@ -966,7 +966,7 @@ export const UIMenus = {
             const item = player.inventory[i];
             const letter = String.fromCharCode(97 + i); // 'a', 'b', 'c', etc.
             let displayName = item.getDisplayName ? item.getDisplayName() : item.name;
-            displayName = this.colorizeItemName(this.truncateText(displayName, 26));
+            displayName = this.decorateItemName(item, displayName, 26);
             let itemText = `${letter})  ${displayName}`;
             // Mark equipped items
             if (player.isItemEquipped(item)) {
@@ -1147,7 +1147,7 @@ export const UIMenus = {
                 const item = entry.item;
                 const letter = String.fromCharCode(97 + i); // 'a', 'b', 'c', etc.
                 let displayName = item.getDisplayName ? item.getDisplayName() : item.name;
-                displayName = this.colorizeItemName(this.truncateText(displayName, 24));
+                displayName = this.decorateItemName(item, displayName, 24);
 
                 const isEquipped = player.isItemEquipped(item);
                 let status = '';
@@ -1307,7 +1307,7 @@ export const UIMenus = {
             const item = this.useMenuItems[i];
             const letter = String.fromCharCode(97 + i);
             let displayName = item.getDisplayName ? item.getDisplayName() : item.name;
-            displayName = this.colorizeItemName(this.truncateText(displayName, 22));
+            displayName = this.decorateItemName(item, displayName, 22);
             // Same row shape as the other item menus: polarity icon in the gap
             // before the tile, tile in the gap before the name.
             lines.push(`  ${letter})  ${displayName}`);

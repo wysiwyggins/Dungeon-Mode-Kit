@@ -630,7 +630,7 @@ function initRefFields() {
     const { keysOf } = RefFields;
     RefFields.define('actor', { file: 'actors.json', names: () => keysOf(state.actors),
         label: k => state.actors[k]?.name });
-    RefFields.define('state', { file: 'states.json', names: () => keysOf(state.states),
+    RefFields.define('state', { file: 'states.json', names: () => RefFields.actorStateKeysOf(state.states),
         label: k => state.states[k]?.name });
     RefFields.define('sound', { file: 'sounds.json', names: () => state.soundNames });
     // Path-drawing effects are labelled so they stand out in the dropdown.

@@ -7,7 +7,7 @@
 
 import { installMethods } from '../core/mixin.js';
 import { MAGIC_POLARITY_TILE, MAGIC_POLARITY_TINTS } from '../engine/render/overlays.js';
-import { TILE_HEIGHT, TILE_WIDTH } from '../core/util.js';
+import { TILE_HEIGHT, TILE_WIDTH, parseTint } from '../core/util.js';
 import { UIAiming } from './aiming.js';
 import { UIDialogue } from './dialogue.js';
 import { UIMenus } from './menus.js';
@@ -864,6 +864,42 @@ export class InterfaceManager {
             return this.markup('Cursed', this.cursedColor) + name.slice('Cursed'.length);
         }
         return name;
+    }
+
+    /**
+     * The item states this item currently shows: every states.json entry with
+     * `domain: "item"` whose key is an attribute set on the item, in file order.
+     * @param {Item} item
+     * @returns {Array<Object>} Matching item-state definitions
+     */
+    getItemStates(item) {
+        const library = this.engine?.globalStates || {};
+        return Object.entries(library)
+            .filter(([attr, def]) => def?.domain === 'item' && item?.getAttribute?.(attr))
+            .map(([, def]) => def);
+    }
+
+    /**
+     * Truncate, colorize and decorate an item name for a list row. Each active item
+     * state with an `indicator` adds its tinted glyphs: one character is a prefix,
+     * two enclose the name. Earlier states in the file sit outermost. Room for the
+     * glyphs comes out of maxLength, so decorated rows don't widen the box.
+     * @param {Item} item
+     * @param {string} name - Plain display name
+     * @param {number} maxLength - Visible width budget for the decorated name
+     * @returns {string} Marked-up name
+     */
+    decorateItemName(item, name, maxLength) {
+        const indicators = this.getItemStates(item)
+            .map(def => ({ glyphs: Array.from(def.indicator || ''), tint: parseTint(def.tint, this.defaultTextTint) }))
+            .filter(({ glyphs }) => glyphs.length > 0);
+        const extra = indicators.reduce((n, { glyphs }) => n + Math.min(glyphs.length, 2), 0);
+        let out = this.colorizeItemName(this.truncateText(name, Math.max(4, maxLength - extra)));
+        for (let i = indicators.length - 1; i >= 0; i--) {
+            const { glyphs, tint } = indicators[i];
+            out = this.markup(glyphs[0], tint) + out + (glyphs.length > 1 ? this.markup(glyphs[1], tint) : '');
+        }
+        return out;
     }
 
     /** Remove color markup tokens, returning only the visible text. */

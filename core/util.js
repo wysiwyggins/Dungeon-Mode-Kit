@@ -221,9 +221,10 @@ export function rollRandomEffect(engine) {
     const playerData = engine.currentPrototype?.getActorData('player');
     const statNames = (playerData?.stats) ? Object.keys(playerData.stats) : [];
 
-    // Build pool of applicable states (exclude those with attached_actor like burning)
+    // Build pool of applicable states (exclude those with attached_actor like burning,
+    // and item-domain states, which only mark items)
     const stateEntries = Object.entries(engine.globalStates || {})
-        .filter(([_, data]) => !data.attached_actor);
+        .filter(([_, data]) => !data.attached_actor && data.domain !== 'item');
 
     if (statNames.length === 0 && stateEntries.length === 0) {
         return { apply_state: null, collision_effect: null, effect_description: 'It has no effect' };

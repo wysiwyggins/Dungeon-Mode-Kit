@@ -27,6 +27,9 @@ const RefFields = (() => {
     /** Library keys minus '_comment'-style documentation entries. */
     const keysOf = (lib) => Object.keys(lib || {}).filter(k => !k.startsWith('_'));
 
+    /** States an actor can take: keysOf minus `domain: "item"` entries (item indicators). */
+    const actorStateKeysOf = (lib) => keysOf(lib).filter(k => lib[k]?.domain !== 'item');
+
     /** Distinct string values a set of actor/item defs give one attribute. */
     function valuesInUse(defs, key) {
         const vals = new Set();
@@ -149,5 +152,5 @@ const RefFields = (() => {
         update();
     }
 
-    return { define, attach, attachAll, refresh, update, keysOf, valuesInUse, variablesIn };
+    return { define, attach, attachAll, refresh, update, keysOf, actorStateKeysOf, valuesInUse, variablesIn };
 })();
