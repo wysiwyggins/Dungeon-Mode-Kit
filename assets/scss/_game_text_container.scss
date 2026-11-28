@@ -83,6 +83,14 @@
     details {
         max-width: 260px;
     }
+    //border: 1px solid;
+    padding: $spacing-unit * 2;
+    @media (max-width: 1000px) {
+        min-height: 100px;
+    }
+}
+
+.game-lower-text {
     .message-age-1 {
         color: #878787;
     }
@@ -110,9 +118,5 @@
     .message-arcane {
         color: #9966cc;
     }
-    //border: 1px solid;
-    padding: $spacing-unit * 2;
-    @media (max-width: 1000px) {
-        min-height: 100px;
-    }
+    padding: $spacing-unit * 1;
 }

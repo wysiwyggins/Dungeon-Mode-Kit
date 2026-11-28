@@ -29,6 +29,10 @@
   font-weight: normal;
   font-style: normal;
 }
+h2 {
+  margin-top: 0;
+}
+
 body {
   background-color: rgb(245, 240, 229);
 }
@@ -45,9 +49,18 @@ body {
   height: auto !important;
 }
 
+.header,
+.game-container,
+.game-lower-text {
+  width: 100%;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+
 .game-container {
   min-height: 280px;
-  width: auto;
   display: flex;
   flex-direction: row;
 }
@@ -70,6 +83,23 @@ body.arena .controls-panel .stat-row {
 }
 body.arena .controls-panel > div {
   padding: 4px;
+}
+
+.header {
+  display: flex;
+  flex-direction: row;
+}
+.header select {
+  margin: 8px;
+  margin-left: auto;
+  align-self: flex-start;
+}
+
+.info-container h2 {
+  margin: 0;
+}
+.info-container {
+  flex: 1;
 }
 
 .game-sidebar-text {
@@ -143,27 +173,6 @@ body.arena .controls-panel > div {
 .game-sidebar-text details {
   max-width: 260px;
 }
-.game-sidebar-text .message-age-1 {
-  color: #878787;
-}
-.game-sidebar-text .message-age-2 {
-  color: #adadad;
-}
-.game-sidebar-text .message-hover {
-  font-family: "Computer Modern Italic", serif;
-}
-.game-sidebar-text .message-danger {
-  color: #c44;
-}
-.game-sidebar-text .message-warning {
-  color: #c88a2e;
-}
-.game-sidebar-text .message-discovery {
-  color: #3a8a5c;
-}
-.game-sidebar-text .message-arcane {
-  color: #9966cc;
-}
 .game-sidebar-text {
   padding: 20px;
 }
@@ -171,6 +180,31 @@ body.arena .controls-panel > div {
   .game-sidebar-text {
     min-height: 100px;
   }
+}
+
+.game-lower-text .message-age-1 {
+  color: #878787;
+}
+.game-lower-text .message-age-2 {
+  color: #adadad;
+}
+.game-lower-text .message-hover {
+  font-family: "Computer Modern Italic", serif;
+}
+.game-lower-text .message-danger {
+  color: #c44;
+}
+.game-lower-text .message-warning {
+  color: #c88a2e;
+}
+.game-lower-text .message-discovery {
+  color: #3a8a5c;
+}
+.game-lower-text .message-arcane {
+  color: #9966cc;
+}
+.game-lower-text {
+  padding: 10px;
 }
 
 :root {

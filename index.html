@@ -7,9 +7,27 @@
      <link rel="stylesheet" href="assets/main.css" type="text/css" media="screen" charset="utf-8">
 </head>
 <body>
-    <div id="info" class="info-container">
-        <h2 id="info-name"></h2>
-        <p id="info-floor"></p>
+    <div class="header">
+        <div id="info" class="info-container">
+            <h2 id="info-name"></h2>
+            <p id="info-floor"></p>
+        </div>
+        <!-- Each option's value is a page to open; navigation is wired up in ui/workspace-links.js. -->
+        <select name="load" class="links" aria-label="Load a prototype or editor">
+            <option value="" selected disabled>Load…</option>
+            <optgroup label="Prototypes">
+                <option value="dungeon.html" title="Basic roguelike test with authored top floor.">A Dungeon</option>
+                <option value="labyrinth.html" title="Ball of thread item test.">Cretan Labyrinth</option>
+                <option value="mine.html" title="Breakable actor test.">Mine</option>
+                <option value="automatons.html" title="Conway's Game of Life, 0 player">Automatons</option>
+                <option value="hallucination_test.html">Hallucination Test</option>
+            </optgroup>
+            <!-- Filled from browser storage by ui/workspace-links.js; hidden until there's one. -->
+            <optgroup id="workspace-links" label="Your workspaces" hidden></optgroup>
+            <optgroup label="Editors (experimental)">
+                <option value="editors/prototype-editor.html">Prototype Editor</option>
+            </optgroup>
+        </select>
     </div>
     <div class="game-container">
         <div id="game" data-prototype="test">
@@ -19,34 +37,15 @@
             </div>
             <div id="items" class="item-list">
             </div>
-            <details id="description">
-                <summary><strong>Description</strong></summary>
-                The Description of the Dungeon
-            </details> 
         </div>
           
     </div>
-    <div class="links">
-        <h3>Prototypes</h3>
-        <ul>
-            <li><a href="dungeon.html">A Dungeon</a> — Basic roguelike test with authored top floor.</li>
-            <li><a href="labyrinth.html">Cretan Labyrinth</a> — ball of thread item test.</li>
-            <li><a href="mine.html">Mine</a> — breakable actor test.</li>
-            <li><a href="automatons.html">Automatons</a> — Conway's Game of Life, 0 player</li>
-            <li><a href="hallucination_test.html">Hallucination Test</a></li>
-</ul>
-        <!-- Filled from browser storage by ui/workspace-links.js; hidden until there's one. -->
-        <div id="workspace-links" hidden>
-            <h3>Your workspaces</h3>
-            <ul></ul>
-        </div>
-        <h3>Editors (experimental)</h3>
-        <ul>
-            <li><a href="editors/prototype-editor.html">Prototype Editor</a></li>
-        </ul>
+    <div class="game-lower-text">
+        <details id="description">
+            <summary><strong>Description</strong></summary>
+            The Description of the Dungeon
+        </details> 
     </div>
-
-
     <!-- Libraries -->
     <script src="lib/rot.js"></script>
     <script src="lib/pixi.min.js"></script>

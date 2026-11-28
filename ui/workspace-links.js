@@ -1,9 +1,10 @@
 /**
- * "Your workspaces" on index.html: the prototypes made in the editors, which
- * live in browser storage (OPFS dmk/workspaces/, see editors/scripts/workspace.js),
- * each with a link to play it and one to edit it, and a note when it has a
- * saved game (dmk/saves/, see core/saved-games.js). Fills #workspace-links and
- * shows it only when there's at least one workspace.
+ * The "Load…" select on index.html. Picking an option opens the page in its
+ * value. Also fills the "Your workspaces" group (#workspace-links) with the
+ * prototypes made in the editors, which live in browser storage (OPFS
+ * dmk/workspaces/, see editors/scripts/workspace.js): one option to play each
+ * and one to edit it, with a note when it has a saved game (dmk/saves/, see
+ * core/saved-games.js). The group is shown only when there's at least one workspace.
  *
  * Reads only: nothing is created in storage just by opening the page.
  */
@@ -41,11 +42,11 @@ async function displayName(workspaces, name) {
     }
 }
 
-function link(href, text) {
-    const a = document.createElement('a');
-    a.href = href;
-    a.textContent = text;
-    return a;
+function option(value, text) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    return opt;
 }
 
 async function showWorkspaceLinks() {
@@ -57,19 +58,30 @@ async function showWorkspaceLinks() {
     if (!names.length) return;
     const saves = new Set(await entryNames(await existingDirectory(['dmk', 'saves']), 'file'));
 
-    const list = section.querySelector('ul');
     for (const name of names) {
         const key = WORKSPACE_PREFIX + name;
         const title = await displayName(workspaces, name);
-        const item = document.createElement('li');
-        item.appendChild(link(`index.html?prototype=${encodeURIComponent(key)}`, title || name));
-        if (title && title !== name) item.append(` (${name})`);
-        if (saves.has(`${encodeURIComponent(key)}.json`)) item.append(' — game in progress');
-        item.append(' — ');
-        item.appendChild(link(`editors/prototype-editor.html?workspace=${encodeURIComponent(name)}`, 'edit'));
-        list.appendChild(item);
+        let label = title || name;
+        if (title && title !== name) label += ` (${name})`;
+        const playLabel = saves.has(`${encodeURIComponent(key)}.json`) ? `${label} — game in progress` : label;
+        section.appendChild(option(`index.html?prototype=${encodeURIComponent(key)}`, playLabel));
+        section.appendChild(option(`editors/prototype-editor.html?workspace=${encodeURIComponent(name)}`, `${label} — edit`));
     }
     section.hidden = false;
 }
 
+/** Open the picked page; drop focus so game keys (arrows) don't change the selection. */
+function wireLoadSelect() {
+    const select = document.querySelector('select.links');
+    if (!select) return;
+    select.addEventListener('change', () => {
+        const href = select.value;
+        select.blur();
+        if (href) window.location.href = href;
+    });
+    // Coming back via the Back button can restore the last pick; show "Load…" again.
+    window.addEventListener('pageshow', () => { select.selectedIndex = 0; });
+}
+
+wireLoadSelect();
 showWorkspaceLinks().catch(e => console.warn('Workspace list unavailable:', e));
