@@ -16,7 +16,7 @@
  * starts, and changes the story makes are written back as it runs.
  */
 
-import { Story } from '../lib/ink.mjs';
+import { Story } from '../lib/ink.js';
 
 // The parts of ink's save format that are memory rather than position.
 const REMEMBERED_STATE = ['variablesState', 'visitCounts', 'turnIndices', 'turnIdx', 'storySeed', 'previousRandom'];

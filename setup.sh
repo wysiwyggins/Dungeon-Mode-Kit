@@ -33,6 +33,7 @@ ROT_VERSION="2.1.5"
 PIXI_VERSION="6.0.0"
 TWEEN_VERSION="1.0.2"
 HOWLER_VERSION="2.2.3"
+INKJS_VERSION="2.4.0"
 
 # Download a file, printing status
 download() {
@@ -71,6 +72,13 @@ download "https://cdn.jsdelivr.net/npm/tweenjs@${TWEEN_VERSION}/lib/tweenjs.js" 
 download "https://cdn.jsdelivr.net/npm/howler@${HOWLER_VERSION}/dist/howler.js" \
     "$LIB_DIR/howler.js" \
     "howler.js ${HOWLER_VERSION}"
+
+# The inkjs ES module ships as ink.mjs; it's saved as ink.js because some
+# servers (nginx 1.24's default mime.types) send .mjs as octet-stream, which
+# browsers refuse to run as a module.
+download "https://cdn.jsdelivr.net/npm/inkjs@${INKJS_VERSION}/dist/ink.mjs" \
+    "$LIB_DIR/ink.js" \
+    "ink.js (inkjs ${INKJS_VERSION})"
 
 echo ""
 echo -e "${GREEN}Setup complete!${NC}"
