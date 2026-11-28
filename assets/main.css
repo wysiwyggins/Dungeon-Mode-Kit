@@ -49,7 +49,7 @@ body {
   height: auto !important;
 }
 
-.header,
+.game-header,
 .game-layout,
 .game-container,
 .game-lower-text {
@@ -106,11 +106,11 @@ body.arena .controls-panel > div {
   padding: 4px;
 }
 
-.header {
+.game-header {
   display: flex;
   flex-direction: row;
 }
-.header select {
+.game-header select {
   margin: 8px;
   margin-left: auto;
   align-self: flex-start;

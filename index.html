@@ -7,13 +7,13 @@
      <link rel="stylesheet" href="assets/main.css" type="text/css" media="screen" charset="utf-8">
 </head>
 <body>
-    <div class="header">
+    <header class="game-header">
         <div id="info" class="info-container">
             <h2 id="info-name"></h2>
             <p id="info-floor"></p>
         </div>
-        <!-- Each option's value is a page to open; navigation is wired up in ui/workspace-links.js. -->
-        <select name="load" class="links" aria-label="Load a prototype or editor">
+        <!-- Each option's value is a page to open; navigation is wired up in ui/load-menu.js. -->
+        <select name="load" class="load-menu" aria-label="Load a prototype or editor">
             <option value="" selected disabled>Load…</option>
             <optgroup label="Prototypes">
                 <option value="dungeon.html" title="Basic roguelike test with authored top floor.">A Dungeon</option>
@@ -22,13 +22,13 @@
                 <option value="automatons.html" title="Conway's Game of Life, 0 player">Automatons</option>
                 <option value="hallucination_test.html">Hallucination Test</option>
             </optgroup>
-            <!-- Filled from browser storage by ui/workspace-links.js; hidden until there's one. -->
-            <optgroup id="workspace-links" label="Your workspaces" hidden></optgroup>
+            <!-- Filled from browser storage by ui/load-menu.js; hidden until there's one. -->
+            <optgroup id="workspace-options" label="Your workspaces" hidden></optgroup>
             <optgroup label="Editors (experimental)">
                 <option value="editors/prototype-editor.html">Prototype Editor</option>
             </optgroup>
         </select>
-    </div>
+    </header>
     <!-- Wraps the game and the text below it so small screens can put the sidebar beside the lower text (see _game.scss). -->
     <div class="game-layout">
     <div class="game-container">
@@ -55,7 +55,7 @@
     <script src="lib/tweenjs.js"></script>
     <script src="lib/howler.js"></script>
     <script type="module" src="main.js"></script>
-    <script type="module" src="ui/workspace-links.js"></script>
+    <script type="module" src="ui/load-menu.js"></script>
     
 
     <script>

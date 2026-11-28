@@ -1,6 +1,6 @@
 /**
  * The "Load…" select on index.html. Picking an option opens the page in its
- * value. Also fills the "Your workspaces" group (#workspace-links) with the
+ * value. Also fills the "Your workspaces" group (#workspace-options) with the
  * prototypes made in the editors, which live in browser storage (OPFS
  * dmk/workspaces/, see editors/scripts/workspace.js): one option to play each
  * and one to edit it, with a note when it has a saved game (dmk/saves/, see
@@ -50,8 +50,8 @@ function option(value, text) {
 }
 
 async function showWorkspaceLinks() {
-    const section = document.getElementById('workspace-links');
-    if (!section || !navigator.storage?.getDirectory || !window.isSecureContext) return;
+    const group = document.getElementById('workspace-options');
+    if (!group || !navigator.storage?.getDirectory || !window.isSecureContext) return;
 
     const workspaces = await existingDirectory(['dmk', 'workspaces']);
     const names = await entryNames(workspaces, 'directory');
@@ -64,15 +64,15 @@ async function showWorkspaceLinks() {
         let label = title || name;
         if (title && title !== name) label += ` (${name})`;
         const playLabel = saves.has(`${encodeURIComponent(key)}.json`) ? `${label} — game in progress` : label;
-        section.appendChild(option(`index.html?prototype=${encodeURIComponent(key)}`, playLabel));
-        section.appendChild(option(`editors/prototype-editor.html?workspace=${encodeURIComponent(name)}`, `${label} — edit`));
+        group.appendChild(option(`index.html?prototype=${encodeURIComponent(key)}`, playLabel));
+        group.appendChild(option(`editors/prototype-editor.html?workspace=${encodeURIComponent(name)}`, `${label} — edit`));
     }
-    section.hidden = false;
+    group.hidden = false;
 }
 
 /** Open the picked page; drop focus so game keys (arrows) don't change the selection. */
 function wireLoadSelect() {
-    const select = document.querySelector('select.links');
+    const select = document.querySelector('select.load-menu');
     if (!select) return;
     select.addEventListener('change', () => {
         const href = select.value;

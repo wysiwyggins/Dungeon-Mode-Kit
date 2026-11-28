@@ -1,5 +1,6 @@
 $page-max-width: 1000px;
 
+
 body {
   background-color: rgb(245, 240, 229);
 }
@@ -19,7 +20,7 @@ body {
 }
 
 
-.header,
+.game-header,
 .game-layout,
 .game-container,
 .game-lower-text {
@@ -28,6 +29,7 @@ body {
   margin-left: auto;
   margin-right: auto;
   box-sizing: border-box;
+  
 }
 
 .game-container {
@@ -67,7 +69,7 @@ body.arena .controls-panel {
     > div { padding: 4px; }
 }
 
-.header {
+.game-header {
   display: flex;
   flex-direction: row;
   select {

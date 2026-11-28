@@ -130,7 +130,7 @@ Each phase is usable on its own. Playtesting has moved up, because it's what mak
 4. **Done.** The actor, item, spell and personality editors save to the workspace.
 5. **Done.** The biome and VFX editors save to the workspace.
 6. **Done.** Saved games in OPFS, one per prototype, with a full engine snapshot.
-7. **Done.** Hosted polish: `index.html` lists your workspaces (`ui/workspace-links.js`) with links to play and edit each and a note when one has a game in progress, and the prototype editor has a storage meter.
+7. **Done.** Hosted polish: `index.html`'s load menu lists your workspaces (`ui/load-menu.js`) with options to play and edit each and a note when one has a game in progress, and the prototype editor has a storage meter.
 
 ## Open Questions
 
