@@ -20,6 +20,7 @@ body {
 
 
 .header,
+.game-layout,
 .game-container,
 .game-lower-text {
   width: 100%;
@@ -36,6 +37,23 @@ body {
  flex-direction: row;
  @media (max-width: 1000px) {
   flex-direction: column;
+ }
+}
+
+// Small screens: the game spans the top; below it the lower text fills the
+// left and the sidebar sits on the right, only as wide as its contents.
+// .game-container steps aside (display: contents) so its children join the grid.
+.game-layout {
+ @media (max-width: 1000px) {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) auto; // lower text never narrower than 320px
+  grid-template-areas:
+   "game  game"
+   "lower sidebar";
+  .game-container { display: contents; }
+  #game { grid-area: game; }
+  .game-sidebar-text { grid-area: sidebar; }
+  .game-lower-text { grid-area: lower; }
  }
 }
 

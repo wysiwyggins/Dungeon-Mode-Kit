@@ -5,6 +5,7 @@
     @media (max-width: 1000px) {
         flex-direction: row;
         justify-content: space-between;
+        gap: $spacing-unit * 2; // space between the actor and item columns
     }
     div {
         margin-bottom: $spacing-unit;

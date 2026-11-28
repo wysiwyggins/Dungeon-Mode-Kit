@@ -50,6 +50,7 @@ body {
 }
 
 .header,
+.game-layout,
 .game-container,
 .game-lower-text {
   width: 100%;
@@ -67,6 +68,26 @@ body {
 @media (max-width: 1000px) {
   .game-container {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 1000px) {
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) auto;
+    grid-template-areas: "game  game" "lower sidebar";
+  }
+  .game-layout .game-container {
+    display: contents;
+  }
+  .game-layout #game {
+    grid-area: game;
+  }
+  .game-layout .game-sidebar-text {
+    grid-area: sidebar;
+  }
+  .game-layout .game-lower-text {
+    grid-area: lower;
   }
 }
 
@@ -111,6 +132,7 @@ body.arena .controls-panel > div {
   .game-sidebar-text {
     flex-direction: row;
     justify-content: space-between;
+    gap: 20px;
   }
 }
 .game-sidebar-text div {
