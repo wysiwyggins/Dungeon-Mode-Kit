@@ -16,10 +16,6 @@
 
 ## Feature ideas
 
-## speed trails
-
-an actor moving at speed that allows for multiple moves in a single turn could leave a "trail" of their tint (or gray if no tint) to show which spaces they moved through in a single turn
-
 ## `effect` means three different things
 
 Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on actors/items/states, `bolt_vfx`, `build_vfx`), so `effect` in data means gameplay. The engine code still says effect (`effects.js`, `EffectRunner`).
