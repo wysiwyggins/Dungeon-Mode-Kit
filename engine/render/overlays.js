@@ -492,4 +492,50 @@ export const RenderOverlays = {
         }
         this.walkPathSprites = [];
     },
+
+    /**
+     * Draw an actor's speed trail: a tinted fill on each tile it stopped on
+     * mid-turn. `tiles` run oldest first; the newest (beside the actor) is the most
+     * opaque and each older tile fades a step, bottoming out so long trails repeat
+     * the faintest level. Lives in the floor layer so it sits under sprites and the
+     * darkness still dims it; tiles out of the player's sight are skipped so a
+     * trail never gives away an unseen monster.
+     * @param {Actor} actor - Whose trail this is (replaces any previous one)
+     * @param {Array<{x:number,y:number}>} tiles - Trail positions, oldest first
+     * @param {string|number|null} tint - The hasting state's tint
+     */
+    showSpeedTrail(actor, tiles, tint) {
+        this.clearSpeedTrail(actor);
+        const color = typeof tint === 'string' ? parseInt(tint.replace('#', ''), 16)
+            : (tint ?? 0x88FFFF);
+        const graphics = [];
+        tiles.forEach((p, i) => {
+            if (!this.engine.isTileVisible(p.x, p.y)) return;
+            const stepsBack = tiles.length - 1 - i;
+            const g = new PIXI.Graphics();
+            g.beginFill(color, Math.max(0.15, 0.6 - 0.15 * stepsBack));
+            g.drawRect(0, 0, TILE_WIDTH, TILE_HEIGHT);
+            g.endFill();
+            g.x = p.x * TILE_WIDTH;
+            g.y = p.y * TILE_HEIGHT;
+            g.zIndex = 1000;
+            this.floorContainer.addChild(g);
+            graphics.push(g);
+        });
+        if (graphics.length) this.speedTrails.set(actor, graphics);
+    },
+
+    /**
+     * Remove an actor's speed trail, if it has one.
+     * @param {Actor} actor
+     */
+    clearSpeedTrail(actor) {
+        const graphics = this.speedTrails?.get(actor);
+        if (!graphics) return;
+        for (const g of graphics) {
+            this.floorContainer.removeChild(g);
+            g.destroy();
+        }
+        this.speedTrails.delete(actor);
+    },
 };

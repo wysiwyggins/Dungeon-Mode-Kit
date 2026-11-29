@@ -621,6 +621,22 @@ export const ActorStates = {
     },
 
     /**
+     * How many bonus actions this actor's states grant each turn. A state's
+     * `extra_turn` is `true` (one bonus action) or a number of bonus actions; the
+     * most generous state wins. Its `tint` colours the speed trail.
+     * @returns {{count: number, tint: string|null}}
+     */
+    getExtraTurns() {
+        let best = { count: 0, tint: null };
+        for (const s of Object.values(this.states)) {
+            const v = s.data.extra_turn;
+            const count = v === true ? 1 : (typeof v === 'number' ? v : 0);
+            if (count > best.count) best = { count, tint: s.data.tint || null };
+        }
+        return best;
+    },
+
+    /**
      * Find the active state with the highest (or lowest) value for a numeric
      * property. Returns the state, not just the number, so the caller can read the
      * rest of its data — the message and spawn belonging to the state that won.

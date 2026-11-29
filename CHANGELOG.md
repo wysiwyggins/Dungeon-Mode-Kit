@@ -23,6 +23,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Wants field in the actor editor.** The Combat group has a Wants field for the item or type an actor trades for in dialogue, suggesting item ids and types.
 - **Arrow-key menu selection.** In the dialogue window, confirm dialog, inventory and item menus, the arrow keys move a highlight through the choices and Enter picks it, alongside letter keys and clicks. The pointer highlights the choice it's over too (`ui/options.js`).
 - **Item states.** A `states.json` entry with `"domain": "item"` gives an item attribute a tinted glyph or pair of brackets around the item's name in inventory and item menus, plus a description line for its panel. Protected items now show in blue brackets.
+- **Speed trails.** A hasted actor tints the tiles it stopped on mid-turn in its own colour, or its haste state's colour if it has none. The tile next to it is strongest and older ones fade, and the trail clears on the actor's next turn. A state's `extra_turn` can now be a number of bonus actions as well as `true`.
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
 
 ### Fixed

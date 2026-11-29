@@ -919,6 +919,11 @@ export class Actor extends Entity {
         // Keep the saved game current (engine/dungeon-engine/saved-games.js).
         if (this === this.engine.entityManager?.player) this.engine.scheduleAutosave?.();
 
+        // A new turn starts a fresh speed trail (see recordTurnStep). Cleared before
+        // any early return so a stunned or off-screen actor's old trail still goes.
+        this.engine.renderer?.clearSpeedTrail(this);
+        this._turnPath = [{ x: this.x, y: this.y }];
+
         // Viewport AI margin: skip entire turn for off-screen actors
         if (this.engine.viewportEnabled && !this.isPlayerControlled()) {
             const ox = this.engine.sectionOriginX;
@@ -979,11 +984,7 @@ export class Actor extends Entity {
         // Player-controlled actors lock the engine and wait for input
         if (this.isPlayerControlled()) {
             // Grant extra actions from haste (set once per act() call)
-            if (this.hasStateProperty('extra_turn')) {
-                this._extraActions = 1;
-            } else {
-                this._extraActions = 0;
-            }
+            this._extraActions = this.getExtraTurns().count;
 
             this.engine.turnEngine.lock();
 
@@ -1007,10 +1008,13 @@ export class Actor extends Entity {
             // game) still turns it against the player.
             if (!this._provokedByPlayer && this.isProvokedByPlayer()) this.provokeByPlayer();
             this.personality.execute(this);
+            this.recordTurnStep();
 
-            // Hasted actors get a bonus action (no extra state processing)
-            if (this.hasStateProperty('extra_turn') && !this.isDead) {
+            // Hasted actors get bonus actions (no extra state processing)
+            const extra = this.getExtraTurns().count;
+            for (let i = 0; i < extra && !this.isDead; i++) {
                 this.personality.execute(this);
+                this.recordTurnStep();
             }
         }
 
@@ -1021,7 +1025,30 @@ export class Actor extends Entity {
 
         return Promise.resolve();
     }
-    
+
+    /**
+     * Note where this actor stands after one action of its turn, and redraw its
+     * speed trail: the tiles it stopped on mid-turn, i.e. every recorded position
+     * except the turn's start and the current one. An actor with one action a turn
+     * never has an intermediate stop, so only multi-action (hasted) actors leave one.
+     * The trail is drawn in the actor's own colour.
+     */
+    recordTurnStep() {
+        if (!this._turnPath) return;
+        const last = this._turnPath[this._turnPath.length - 1];
+        if (last.x !== this.x || last.y !== this.y) {
+            this._turnPath.push({ x: this.x, y: this.y });
+        }
+        const tiles = this._turnPath.slice(1, -1)
+            .filter(p => p.x !== this.x || p.y !== this.y);
+        if (tiles.length === 0) return;
+        // The trail takes the actor's own colour; an untinted actor (the player)
+        // falls back to the hasting state's tint.
+        const own = this.originalTint ?? this.tint;
+        const tint = (own != null && own !== 0xFFFFFF) ? own : this.getExtraTurns().tint;
+        this.engine.renderer?.showSpeedTrail(this, tiles, tint);
+    }
+
     modify(stat, amount) {
         if (this.stats[stat]) {
             this.stats[stat].current -= amount;
@@ -1385,6 +1412,7 @@ export class Actor extends Entity {
         const affectedLighting = this.hasAttribute('solid') || this.hasAttribute('light_source');
 
         this.isDead = true;
+        this.engine.renderer?.clearSpeedTrail(this);
         // Permadeath: the player's death ends the run and deletes its saved game.
         if (this === this.engine.entityManager?.player) this.engine.endRun?.();
         this.setAttribute('solid', false);

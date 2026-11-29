@@ -108,6 +108,7 @@ export class RenderSystem {
 
         // Walk path highlight for click-to-walk
         this.walkPathSprites = [];
+        this.speedTrails = new Map();   // actor -> Graphics[] (overlays.js showSpeedTrail)
 
         // Submersion overlay sprite (referenced by color_overlay primitive)
         this.submersionOverlay = null;
@@ -559,6 +560,7 @@ export class RenderSystem {
 
         this.backgroundContainer.removeChildren();
         this.floorContainer.removeChildren();
+        this.speedTrails = new Map();
         this.entityContainer.removeChildren();
         this.overlayContainer.removeChildren();
         this.lightColorContainer.removeChildren();
@@ -618,6 +620,7 @@ export class RenderSystem {
     clearMapLayers() {
         this.backgroundContainer.removeChildren();
         this.floorContainer.removeChildren();
+        this.speedTrails = new Map();
         this.overlayContainer.removeChildren();
         this.floorSprites = [];
         this.backgroundSprites = [];

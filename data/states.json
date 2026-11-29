@@ -81,6 +81,17 @@
     "on_remove_message": "[actor_name] slows back down."
   },
 
+  "extra_hasted": {
+    "name": "Extra Hasted",
+    "duration": 20,
+    "tint": "#ff88ff",
+    "extra_turn": 3,
+    "cancels": ["slowed", "hasted"],
+    "effect_description": "You feel blindingly fast",
+    "on_apply_message": "[actor_name] becomes a blur!",
+    "on_remove_message": "[actor_name] slows back down."
+  },
+
   "slowed": {
     "magic_polarity": "bad",
     "name": "Slowed",

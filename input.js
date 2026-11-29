@@ -2461,6 +2461,9 @@ export class InputManager {
             this.engine.interfaceManager?.updateSidebar();
         }
 
+        // Extend the speed trail with where this action left the player
+        player?.recordTurnStep();
+
         // Check for extra actions (haste) — keep engine locked for bonus action
         if (player?._extraActions > 0) {
             player._extraActions--;

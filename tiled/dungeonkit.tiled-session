@@ -67,8 +67,8 @@
             "scale": 1.1268,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 702.4316648917288,
-                "y": 412.6730564430245
+                "x": 780.0851970181044,
+                "y": 406.01703940362086
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/hunger_game/map.tmj": {
@@ -130,20 +130,20 @@
             "scale": 0.4197,
             "selectedLayer": 1,
             "viewCenter": {
-                "x": 879.1994281629735,
-                "y": 793.4238741958542
+                "x": 879.1994281629736,
+                "y": 792.232547057422
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/sewer/map.tmj": {
             "expandedObjectLayers": [
                 8,
-                6,
-                3
+                3,
+                6
             ],
             "scale": 0.2669,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 1599.8501311352563,
+                "x": 1599.8501311352566,
                 "y": 1200.8242787560882
             }
         },

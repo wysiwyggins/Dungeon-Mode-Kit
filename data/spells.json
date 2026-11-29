@@ -281,8 +281,8 @@
     "empty_message": "A few insects buzz out and scatter.",
     "effect": {
       "summon": "swarming_insects",
-      "summon_min": 4,
-      "summon_max": 6,
+      "summon_min": 6,
+      "summon_max": 8,
       "summon_allied": true
     }
   },
