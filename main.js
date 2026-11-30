@@ -16,6 +16,41 @@ import { readSavedGame, removeSavedGame, savedGamesSupported } from './core/save
 
 let engine = null;
 
+/**
+ * Start a prototype in the engine, resuming its saved game if it has one.
+ * One saved game per launched prototype (core/saved-games.js); startNew (?new,
+ * the editors' Playtest link, or ?seed=) starts a new run, which replaces it.
+ */
+async function startPrototype(prototypeName, { startNew = false } = {}) {
+    // An editor workspace (ws~<name>) is served from browser storage by a
+    // service worker, which has to control the page before anything loads.
+    if (isWorkspacePrototype(prototypeName)) await ensureWorkspaceServer();
+
+    engine.saveKey = prototypeName;
+    const saved = startNew ? null : await readSavedGame(prototypeName);
+    // Saves belong to the origin, so localhost and 127.0.0.1 (or another port) don't share them.
+    console.log(startNew
+        ? `Saved game "${prototypeName}": starting a new run (?new or ?seed=), which replaces any save.`
+        : saved
+            ? `Saved game "${prototypeName}" found at ${location.origin}: floor ${saved.currentFloor}, saved ${saved.savedAt}.`
+            : `No saved game "${prototypeName}" at ${location.origin}${savedGamesSupported() ? '' : ' (this page can\'t use browser storage)'}.`);
+    if (saved) {
+        try {
+            await engine.resumeGame(saved);
+            engine.offerNewRun(prototypeName, saved.savedAt);
+            return;
+        } catch (e) {
+            // A save from an older version of the prototype's data, say. It
+            // can't be fixed, so drop it and say so rather than failing every load.
+            console.error('Saved game could not be resumed:', e);
+            await removeSavedGame(prototypeName);
+            engine.cleanup();
+            window.alert(`Your saved game couldn't be loaded (${e.message}), so a new game will start.`);
+        }
+    }
+    await engine.loadPrototype(prototypeName);
+}
+
 async function initializeGame() {
     const gameContainer = document.getElementById('game');
     
@@ -60,37 +95,7 @@ async function initializeGame() {
         const firstPrototype = normalizePrototypeName(rawPrototype);
         console.log(`Loading prototype: ${firstPrototype} (source: ${urlPrototype ? 'URL' : dataPrototype ? 'data-attribute' : configPrototype ? 'config' : 'default'})`);
 
-        // An editor workspace (ws~<name>) is served from browser storage by a
-        // service worker, which has to control the page before anything loads.
-        if (isWorkspacePrototype(firstPrototype)) await ensureWorkspaceServer();
-
-        // One saved game per launched prototype (core/saved-games.js). ?new (the
-        // editors' Playtest link) and ?seed= start a new run, which replaces it.
-        engine.saveKey = firstPrototype;
-        const startNew = urlParams.has('new') || !!urlSeed;
-        const saved = startNew ? null : await readSavedGame(firstPrototype);
-        // Saves belong to the origin, so localhost and 127.0.0.1 (or another port) don't share them.
-        console.log(startNew
-            ? `Saved game "${firstPrototype}": starting a new run (?new or ?seed=), which replaces any save.`
-            : saved
-                ? `Saved game "${firstPrototype}" found at ${location.origin}: floor ${saved.currentFloor}, saved ${saved.savedAt}.`
-                : `No saved game "${firstPrototype}" at ${location.origin}${savedGamesSupported() ? '' : ' (this page can\'t use browser storage)'}.`);
-        let resumed = false;
-        if (saved) {
-            try {
-                await engine.resumeGame(saved);
-                resumed = true;
-                engine.offerNewRun(firstPrototype, saved.savedAt);
-            } catch (e) {
-                // A save from an older version of the prototype's data, say. It
-                // can't be fixed, so drop it and say so rather than failing every load.
-                console.error('Saved game could not be resumed:', e);
-                await removeSavedGame(firstPrototype);
-                engine.cleanup();
-                window.alert(`Your saved game couldn't be loaded (${e.message}), so a new game will start.`);
-            }
-        }
-        if (!resumed) await engine.loadPrototype(firstPrototype);
+        await startPrototype(firstPrototype, { startNew: urlParams.has('new') || !!urlSeed });
 
         // Save when the player leaves: hiding the tab is the last reliable moment.
         document.addEventListener('visibilitychange', () => {
@@ -155,7 +160,20 @@ window.loadLevel = async (levelIdentifier) => {
         console.log(`Loading level: ${prototypeName}`);
     }
 
-    await engine.reloadPrototype(prototypeName);
+    // Save the game being left, then switch to the new prototype's own save
+    // (or a new run), the same way the page does when it opens one.
+    await engine.autosave();
+    engine.cleanup();
+    engine.gameOver = false;
+    engine.runEnded = false;
+    await startPrototype(prototypeName);
+
+    // Keep the address in step so reloading the page reopens this prototype.
+    const url = new URL(window.location.href);
+    url.searchParams.set('prototype', prototypeName);
+    url.searchParams.delete('new');
+    url.searchParams.delete('seed');
+    history.replaceState(null, '', url);
 };
 
 window.listLevels = () => {

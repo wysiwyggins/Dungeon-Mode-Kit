@@ -12,15 +12,15 @@
             <h2 id="info-name"></h2>
             <p id="info-floor"></p>
         </div>
-        <!-- Each option's value is a page to open; navigation is wired up in ui/load-menu.js. -->
+        <!-- Options with data-prototype load that prototype into #game in place (loadLevel); the rest are pages to open. Wired up in ui/load-menu.js. -->
         <select name="load" class="load-menu" aria-label="Load a prototype or editor">
             <option value="" selected disabled>Load…</option>
             <optgroup label="Prototypes">
-                <option value="dungeon.html" title="Basic roguelike test with authored top floor.">A Dungeon</option>
-                <option value="labyrinth.html" title="Ball of thread item test.">Cretan Labyrinth</option>
-                <option value="mine.html" title="Breakable actor test.">Mine</option>
-                <option value="automatons.html" title="Conway's Game of Life, 0 player">Automatons</option>
-                <option value="hallucination_test.html">Hallucination Test</option>
+                <option value="dungeon" data-prototype="dungeon" title="Basic roguelike test with authored top floor.">A Dungeon</option>
+                <option value="labyrinth" data-prototype="labyrinth" title="Ball of thread item test.">Cretan Labyrinth</option>
+                <option value="mine" data-prototype="mine" title="Breakable actor test.">Mine</option>
+                <option value="automatons" data-prototype="automatons" title="Conway's Game of Life, 0 player">Automatons</option>
+                <option value="hallucination_test" data-prototype="hallucination_test">Hallucination Test</option>
             </optgroup>
             <!-- Filled from browser storage by ui/load-menu.js; hidden until there's one. -->
             <optgroup id="workspace-options" label="Your workspaces" hidden></optgroup>

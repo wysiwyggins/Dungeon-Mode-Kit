@@ -20,13 +20,19 @@
  *   the speaker gets later (from a trade) have no slot.
  * - `wants` (an actor attribute, else its personality's) is the item id or type
  *   the speaker trades for, e.g. "torch_unlit" or "food".
+ * - A merchant also has a `currency` (an item id, e.g. "gold_coin") and `prices`
+ *   (item id → how many of the currency it charges). It sells its slots at those
+ *   prices and buys back anything it has a price for at half price (buy/sell).
+ *   It may haggle: knock some off a slot's price for one of the listener's
+ *   items, chosen by `haggle_for` (else `wants`; "any" = anything), with
+ *   `haggle_chance` (default 0.5) per slot. See haggleOffer.
  *
  * Equipped items are never counted or handed over, so nobody gives away what
  * they're wearing.
  */
 
 import { resolveQuarry } from '../../core/pathfinding.js';
-import { resolveTemplate } from '../../core/util.js';
+import { randomElement, resolveTemplate } from '../../core/util.js';
 import { Item } from '../item.js';
 
 /** Display name with an article, for messages ("a bread", "Pohře"). */
@@ -170,6 +176,151 @@ function announceReceived(context) {
     engine.interfaceManager?.updateSidebar?.();
 }
 
+/** The item id a merchant is paid in (its `currency` attribute). */
+function currencyOf(actor) {
+    return actor?.getAttribute?.('currency') || null;
+}
+
+/** What a merchant charges for one of `item`, from its `prices`; null if it has no price. */
+function priceOf(actor, item) {
+    const price = item && actor?.getAttribute?.('prices')?.[item.type];
+    return Number.isFinite(price) ? price : null;
+}
+
+/**
+ * What a merchant pays for one of `item`: half its price, rounded down, at least
+ * 1. Merchants don't pay for mysteries: an unidentified item fetches 1, so the
+ * sell menu never gives away what it is (a haggle offer can; see haggleOffer).
+ */
+function sellPriceOf(actor, item) {
+    const price = priceOf(actor, item);
+    if (price === null) return null;
+    return item.identified === false ? 1 : Math.max(1, Math.floor(price / 2));
+}
+
+// What an item a merchant has no price for is worth to it in a haggle.
+const HAGGLE_UNPRICED_VALUE = 2;
+
+/** What a merchant asks for in a haggle: `haggle_for`, else its `wants`. "any" = anything. */
+function haggleFor(actor) {
+    return actor?.getAttribute?.('haggle_for') || wantsOf(actor);
+}
+
+/** What `item` is really worth to a merchant in a haggle, identified or not. */
+function haggleValue(speaker, item) {
+    return priceOf(speaker, item) ?? HAGGLE_UNPRICED_VALUE;
+}
+
+/** The listener's items the speaker could ask for: unequipped, not its currency. */
+function haggleCandidates(context) {
+    const { speaker, listener } = context;
+    const wanted = haggleFor(speaker);
+    if (!wanted) return [];
+    const currency = currencyOf(speaker);
+    const pool = wanted === 'any' ? listener.inventory : heldMatching(listener, wanted);
+    return pool.filter(i => !listener.isItemEquipped?.(i) && i.type !== currency);
+}
+
+/**
+ * The haggle standing on a slot: the speaker knocks some off its price if the
+ * listener throws in one of their items. Rolled once per slot, the first time
+ * the listener has something to ask for, and kept in the speaker's
+ * `haggle_offers` attribute (saved with the game), so reopening the
+ * conversation can't re-roll it. A merchant asks for its most valuable match by
+ * what the item really is, or a random item if it haggles for "any", and the
+ * discount is 3/4 of that true value: a big discount for a murky potion says
+ * the potion is worth keeping.
+ * @returns {{held: Item, price: number}|null} The item asked for and the reduced
+ *   price, or null if there's no offer or the listener no longer has the item
+ */
+function haggleOffer(context, slot) {
+    const { speaker } = context;
+    const price = priceOf(speaker, slotItem(speaker, slot));
+    if (!price || price < 2) return null;
+    const offers = speaker.getAttribute('haggle_offers') || {};
+    let offer = offers[slot];
+    if (offer === undefined) {
+        const candidates = haggleCandidates(context);
+        if (!candidates.length) return null; // nothing to ask for yet: roll another time
+        offer = null;
+        if (ROT.RNG.getUniform() < (speaker.getAttribute('haggle_chance') ?? 0.5)) {
+            const pick = haggleFor(speaker) === 'any'
+                ? randomElement(candidates)
+                : candidates.reduce((a, b) => (haggleValue(speaker, b) > haggleValue(speaker, a) ? b : a));
+            offer = { item: pick.type, discount: Math.max(1, Math.round(haggleValue(speaker, pick) * 0.75)) };
+        }
+        speaker.setAttribute('haggle_offers', { ...offers, [slot]: offer });
+    }
+    if (!offer) return null;
+    const held = haggleCandidates(context).find(i => i.type === offer.item);
+    return held ? { held, price: Math.max(1, price - offer.discount) } : null;
+}
+
+/** How many of the speaker's currency the listener holds. */
+function fundsOf(context) {
+    const currency = currencyOf(context.speaker);
+    return currency ? countOf(heldMatching(context.listener, currency)) : 0;
+}
+
+/**
+ * The listener's items the speaker would buy: unequipped, priced, and not the
+ * currency itself. One entry per item id, in inventory order, so ink can offer
+ * "sell 1", "sell 2"... without naming items.
+ */
+function sellables(context) {
+    const { speaker, listener } = context;
+    const currency = currencyOf(speaker);
+    const seen = new Set();
+    const list = [];
+    for (const item of listener.inventory) {
+        if (listener.isItemEquipped?.(item) || item.type === currency || seen.has(item.type)) continue;
+        if (priceOf(speaker, item) === null) continue;
+        seen.add(item.type);
+        list.push(item);
+    }
+    return list;
+}
+
+/** Entry n (1-based) of sellables(), or null. */
+function sellableAt(context, n) {
+    return sellables(context)[Number(n) - 1] || null;
+}
+
+/**
+ * The listener pays the speaker `n` of its currency, off their stacks.
+ * @returns {Function|null} Undo, or null (nothing moved) if they can't afford it
+ */
+function payToSpeaker(context, n) {
+    const { speaker, listener } = context;
+    const currency = currencyOf(speaker);
+    if (countOf(heldMatching(listener, currency)) < n) return null;
+    const undos = [];
+    for (let i = 0; i < n; i++) {
+        const handed = takeOne(listener, heldMatching(listener, currency)[0]);
+        const undoReceive = receiveInto(speaker, handed.item);
+        undos.push(() => { undoReceive(); handed.restore(); });
+    }
+    return () => { for (const undo of undos.reverse()) undo(); };
+}
+
+/** The speaker pays the listener `n` of its currency, as one new stack. */
+function payToListener(context, n) {
+    const { speaker, listener } = context;
+    const engine = speaker.engine;
+    const currency = currencyOf(speaker);
+    const data = currency && engine.currentPrototype?.getItemData(currency);
+    if (!data) return false;
+    const coins = new Item(-1, -1, currency, data, engine);
+    coins.count = n;
+    return listener.pickUpItem(coins);
+}
+
+/** "12 gold coins", for messages. */
+function amountText(engine, currency, n) {
+    const name = engine.currentPrototype?.items?.[currency]?.name || String(currency).replace(/_/g, ' ');
+    return `${n} ${name}${n === 1 ? '' : 's'}`;
+}
+
 /**
  * @param {() => { speaker: Actor, listener: Actor, given?: Item, taken?: Item }} getContext
  *   The conversation's actors. Items moved are recorded on it as `given` /
@@ -258,11 +409,157 @@ export function dialogueFunctions(getContext) {
                     && heldMatching(context.listener, wantsOf(context.speaker)).length);
             },
         },
+
+        // ---- Merchants: `currency` + `prices` on the speaker ----
+
+        /** price(slot): what the speaker charges for its slot's item (0 = empty or not for sale). */
+        price: {
+            lookaheadSafe: true,
+            fn(slot) {
+                const context = ready();
+                return (context && priceOf(context.speaker, slotItem(context.speaker, slot))) || 0;
+            },
+        },
+
+        /** funds(): how much of the speaker's currency the listener has. */
+        funds: {
+            lookaheadSafe: true,
+            fn() {
+                const context = ready();
+                return context ? fundsOf(context) : 0;
+            },
+        },
+
+        /** can_buy(slot): the slot has an item for sale and the listener can afford it. */
+        can_buy: {
+            lookaheadSafe: true,
+            fn(slot) {
+                const context = ready();
+                const price = context && priceOf(context.speaker, slotItem(context.speaker, slot));
+                return !!(price && fundsOf(context) >= price);
+            },
+        },
+
+        /**
+         * buy(slot): the listener pays the slot's price and gets its item. All or
+         * nothing: if they can't afford it or have no room, nothing moves and it
+         * returns false.
+         */
+        buy(slot) {
+            const context = ready();
+            if (!context) return false;
+            const { speaker, listener } = context;
+            const offered = slotItem(speaker, slot);
+            const price = priceOf(speaker, offered);
+            if (!price) return false;
+            const undoPayment = payToSpeaker(context, price);
+            if (!undoPayment) return false;
+            if (!handOver(context, offered)) {
+                undoPayment();
+                return false;
+            }
+            if (listener.isPlayerControlled()) {
+                const engine = speaker.engine;
+                engine.inputManager?.showMessage(`You pay ${amountText(engine, currencyOf(speaker), price)}.`);
+                engine.interfaceManager?.updateSidebar?.();
+            }
+            return true;
+        },
+
+        /**
+         * haggle_offer(slot): the speaker will take less for the slot's item if
+         * the listener throws in one of theirs (see haggleOffer). Rolls the offer
+         * the first time it's asked, then keeps it.
+         */
+        haggle_offer: {
+            lookaheadSafe: true,
+            fn(slot) {
+                const context = ready();
+                return !!(context && haggleOffer(context, slot));
+            },
+        },
+
+        /** offer_price(slot): the reduced price of the haggle on that slot (0 = none). */
+        offer_price: {
+            lookaheadSafe: true,
+            fn(slot) {
+                const context = ready();
+                return (context && haggleOffer(context, slot)?.price) || 0;
+            },
+        },
+
+        /**
+         * buy_with_offer(slot): take the haggle. The listener pays the reduced
+         * price plus the item asked for and gets the slot's item. All or nothing,
+         * like buy().
+         */
+        buy_with_offer(slot) {
+            const context = ready();
+            if (!context) return false;
+            const { speaker, listener } = context;
+            const offer = haggleOffer(context, slot);
+            const offered = slotItem(speaker, slot);
+            if (!offer || !offered) return false;
+            const undoPayment = payToSpeaker(context, offer.price);
+            if (!undoPayment) return false;
+            const undoItem = receiveFrom(context, offer.held);
+            if (!handOver(context, offered)) {
+                undoItem();
+                undoPayment();
+                return false;
+            }
+            announceReceived(context);
+            if (listener.isPlayerControlled()) {
+                const engine = speaker.engine;
+                engine.inputManager?.showMessage(`You pay ${amountText(engine, currencyOf(speaker), offer.price)}.`);
+            }
+            return true;
+        },
+
+        /** sellable_count(): how many different items the listener could sell the speaker. */
+        sellable_count: {
+            lookaheadSafe: true,
+            fn() {
+                const context = ready();
+                return context ? sellables(context).length : 0;
+            },
+        },
+
+        /** sell_price(n): what the speaker pays for sellable item n. */
+        sell_price: {
+            lookaheadSafe: true,
+            fn(n) {
+                const context = ready();
+                return (context && sellPriceOf(context.speaker, sellableAt(context, n))) || 0;
+            },
+        },
+
+        /**
+         * sell(n): the listener hands over one of sellable item n and is paid its
+         * sell price. The merchant's purse is bottomless. Returns false if there's
+         * no such item or the listener has no room for the payment.
+         */
+        sell(n) {
+            const context = ready();
+            if (!context) return false;
+            const item = sellableAt(context, n);
+            const payment = sellPriceOf(context.speaker, item);
+            if (!payment) return false;
+            const undoReceive = receiveFrom(context, item);
+            if (!payToListener(context, payment)) {
+                undoReceive();
+                return false;
+            }
+            announceReceived(context);
+            return true;
+        },
     };
 }
 
 // [speaker_slot:2]
 const SLOT_TOKEN_RE = /\[speaker_slot:(\d+)\]/g;
+// [price:2], [sellable:1], [sell_price:1], [offer_item:2], [offer_price:2]
+const MERCHANT_TOKEN_RE = /\[(price|sellable|sell_price|offer_item|offer_price):(\d+)\]/g;
 
 /**
  * Template resolution for dialogue text and choice labels: the engine's
@@ -274,6 +571,13 @@ const SLOT_TOKEN_RE = /\[speaker_slot:(\d+)\]/g;
  *                      they have one, else the item or type name
  *   [given] / [taken]  the last item moved to / from the listener this conversation
  *   [speaker_name] / [player_name]
+ *   [price:2]          what a merchant charges for slot 2's item
+ *   [sellable:1]       the listener's first item the merchant would buy
+ *   [sell_price:1]     what the merchant pays for it
+ *   [currency]         the name of what the merchant is paid in
+ *   [funds]            how much of it the listener has
+ *   [offer_item:2]     the listener's item a haggle on slot 2 asks for
+ *   [offer_price:2]    the reduced price that haggle offers
  *
  * Item names are as the player knows them, so an unidentified potion reads as
  * its color. An empty slot falls back to the name of what default_items put
@@ -303,7 +607,28 @@ export function dialogueTemplate(getContext) {
                 const held = listener && heldMatching(listener, wants)[0];
                 return held ? itemName(held) : libraryName(wants);
             },
+            currency: () => {
+                const currency = currencyOf(speaker);
+                return currency ? libraryName(currency) : null;
+            },
+            funds: () => listener ? String(fundsOf({ speaker, listener })) : null,
         };
+        for (const [token, kind, n] of text.matchAll(MERCHANT_TOKEN_RE)) {
+            providers[token.slice(1, -1)] = () => {
+                if (kind === 'price') {
+                    const price = priceOf(speaker, slotItem(speaker, n));
+                    return price === null ? null : String(price);
+                }
+                if (kind === 'offer_item' || kind === 'offer_price') {
+                    const offer = listener && haggleOffer({ speaker, listener }, n);
+                    if (!offer) return null;
+                    return kind === 'offer_item' ? itemName(offer.held) : String(offer.price);
+                }
+                const item = listener && sellableAt({ speaker, listener }, n);
+                if (!item) return null;
+                return kind === 'sellable' ? itemName(item) : String(sellPriceOf(speaker, item));
+            };
+        }
         for (const [token, slot] of text.matchAll(SLOT_TOKEN_RE)) {
             providers[token.slice(1, -1)] = () => {
                 const item = slotItem(speaker, slot);

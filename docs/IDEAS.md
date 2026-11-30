@@ -22,18 +22,6 @@ Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on 
 
 — the visual effect id on actors/items, the stat-change object in `collision_effect`/`use_effect`, and the `on_apply_effect`/. There's also both an effects.js where effect methods live and effects.json data files that define named effects using those methods. It would be a non-trivial refactor but it might be desirable to disambiguate a little.
 
-## Teleporter actor
-
-- ~~step onto it and be teleported to another teleporter paired by machine id~~ — done, `teleporter` actor (see [Actors](ACTORS.md#teleporters))
-
-## Bolt bounce logic for actors like metal walls
-
-- ~~would probably add a new attribute like "reflective"~~ — done, `reflective` attribute on `metal_wall` (see [Actors](ACTORS.md#physics))
-
-### Patrol behavior
-
-- ~~this would be different from the exporing that the hero personality does, it would visit areas in a loop. Simplest version of this possible.~~ — done, `patrol_route` behavior and `sentry` personality (see [Actors](ACTORS.md))
-
 ### Machines.json
 
 - As aspects of a data file become more complex, we move them to their own data file to make them modular and reusable and to keep editors focused and simple. Just as biomes got moved out of prototypes to their own data file, trasure rooms would get data files and an editor, and would probably be renamed to something broader, possibly machines.json like Brogue's naming convention. They would encompass parametric designs for various locked areas and unlocking interactions.
@@ -54,23 +42,11 @@ Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on 
 
 - if possible, clicking an actor or item name in the sidebar could highlight its tiles in the canvas and bring up the info canvas textbox
 
-### Dialogue
-
-- A dialogue/options window
-    This would be a new kind of interface window, like an alert, with an optional list of options, that would be used for a new conversation interaction that could be accessed by bumping into some non hostile actors. This would be a large new feature requiring planning. There could be a simple version, a switch statement that looks for a prototype variable to pick a message, or more complex- could use an existing library like ink (actor personalities could include a link to a corresponding ink file that is accessed when the personality state machine decides its a turn in which to talk). We should strive for simplicity.
-    Presentation is already in place: `growBoxOpen` opens a box out of the speaker's tile, and `showTextBox`'s `growFrom` option wires it up — personality taunts and death lines use it now, so a dialogue window growing from the NPC is the same call. Numbered options can follow `showItemActionMenu`'s pattern (`_actionStartLine`/`_actionCount` on the container for click hit-testing).
-- [ ] Dialogue trees — branching conversations with NPC actors, driven by JSON scripts like ink json exports.
-- [ ] Dialogue conditions — branches gated by inventory, variables, or prior choices
-- [ ] Dialogue effects — conversation choices that give/take items, set variables, trigger events
-- [ ] NPC interaction on bump — non-hostile actors open dialogue instead of attacking
-- [ ] Ending triggers — dialogue or events that trigger win/loss conditions
-- [ ] Multi-page dialogue — pagination for longer conversations
-
 ### Variables & Game State [b][Z]
 
 - Arbitrary variables like bools could be added to prototypes that could be changed by events like actor attributes currently are. This would be a tool for designers to add persistent states across levels that can be changed by the player. Can also be a per level "win condition" (stairway unlock).
-- [ ] Prototype variables — persistent key-value state across floors (booleans, numbers, strings)
-- [ ] Variable modification — actors/items/dialogue set variables on interaction or death
+- [x] Prototype variables — persistent key-value state across floors (booleans, numbers, strings)
+- [x] Variable modification — actors/items/dialogue set variables on interaction or death (actor deaths via `player_kill_sets` and dialogue done; items don't set variables yet)
 - [ ] Conditional spawning — actors/items appear only when variable conditions are met
 - [ ] Global counters — score, collectible counts, tracked in prototype state
 - [ ] Time limits — turn countdown per floor or per prototype [Z]
@@ -86,11 +62,12 @@ Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on 
 
 ### Event System [Z]
 
-- [ ] Event broadcasting — actors emit named events (e.g. "lever_pulled", "boss_killed") this could suppliment or replace win_conditions and machine_id
+- [ ] Event broadcasting — actors emit named events (e.g. "alarm_tripped") this could suppliment or replace win_conditions and machine_id
 - [ ] Event listeners — actors respond to events with attribute changes, spawns, or removal
 - [ ] Touch events — trigger effects when actors become adjacent (not just collide) [Z]
 - [ ] Chain reactions — events trigger other events (button → trap → door → spawn)
 - [ ] Actor messaging — actors send commands to specific other actors by machine_id [Z]
+- [ ] Dialogue-triggered events — ink choices that fire events, once events exist
 
 ### Actors & Creatures
 

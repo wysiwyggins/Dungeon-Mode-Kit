@@ -16,13 +16,22 @@ Since DMK isn't hosted yet, the only way to develop a game with it (called a pro
 ./setup.sh
 ```
 
-This downloads JavaScript libraries into `lib/` directory. You can load up some sample prototypes in a web browser by creating a localhost (VSCode's Go Live feature works.)
+This downloads JavaScript libraries into `lib/` directory. You can load up some sample prototypes in a web browser by serving the folder on localhost (VSCode's Go Live feature works). Opening `index.html` straight from disk (`file://`) won't work, because the editors and playtesting need a real localhost or https address.
 
 ## Making Your Own Prototype
 
-One way to quickly experiment with your own protype is to duplicate one of the existing prototype folders, rename it and open it in some of the web editors linked at the bottom of the locally served index page. Currently you can't save directly in the editors though, you'll need to copy data to the clipboard and then paste it into the appropriate json files in your prototype folder. I hope to have this smoothed out very soon.
+The editors save your work in the browser's own storage, in a folder called a workspace. When you're happy with it, you download the workspace as a zip and drop it into `prototypes/`.
 
-Dungeon Mode Kit has a default /data/ folder that contains actors, items, and resources shared by the whole kit. It's prototype folders can contain their own versions of the same data, which either overrides or suppliments the default data.
+1. Open the locally served `index.html` and choose **Prototype Editor** from the Load menu.
+2. Click **New…** and start from a blank prototype, one of the existing prototypes, or another workspace. The name you give it becomes its folder name.
+3. Use the nav bar at the top of each editor to move between the prototype, actor, item, spell, personality, biome and VFX editors. Each one has a **Save to Workspace** button (Ctrl/Cmd+S), and every editor tab sees the same workspace.
+4. Click **Playtest ▸** in the nav bar to play it. Your workspaces are also listed under "Your workspaces" in the index page's Load menu.
+5. Maps are made in [Tiled](https://www.mapeditor.org) and uploaded as `.tmj` files in the prototype editor's Maps section. Floors without a map are generated.
+6. Click **Download zip** in the prototype editor. Unzip it into `prototypes/` and play it at `index.html?prototype=<name>`. Add the name to `data/prototypes.json` if you want it in the editors' prototype dropdowns. **Import zip…** loads a downloaded zip back into a workspace.
+
+The browser can clear its storage when space runs low, and private windows throw it away when closed, so the downloaded zip is your real save.
+
+Dungeon Mode Kit has a default /data/ folder that contains actors, items, and resources shared by the whole kit. Its prototype folders can contain their own versions of the same data, which either overrides or supplements the default data. The editors treat `data/` as read-only, and save your changes into the workspace.
 
 ## Reference Docs
 
@@ -40,5 +49,6 @@ Dungeon Mode Kit has a default /data/ folder that contains actors, items, and re
 - [MOVEMENT.md](docs/MOVEMENT.md) — Order of operations when an actor moves or bumps into a tile
 - [EPISTEMOLOGY.md](docs/EPISTEMOLOGY.md) — What the player character can see and know
 - [SAVING.md](docs/SAVING.md) — Seed URLs and save/load
+- [EDITOR_WORKSPACE.md](docs/EDITOR_WORKSPACE.md) — How editor workspaces, playtesting and zip downloads work
 - [IDEAS.md](docs/IDEAS.md) - loose feature and bug notes, will be replaced by a kanban board soon
 - [CHANGELOG.md](CHANGELOG.md) — Recent Version history

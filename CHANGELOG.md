@@ -24,12 +24,18 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Arrow-key menu selection.** In the dialogue window, confirm dialog, inventory and item menus, the arrow keys move a highlight through the choices and Enter picks it, alongside letter keys and clicks. The pointer highlights the choice it's over too (`ui/options.js`).
 - **Item states.** A `states.json` entry with `"domain": "item"` gives an item attribute a tinted glyph or pair of brackets around the item's name in inventory and item menus, plus a description line for its panel. Protected items now show in blue brackets.
 - **Speed trails.** A hasted actor tints the tiles it stopped on mid-turn in its own colour, or its haste state's colour if it has none. The tile next to it is strongest and older ones fade, and the trail clears on the actor's next turn. A state's `extra_turn` can now be a number of bonus actions as well as `true`.
+- **Merchants.** A talker with a `currency` item and a `prices` list sells its slots at those prices and buys the player's priced items back at half price, through the new ink functions `buy` and `sell`. The new `merchant` prototype is a small shop to test it, with gold coins scattered on the floor.
+- **Haggling.** A merchant may offer a lower price if the player throws in one of their items, rolled once per stock slot so it can't be re-rolled. The discount reflects the item's true value, even unidentified, so it hints at what the item is. Merchants now pay only 1 coin for unidentified items.
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
 
 ### Fixed
 
 - **Actor editor loads again.** The editor crashed at startup, before loading any data, which left the actor dropdown and every field empty for both workspaces and base `data/`.
 - **"Base only" sticks in the editors.** Choosing base only or a server prototype from an editor's Prototype dropdown now forgets the remembered workspace, so the next page doesn't reopen it.
+
+### Changed
+
+- **Prototypes load in place.** Picking a prototype or workspace from the Load menu on `index.html` now swaps it into the game on that page through `loadLevel`, saving the game being left and resuming the new one's save. The single-prototype pages (`dungeon.html`, `labyrinth.html`, `mine.html`, `automatons.html`, `hallucination_test.html`) are gone; use `index.html?prototype=<name>` to link to one.
 
 ## [1.22b] 2026-11-08
 

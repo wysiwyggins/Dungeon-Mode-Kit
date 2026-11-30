@@ -2,6 +2,14 @@
     display: flex;
     flex-direction: column;
     width: auto;
+    @media (min-width: 1001px) {
+        // Fixed column: an actor's stat bar (or a long name) appearing must not
+        // widen the sidebar, which would squeeze #game and visibly rescale the canvas.
+        flex: 0 0 280px; // fits a stat row (label + 100px track + "100/100") plus padding
+        box-sizing: border-box;
+        min-width: 0;
+        overflow-wrap: anywhere; // long names wrap instead of widening the column
+    }
     @media (max-width: 1000px) {
         flex-direction: row;
         justify-content: space-between;
@@ -42,6 +50,13 @@
             overflow: hidden;
         } 
 
+        // Keep "12/12" on one line; the column's overflow-wrap would otherwise
+        // break it, since it's the only shrinkable thing in the row.
+        .stat-ratio {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
         .stat-fill {
             height: 100%;
             background: #4a4;
@@ -69,7 +84,7 @@
         color: #e8a838;
         margin-right: 0.5em;
     }
-
+ 
     // Collapsible overflow for the actor list on crowded levels: the first few
     // actors show normally, the rest hide behind this disclosure.
     .actor-overflow {
