@@ -38,6 +38,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **Dialogue choices widen to fit.** Long choice lines now grow the dialogue box up to the viewport edge instead of being cut at 28 characters; the speaker's text still wraps to the narrow column. The mine merchant shows prices as `-5$` to buy and `+2$` to sell.
 - **Prototypes load in place.** Picking a prototype or workspace from the Load menu on `index.html` now swaps it into the game on that page through `loadLevel`, saving the game being left and resuming the new one's save. The single-prototype pages (`dungeon.html`, `labyrinth.html`, `mine.html`, `automatons.html`, `hallucination_test.html`) are gone; use `index.html?prototype=<name>` to link to one.
 - **Any key restarts after death.** Once the player dies, any key reloads the prototype rather than only Shift+R, which players kept mistaking for plain R. Keys pressed in the first half second after death don't count, so a player still pressing move keys doesn't skip the death message.
 - **Dig moved to `m`.** The `dig` action is now bound to `m` (mine) instead of `d`, which players expect to mean drop.

@@ -31,13 +31,13 @@ EXTERNAL sell(n)
 + [Farewell.] -> END
 
 === shop ===
-You have [funds] to spend.
-+ {speaker_slot(1)} [\[speaker_slot:1\] for \[price:1\]] -> purchase(1)
-+ {speaker_slot(2)} [\[speaker_slot:2\] for \[price:2\]] -> purchase(2)
-+ {speaker_slot(3)} [\[speaker_slot:3\] for \[price:3\]] -> purchase(3)
-+ {speaker_slot(1) && haggle_offer(1)} [\[speaker_slot:1\] for \[offer_price:1\] and your \[offer_item:1\]] -> haggle(1)
-+ {speaker_slot(2) && haggle_offer(2)} [\[speaker_slot:2\] for \[offer_price:2\] and your \[offer_item:2\]] -> haggle(2)
-+ {speaker_slot(3) && haggle_offer(3)} [\[speaker_slot:3\] for \[offer_price:3\] and your \[offer_item:3\]] -> haggle(3)
+You have [funds]$ to spend.
++ {speaker_slot(1)} [\[speaker_slot:1\] -\[price:1\]$] -> purchase(1)
++ {speaker_slot(2)} [\[speaker_slot:2\] -\[price:2\]$] -> purchase(2)
++ {speaker_slot(3)} [\[speaker_slot:3\] -\[price:3\]$] -> purchase(3)
++ {speaker_slot(1) && haggle_offer(1)} [\[speaker_slot:1\] -\[offer_price:1\]$ + your \[offer_item:1\]] -> haggle(1)
++ {speaker_slot(2) && haggle_offer(2)} [\[speaker_slot:2\] -\[offer_price:2\]$ + your \[offer_item:2\]] -> haggle(2)
++ {speaker_slot(3) && haggle_offer(3)} [\[speaker_slot:3\] -\[offer_price:3\]$ + your \[offer_item:3\]] -> haggle(3)
 + [Something else] -> greet
 
 === haggle(slot) ===
@@ -62,10 +62,10 @@ You have [funds] to spend.
     -> greet
 }
 What have you got? I pay in [currency].
-+ {sellable_count() >= 1} [Sell \[sellable:1\] for \[sell_price:1\]] -> selling(1)
-+ {sellable_count() >= 2} [Sell \[sellable:2\] for \[sell_price:2\]] -> selling(2)
-+ {sellable_count() >= 3} [Sell \[sellable:3\] for \[sell_price:3\]] -> selling(3)
-+ {sellable_count() >= 4} [Sell \[sellable:4\] for \[sell_price:4\]] -> selling(4)
++ {sellable_count() >= 1} [Sell \[sellable:1\] +\[sell_price:1\]$] -> selling(1)
++ {sellable_count() >= 2} [Sell \[sellable:2\] +\[sell_price:2\]$] -> selling(2)
++ {sellable_count() >= 3} [Sell \[sellable:3\] +\[sell_price:3\]$] -> selling(3)
++ {sellable_count() >= 4} [Sell \[sellable:4\] +\[sell_price:4\]$] -> selling(4)
 + [Never mind] -> greet
 
 === selling(n) ===

@@ -71,7 +71,11 @@ export const UIDialogue = {
             this.engine.inputManager?.showMessage(speaker ? `${speaker}: ${line.text}` : line.text);
         }
 
-        const width = Math.max(16, Math.min(DIALOGUE_TEXT_WIDTH, this.getVisibleArea().width - 6));
+        // Prose wraps to a narrow column; choices may widen the box up to the
+        // viewport (less border, padding and a tile of inset each side).
+        const visibleWidth = this.getVisibleArea().width - 6;
+        const width = Math.max(16, Math.min(DIALOGUE_TEXT_WIDTH, visibleWidth));
+        const choiceWidth = Math.max(width, visibleWidth);
         const lines = [];
         if (speaker) {
             lines.push(this.truncateText(speaker, width));
@@ -95,7 +99,7 @@ export const UIDialogue = {
         const choiceLines = [];
         line.choices.slice(0, CHOICE_LETTERS.length).forEach((label, i) => {
             choiceLines.push(lines.length);
-            lines.push(this.truncateText(`${CHOICE_LETTERS[i]}) ${label}`, width));
+            lines.push(this.truncateText(`${CHOICE_LETTERS[i]}) ${label}`, choiceWidth));
         });
 
         const padding = 1;
