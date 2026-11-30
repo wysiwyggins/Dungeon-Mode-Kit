@@ -367,7 +367,9 @@ export const UIPanels = {
 
     handleDiscoveryKey(key) {
         if (!this.boxes.has('discovery_panel')) return false;
-        if (key === 'Escape' || key === 'd' || key === 'D') {
+        // Its own key toggles it shut, whatever that key is bound to
+        const boundAction = this.engine.inputManager?.keyMap?.[key];
+        if (key === 'Escape' || boundAction === 'discovery') {
             this.removeBox('discovery_panel');
             return true;
         }

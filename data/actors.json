@@ -209,7 +209,8 @@
     "collision_description": "The [actor_name] strikes back at [attacked_actor_name]!",
     "attributes": {
       "accuracy": 35,
-      "defense": 5
+      "defense": 5,
+      "inventory": 3
     },
     "stats": {
       "health": 20

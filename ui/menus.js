@@ -386,21 +386,23 @@ export const UIMenus = {
      */
     executeDropItem(item) {
         if (!this.currentPlayer) return;
+        const inputManager = this.engine.inputManager;
 
-        // Unequip if this item is currently equipped
-        for (const slot of ['top', 'middle', 'lower']) {
-            if (this.currentPlayer.equipment[slot] === item) {
-                this.currentPlayer.unequipFromSlot(slot);
-                break;
-            }
+        // Take it off first. unequipItem covers every slot (weapon and rings too) and
+        // refuses a cursed item with its own message — then nothing drops and no turn passes.
+        if (this.currentPlayer.isItemEquipped(item) &&
+            !this.currentPlayer.unequipItem(item, { silent: true })) {
+            return;
         }
+
+        let dropped = item;
 
         if (item.count > 1) {
             // Drop one from the stack
             item.count--;
             const itemData = this.engine.currentPrototype?.getItemData(item.type);
             if (itemData) {
-                const dropped = new Item(
+                dropped = new Item(
                     this.currentPlayer.x, this.currentPlayer.y,
                     item.type, itemData, this.engine
                 );
@@ -424,8 +426,13 @@ export const UIMenus = {
             }
         }
 
-        // Close menus and reset inventory mode
+        const named = inputManager?.getEntityNameWithArticle(dropped)
+            || (dropped.getDisplayName ? dropped.getDisplayName() : dropped.name);
+        inputManager?.showMessage(`You drop ${named}.`);
+
+        // Close menus and reset inventory mode; dropping spends a turn
         this.hidePlayerInfo();
+        inputManager?.onPlayerAction();
     },
 
     /**
@@ -1270,7 +1277,7 @@ export const UIMenus = {
     // USE ITEM MENU (quaff, read, etc.)
     // ========================================================================
 
-    showUseMenu(player, verb, prompt) {
+    showUseMenu(player, verb, prompt, { onPick = null, emptyMessage = null } = {}) {
         if (!player || !player.inventory) return;
 
         this.hidePlayerInfo();
@@ -1278,17 +1285,17 @@ export const UIMenus = {
         this.closeEquipmentMenu();
 
         this.useMenuPlayer = player;
+        this.useMenuOnPick = onPick;
 
-        this.useMenuItems = [];
-        for (let i = 0; i < player.inventory.length; i++) {
-            const item = player.inventory[i];
-            if (item.getAttribute('use_verb') === verb) {
-                this.useMenuItems.push(item);
-            }
-        }
+        // A null verb lists the whole pack (drop); otherwise only items with that use_verb
+        this.useMenuItems = verb === null
+            ? [...player.inventory]
+            : player.inventory.filter(item => item.getAttribute('use_verb') === verb);
 
         if (this.useMenuItems.length === 0) {
-            this.engine.inputManager?.showMessage(`You have nothing to ${verb.toLowerCase()}.`);
+            this.engine.inputManager?.showMessage(
+                emptyMessage || `You have nothing to ${verb.toLowerCase()}.`);
+            this.useMenuOnPick = null;
             return;
         }
 
@@ -1310,7 +1317,12 @@ export const UIMenus = {
             displayName = this.decorateItemName(item, displayName, 22);
             // Same row shape as the other item menus: polarity icon in the gap
             // before the tile, tile in the gap before the name.
-            lines.push(`  ${letter})  ${displayName}`);
+            let row = `  ${letter})  ${displayName}`;
+            // A whole-pack list can include gear in use; say so, as the throw menu does
+            if (verb === null && player.isItemEquipped(item)) {
+                row += item.hasAttribute('weapon') ? ' (equipped)' : ' (worn)';
+            }
+            lines.push(row);
         }
 
         lines.push('');
@@ -1361,6 +1373,7 @@ export const UIMenus = {
         this.removeBox('use_item_menu');
         this.useMenuMode = false;
         this.useMenuPlayer = null;
+        this.useMenuOnPick = null;
         this.useMenuItems = [];
         this.updateBoxOverlays();
     },
@@ -1378,9 +1391,11 @@ export const UIMenus = {
             if (idx < this.useMenuItems.length) {
                 const item = this.useMenuItems[idx];
                 const player = this.useMenuPlayer;
+                const onPick = this.useMenuOnPick;
                 this.closeUseMenu();
                 this.currentPlayer = player;
-                this.executeUseItem(item);
+                if (onPick) onPick(item);
+                else this.executeUseItem(item);
                 return true;
             }
         }

@@ -32,12 +32,20 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 - **Actor editor loads again.** The editor crashed at startup, before loading any data, which left the actor dropdown and every field empty for both workspaces and base `data/`.
 - **Sidebar no longer resizes the canvas.** On wide screens the sidebar is a fixed-width column, so an actor's stat bar appearing no longer squeezes the game canvas.
+- **Dropping a wielded weapon or worn ring unequips it.** Drop only cleared the armor slots, so a dropped weapon or ring stayed equipped.
+- **Mine kobolds act again.** The `explore` behavior walked actors that can't carry anything to the nearest item and left them stuck beside it; it now only targets items the actor has room to pick up. Kobolds now carry up to 3 items, so they collect loot as they explore.
 - **"Base only" sticks in the editors.** Choosing base only or a server prototype from an editor's Prototype dropdown now forgets the remembered workspace, so the next page doesn't reopen it.
 
 ### Changed
 
 - **Prototypes load in place.** Picking a prototype or workspace from the Load menu on `index.html` now swaps it into the game on that page through `loadLevel`, saving the game being left and resuming the new one's save. The single-prototype pages (`dungeon.html`, `labyrinth.html`, `mine.html`, `automatons.html`, `hallucination_test.html`) are gone; use `index.html?prototype=<name>` to link to one.
 - **Any key restarts after death.** Once the player dies, any key reloads the prototype rather than only Shift+R, which players kept mistaking for plain R. Keys pressed in the first half second after death don't count, so a player still pressing move keys doesn't skip the death message.
+- **Dig moved to `m`.** The `dig` action is now bound to `m` (mine) instead of `d`, which players expect to mean drop.
+- **`d` drops.** A new `drop` action opens a "Drop which?" picker of the whole pack. Dropping, from there or the inventory menu, now says "You drop …" and spends a turn, and a cursed item stays put.
+- **`c` opens item discovery again.** It was bound to a `catalog` action that didn't exist.
+- **Merchant moved to the mine.** A merchant now appears in every mine and takes any banked treasure (`"currency": "wealth"`). Merchants charge `default_price` (5 if unset) for anything missing from `prices`, so they'll buy any unequipped item.
+- **Attacking a peaceful creature asks first.** Bumping a visible, non-hostile creature with nothing to say (a kobold, a deer) shows "Really attack the kobold?", like stepping into the abyss. Once you confirm or provoke it, bumps attack without asking.
+- **Thread trail message.** A `leave_trail` passive effect can set a `move_message` shown to the player whenever a segment is laid. The ball of thread uses it to say "You unspool a length of thread."
 
 ## [1.22b] 2026-11-08
 

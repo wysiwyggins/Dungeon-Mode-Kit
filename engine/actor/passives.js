@@ -113,6 +113,11 @@ export const ActorPassives = {
                 exitDirection: direction
             };
             trailData.positions.push(newSegment);
+            // Optional per-item flavor line each time a segment is laid (e.g. the
+            // ball of thread's "You unspool a length of thread."). Player only.
+            if (effect.move_message && this.isPlayerControlled()) {
+                this.engine.inputManager?.showMessage(effect.move_message);
+            }
         }
 
         this._hideTrailAtSpriteTop(trailData, toPos);

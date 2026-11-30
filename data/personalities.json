@@ -361,9 +361,9 @@
   "kobold_miner": {
     "name": "Kobold Miner",
     "behaviors": [
-      "explore",
       "wander_to_wall",
       "mine_nearby_wall",
+      "explore",
       "flee_from_danger",
       "defend_self"
     ]

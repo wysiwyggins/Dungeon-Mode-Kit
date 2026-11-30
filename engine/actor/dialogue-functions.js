@@ -20,9 +20,11 @@
  *   the speaker gets later (from a trade) have no slot.
  * - `wants` (an actor attribute, else its personality's) is the item id or type
  *   the speaker trades for, e.g. "torch_unlit" or "food".
- * - A merchant also has a `currency` (an item id, e.g. "gold_coin") and `prices`
- *   (item id → how many of the currency it charges). It sells its slots at those
- *   prices and buys back anything it has a price for at half price (buy/sell).
+ * - A merchant also has a `currency` (an item id, e.g. "gold_coin", or "wealth"
+ *   for the listener's banked treasure of any kind; see WEALTH) and `prices`
+ *   (item id → how many of the currency it charges). An item missing from
+ *   `prices` costs its `default_price` (else DEFAULT_PRICE). It sells its slots
+ *   at those prices and buys back anything at half price (buy/sell).
  *   It may haggle: knock some off a slot's price for one of the listener's
  *   items, chosen by `haggle_for` (else `wants`; "any" = anything), with
  *   `haggle_chance` (default 0.5) per slot. See haggleOffer.
@@ -181,10 +183,73 @@ function currencyOf(actor) {
     return actor?.getAttribute?.('currency') || null;
 }
 
-/** What a merchant charges for one of `item`, from its `prices`; null if it has no price. */
+/**
+ * The `currency` that means "any banked treasure": the listener's treasure
+ * totals (treasure_tally, e.g. gold nuggets and thaler coins) plus any plain
+ * `wealth` counter, all one pool. Payment comes off the largest totals first.
+ */
+const WEALTH = 'wealth';
+
+// What a merchant charges for an item missing from its `prices` when it has
+// no `default_price` of its own.
+const DEFAULT_PRICE = 5;
+
+/**
+ * What a merchant charges for one of `item`: its `prices` entry, else the
+ * merchant's `default_price`, else DEFAULT_PRICE. Null for no item, or for an
+ * actor that isn't a merchant (no `currency`).
+ */
 function priceOf(actor, item) {
-    const price = item && actor?.getAttribute?.('prices')?.[item.type];
-    return Number.isFinite(price) ? price : null;
+    if (!item || !currencyOf(actor)) return null;
+    const price = actor.getAttribute('prices')?.[item.type];
+    if (Number.isFinite(price)) return price;
+    const fallback = actor.getAttribute('default_price');
+    return Number.isFinite(fallback) ? fallback : DEFAULT_PRICE;
+}
+
+/** The listener's banked wealth, as [label, amount] pools, largest first. */
+function wealthPools(actor) {
+    const pools = Object.entries(actor.getAttribute('treasure_tally') || {})
+        .filter(([, n]) => Number.isFinite(n) && n > 0);
+    const plain = actor.getAttribute('wealth');
+    if (Number.isFinite(plain) && plain > 0) pools.push([null, plain]);
+    return pools.sort((a, b) => b[1] - a[1]);
+}
+
+/** Total of an actor's banked wealth. */
+function wealthOf(actor) {
+    return wealthPools(actor).reduce((sum, [, n]) => sum + n, 0);
+}
+
+/**
+ * Add `n` (negative to spend) to an actor's banked wealth. Spending comes off
+ * the largest totals first; earnings go onto the largest (or `wealth` if it has
+ * none). Returns an undo function.
+ */
+function adjustWealth(actor, n) {
+    const tallyBefore = actor.getAttribute('treasure_tally');
+    const wealthBefore = actor.getAttribute('wealth');
+    const tally = { ...(tallyBefore || {}) };
+    let plain = Number.isFinite(wealthBefore) ? wealthBefore : 0;
+    const pools = wealthPools(actor);
+    if (n >= 0) {
+        const label = pools[0]?.[0];
+        if (label) tally[label] += n; else plain += n;
+    } else {
+        let owed = -n;
+        for (const [label, amount] of pools) {
+            const take = Math.min(owed, amount);
+            if (label) tally[label] -= take; else plain -= take;
+            owed -= take;
+            if (owed <= 0) break;
+        }
+    }
+    if (tallyBefore || Object.keys(tally).length) actor.setAttribute('treasure_tally', tally);
+    if (wealthBefore !== undefined || plain) actor.setAttribute('wealth', plain);
+    return () => {
+        if (tallyBefore !== undefined) actor.setAttribute('treasure_tally', tallyBefore);
+        if (wealthBefore !== undefined) actor.setAttribute('wealth', wealthBefore);
+    };
 }
 
 /**
@@ -259,6 +324,7 @@ function haggleOffer(context, slot) {
 /** How many of the speaker's currency the listener holds. */
 function fundsOf(context) {
     const currency = currencyOf(context.speaker);
+    if (currency === WEALTH) return wealthOf(context.listener);
     return currency ? countOf(heldMatching(context.listener, currency)) : 0;
 }
 
@@ -293,6 +359,7 @@ function sellableAt(context, n) {
 function payToSpeaker(context, n) {
     const { speaker, listener } = context;
     const currency = currencyOf(speaker);
+    if (currency === WEALTH) return wealthOf(listener) >= n ? adjustWealth(listener, -n) : null;
     if (countOf(heldMatching(listener, currency)) < n) return null;
     const undos = [];
     for (let i = 0; i < n; i++) {
@@ -308,6 +375,10 @@ function payToListener(context, n) {
     const { speaker, listener } = context;
     const engine = speaker.engine;
     const currency = currencyOf(speaker);
+    if (currency === WEALTH) {
+        adjustWealth(listener, n);
+        return true;
+    }
     const data = currency && engine.currentPrototype?.getItemData(currency);
     if (!data) return false;
     const coins = new Item(-1, -1, currency, data, engine);
@@ -317,6 +388,7 @@ function payToListener(context, n) {
 
 /** "12 gold coins", for messages. */
 function amountText(engine, currency, n) {
+    if (currency === WEALTH) return `${n} in treasure`;
     const name = engine.currentPrototype?.items?.[currency]?.name || String(currency).replace(/_/g, ' ');
     return `${n} ${name}${n === 1 ? '' : 's'}`;
 }
@@ -609,6 +681,7 @@ export function dialogueTemplate(getContext) {
             },
             currency: () => {
                 const currency = currencyOf(speaker);
+                if (currency === WEALTH) return 'treasure';
                 return currency ? libraryName(currency) : null;
             },
             funds: () => listener ? String(fundsOf({ speaker, listener })) : null,

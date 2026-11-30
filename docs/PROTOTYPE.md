@@ -291,7 +291,7 @@ Each pattern names the actor used as the switch, the actor it controls, and the 
 
 When a catalog is set, using a type like `"potion"` in `random_items` draws from the catalog's picks. Using a specific id like `"health_potion"` always works.
 
-Press `d` in game to see how many items of each type have been identified.
+Press `c` in game to see how many items of each type have been identified.
 
 ### Item Budget
 

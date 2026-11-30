@@ -845,9 +845,15 @@ export const BehaviorsAI = {
         }
 
         const visionRange = actor.getAttribute('vision_range') || 10;
+        // Only steer toward items this actor could actually pick up. An actor with
+        // no `inventory` (a kobold) or a full pack would otherwise walk up to an
+        // item, fail the pickup, and stand beside it forever.
+        const maxInventory = actor.getAttribute('inventory') || 0;
+        const canCarry = maxInventory > 0 && actor.inventory.length < maxInventory;
         const target = computeExploreTarget(engine, actor, {
             isExplored: (x, y) => visited.has(`${x},${y}`) || givenUp.has(`${x},${y}`),
-            canSeeItem: (item) => getChebyshevDistance(actor.x, actor.y, item.x, item.y) <= visionRange
+            canSeeItem: (item) => canCarry && item.hasAttribute('pickupable') &&
+                getChebyshevDistance(actor.x, actor.y, item.x, item.y) <= visionRange
         });
         if (!target) {
             actor._exploreLastPos = posKey;
@@ -862,7 +868,8 @@ export const BehaviorsAI = {
         if (target.kind === 'item' &&
             getChebyshevDistance(actor.x, actor.y, target.x, target.y) <= 1) {
             const item = em.getItemAt(target.x, target.y);
-            if (item) { actor.pickUpItem?.(item); return true; }
+            // A refused pickup isn't a turn spent; let the chain fall through.
+            if (item && actor.pickUpItem?.(item)) return true;
         }
 
         // Find the next step toward the target using the explore-passable

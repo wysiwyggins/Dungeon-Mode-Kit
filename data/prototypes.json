@@ -3,18 +3,12 @@
   "prototypes": [
     "arena",
     "automatons",
-    "autorodney",
     "cutscene_test",
     "default",
     "dungeon",
-    "hallucination_test",
     "labyrinth",
-    "merchant",
     "mine",
-    "morass",
     "pac",
-    "plate_puzzle",
-    "sewer",
     "test"
   ]
 }

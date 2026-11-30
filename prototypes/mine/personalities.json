@@ -1,0 +1,14 @@
+{
+  "merchant": {
+    "name": "Merchant",
+    "hostile": false,
+    "behaviors": [
+      "defend_self"
+    ],
+    "taunts": {
+      "on_attack": ["Thief! Guards!"],
+      "on_death": ["My stock... my beautiful stock..."]
+    },
+    "dialogue": "dialogue/merchant.json"
+  }
+}

@@ -2272,12 +2272,24 @@ export class InputManager {
                     hazardCheck = this.checkMovementHazard(player, targetX, targetY, false);
                 }
             }
+            // Bumping a peaceful creature attacks it; ask first, the way stepping
+            // into the abyss does. Confirming once covers that creature until it's provoked.
+            if (!hazardCheck && !isConfused && !isHallucinating) {
+                const peaceful = this.getPeacefulBumpTarget(player, targetX, targetY);
+                if (peaceful) {
+                    hazardCheck = {
+                        message: `Really attack ${peaceful.getNameWithArticle()}?`,
+                        onConfirm: () => { peaceful._attackConfirmed = true; },
+                    };
+                }
+            }
             if (hazardCheck) {
                 // Show confirmation dialog
                 this.engine.interfaceManager?.showConfirmDialog(
                     hazardCheck.message,
                     () => {
                         // On confirm - execute the move
+                        hazardCheck.onConfirm?.();
                         const result = player.moveBy(dir.dx, dir.dy);
                         if (result.moved) {
                             const sound = result.entrySound || 'feets';
@@ -2438,6 +2450,19 @@ export class InputManager {
                 }
                 break;
 
+            // Always asks, even with one item: dropping should be deliberate.
+            case 'drop': {
+                const im = this.engine.interfaceManager;
+                im?.showUseMenu(player, null, 'Drop which?', {
+                    emptyMessage: 'You have nothing to drop.',
+                    onPick: (item) => {
+                        im.currentPlayer = player;
+                        im.executeDropItem(item);
+                    },
+                });
+                break;
+            }
+
             case 'discovery':
                 if (this.engine.interfaceManager) {
                     this.engine.interfaceManager.toggleDiscoveryPanel();
@@ -2555,6 +2580,30 @@ export class InputManager {
         }
 
         return null; // No hazard
+    }
+
+    /**
+     * The peaceful creature a bump onto (targetX, targetY) would attack, or null.
+     * Peaceful means a visible, living creature (`sentient`, as the creature types set it) that isn't
+     * hostile (personality or attribute), hasn't been provoked, isn't discordant,
+     * and has no friendlier bump (talking, swapping with an ally,
+     * pushing, opening, toggling). Walls, doors and terrain never ask.
+     * @param {Actor} player
+     * @param {number} targetX
+     * @param {number} targetY
+     * @returns {Actor|null}
+     */
+    getPeacefulBumpTarget(player, targetX, targetY) {
+        const target = this.engine.entityManager.getSolidActorAt(targetX, targetY);
+        if (!target || target === player || target.isDead || !target.hasAttribute('sentient')) return null;
+        if (target._attackConfirmed) return null;
+        if (!this.engine.isTileVisible(targetX, targetY) || target.isDisguised?.()) return null;
+        if (target.isHostile() || target.isProvokedByPlayer() || target.isDiscordant?.()) return null;
+        if (target.getLeader?.() === player || target.canTalk?.()) return null;
+        for (const attr of ['pushable', 'openable', 'switchable', 'pausable', 'breakable']) {
+            if (target.hasAttribute(attr)) return null;
+        }
+        return target;
     }
 
     // ========================================================================

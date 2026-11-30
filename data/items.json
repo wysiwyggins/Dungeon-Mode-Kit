@@ -1626,7 +1626,8 @@
         "type": "leave_trail",
         "trail_type": "thread_trail",
         "use_item_tint": true,
-        "backtrack_removes": true
+        "backtrack_removes": true,
+        "move_message": "You unspool a length of thread."
       },
       "description": "A ball of red thread. Leaves a trail as you move."
     }
