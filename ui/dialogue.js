@@ -7,6 +7,10 @@
  *
  * Dual display: the canvas box carries a size-capped copy of each node's text;
  * the full untruncated text always goes to the sidebar via showMessage.
+ *
+ * The node's text types on (typeOnText); the speaker name and choices appear
+ * at once. Enter, Space or a click while it types shows the rest; choice
+ * letters still pick straight away.
  */
 
 import { DialogueController } from '../core/dialogue.js';
@@ -37,6 +41,7 @@ export const UIDialogue = {
      * @param {string} [options.speaker] - Name shown above the text and in the sidebar
      * @param {number} [options.speakerTint] - The speaker's tint, used behind the name row.
      *   Untinted (white) speakers get the border color instead.
+     * @param {boolean} [options.typeOn=true] - Type the text on rather than showing it at once
      */
     showDialogue(source, options = {}) {
         if (!source) return;
@@ -48,6 +53,7 @@ export const UIDialogue = {
             controller: typeof source.currentLine === 'function' ? source : new DialogueController(source),
             speaker: options.speaker || null,
             speakerTint: options.speakerTint ?? null,
+            typeOn: options.typeOn ?? true,
         };
         this._renderDialogue();
     },
@@ -77,6 +83,8 @@ export const UIDialogue = {
         const width = Math.max(16, Math.min(DIALOGUE_TEXT_WIDTH, visibleWidth));
         const choiceWidth = Math.max(width, visibleWidth);
         const lines = [];
+        let textStart = -1;   // range of lines[] holding the node text (typed on)
+        let textEnd = -1;
         if (speaker) {
             lines.push(this.truncateText(speaker, width));
             lines.push('');
@@ -86,6 +94,7 @@ export const UIDialogue = {
         // marked with '~' (truncateText's marker) so it's clear there's more in
         // the sidebar.
         const wrapped = line.text ? this.wrapText(line.text, width) : [];
+        textStart = lines.length;
         if (wrapped.length > DIALOGUE_MAX_TEXT_LINES) {
             const kept = wrapped.slice(0, DIALOGUE_MAX_TEXT_LINES);
             const last = kept[kept.length - 1];
@@ -94,6 +103,7 @@ export const UIDialogue = {
         } else {
             lines.push(...wrapped);
         }
+        textEnd = lines.length;
         if (wrapped.length) lines.push('');
 
         const choiceLines = [];
@@ -139,11 +149,18 @@ export const UIDialogue = {
             line, activate: () => this.chooseDialogueOption(i),
         })), { newList: true });
 
+        const typedSprites = [];
         for (let i = 0; i < lines.length; i++) {
             const isName = speaker && i === 0;
             const tint = isName ? nameTint : this.defaultTextTint;
-            this.renderTextLine(box, lines[i], textStartX, textStartY + i * TILE_HEIGHT, tint, isName && tint !== this.defaultTextTint);
+            const sprites = this.renderTextLine(box, lines[i], textStartX, textStartY + i * TILE_HEIGHT, tint, isName && tint !== this.defaultTextTint);
+            if (i >= textStart && i < textEnd) {
+                // A null between lines gives the wrap a beat, like the space it replaced.
+                if (typedSprites.length) typedSprites.push(null);
+                typedSprites.push(...sprites);
+            }
         }
+        if (dialogue.typeOn) this.typeOnText(box, typedSprites);
 
         this.updateBoxOverlays();
     },
@@ -194,6 +211,11 @@ export const UIDialogue = {
         const line = this.dialogue.controller.currentLine();
         const count = line?.choices.length ?? 0;
 
+        if (key === 'Enter' || key === ' ') {
+            const box = this.boxes.get(DIALOGUE_BOX_ID);
+            if (this.finishTypeOn(box)) return true;
+        }
+
         if ((key === 'Enter' || key === ' ') && count === 1) {
             this.chooseDialogueOption(0);
             return true;
@@ -210,8 +232,12 @@ export const UIDialogue = {
         return true;
     },
 
-    /** Click inside the dialogue box: a choice line picks that choice. */
+    /**
+     * Click inside the dialogue box: while the text types on, shows the rest;
+     * otherwise a choice line picks that choice.
+     */
     _handleDialogueClick(box, contentLine) {
+        if (this.finishTypeOn(box)) return;
         const index = box._dialogueChoiceLines?.indexOf(contentLine) ?? -1;
         if (index >= 0) this.chooseDialogueOption(index);
     },

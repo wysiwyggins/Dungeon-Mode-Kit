@@ -152,6 +152,9 @@ export const UIOptions = {
     handleOptionNavKey(key) {
         const box = this._activeOptionBox();
         if (!box) return false;
+        // Enter/Space while the box's text is typing on shows the rest instead of
+        // picking a choice.
+        if ((key === 'Enter' || key === ' ') && this.finishTypeOn(box)) return true;
         const count = box._options.length;
         const current = this.optionHighlight?.box === box ? this.optionHighlight : null;
 

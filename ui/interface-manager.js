@@ -54,6 +54,7 @@ export class InterfaceManager {
         this.listStripeColor = 0xF0F0F0; // Subtle light gray for zebra-striping list rows
         this.statAccentColor = 0xC77A1F; // Amber accent for item stat sub-lines (charges, fuel, etc.)
         this.cursedColor = 0xA0408C; // Reddish-purple for the word "Cursed" on item names
+        this.typeOnCharDelay = 22; // ms per character for type-on text (0 = instant)
 
         // Inventory interaction state
         this.inventoryMode = false; // True when player info is showing and accepting item selection
@@ -394,6 +395,7 @@ export class InterfaceManager {
     removeBox(id) {
         const box = this.boxes.get(id);
         if (box) {
+            if (box._typeOn) clearTimeout(box._typeOn.timer);
             this.container.removeChild(box);
             box.destroy({ children: true });
             this.boxes.delete(id);
@@ -948,9 +950,12 @@ export class InterfaceManager {
      * @param {number} [baseColor] - Color for unmarked text (defaults to black)
      * @param {boolean} [baseWhite] - Render unmarked text via the white glyph variant
      *   (used when the whole line is already an accent color, e.g. amber stat lines)
+     * @returns {Array<PIXI.Sprite|null>} One entry per visible character, in order
+     *   (null where a character has no glyph, e.g. a space) — pass to typeOnText()
      */
     renderTextLine(container, line, startX, y, baseColor = this.defaultTextTint, baseWhite = false) {
         const { chars, colors } = this.parseMarkup(line, baseColor);
+        const sprites = [];
         for (let i = 0; i < chars.length; i++) {
             const color = colors[i];
             // A colored glyph (anything not the plain black default) must use the
@@ -958,7 +963,77 @@ export class InterfaceManager {
             const white = baseWhite || color !== this.defaultTextTint;
             const sprite = this.createCharSprite(chars[i], startX + i * TILE_WIDTH, y, color, white);
             if (sprite) container.addChild(sprite);
+            sprites.push(sprite);
         }
+        return sprites;
+    }
+
+    // ------------------------------------------------------------------
+    // Type-on text
+    //
+    // Render text as usual with renderTextLine(), then hand the returned
+    // character sprites to typeOnText() to hide them and reveal them one
+    // character at a time. Markup colors carry through untouched, since
+    // type-on only toggles visibility. Concatenate several lines' sprites
+    // to type a block in reading order. One type-on runs per box; it stops
+    // on its own if the box is removed.
+    // ------------------------------------------------------------------
+
+    /**
+     * Reveal a box's character sprites one at a time.
+     * @param {PIXI.Container} box - The box the sprites belong to
+     * @param {Array<PIXI.Sprite|null>} sprites - In reveal order; null entries
+     *   (spaces) take a tick but show nothing
+     * @param {object} [options]
+     * @param {number} [options.charDelay] - ms per character (default this.typeOnCharDelay;
+     *   0 shows everything at once)
+     * @param {Function} [options.onDone] - Called once all text is shown, whether it
+     *   finished typing or was skipped with finishTypeOn()
+     */
+    typeOnText(box, sprites, { charDelay = this.typeOnCharDelay, onDone = null } = {}) {
+        if (!box) return;
+        this.finishTypeOn(box);
+        if (!sprites?.length || !(charDelay > 0)) {
+            onDone?.();
+            return;
+        }
+        for (const s of sprites) if (s) s.visible = false;
+
+        const state = { sprites, index: 0, timer: null, onDone };
+        box._typeOn = state;
+        const step = () => {
+            if (box.destroyed || box._typeOn !== state) return;
+            const sprite = sprites[state.index++];
+            if (sprite) sprite.visible = true;
+            if (state.index >= sprites.length) {
+                box._typeOn = null;
+                onDone?.();
+                return;
+            }
+            state.timer = setTimeout(step, charDelay);
+        };
+        step();
+    }
+
+    /** True while a box's text is still typing on. */
+    isTypingOn(box) {
+        return !!box?._typeOn;
+    }
+
+    /**
+     * Show the rest of a box's type-on text at once.
+     * @param {PIXI.Container} box
+     * @returns {boolean} True if text was still typing (so a key/click that skipped
+     *   it should be consumed)
+     */
+    finishTypeOn(box) {
+        const state = box?._typeOn;
+        if (!state) return false;
+        clearTimeout(state.timer);
+        box._typeOn = null;
+        for (const s of state.sprites) if (s && !s.destroyed) s.visible = true;
+        state.onDone?.();
+        return true;
     }
 
     /**

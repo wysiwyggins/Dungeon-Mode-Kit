@@ -27,6 +27,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Merchants.** A talker with a `currency` item and a `prices` list sells its slots at those prices and buys the player's priced items back at half price, through the new ink functions `buy` and `sell`. The new `merchant` prototype is a small shop to test it, with gold coins scattered on the floor.
 - **Haggling.** A merchant may offer a lower price if the player throws in one of their items, rolled once per stock slot so it can't be re-rolled. The discount reflects the item's true value, even unidentified, so it hints at what the item is. Merchants now pay only 1 coin for unidentified items.
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
+- **Type-on text.** `typeOnText()` in the interface reveals rendered text one character at a time, keeping markup colors, and the dialogue window types each node's text this way. Enter, Space or a click shows the rest at once, and choice letters work while it types.
 
 ### Fixed
 
