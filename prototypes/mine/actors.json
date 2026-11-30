@@ -11,11 +11,10 @@
     "death_sound": "ouch",
     "attributes": {
       "inventory": 5,
-      "remains": "skull",
-      "accuracy": 40
+      "remains": "skull"
     },
     "stats": {
-      "health": 1
+      "health": 10
     },
     "default_items": ["mattock", "torch"]
   },
