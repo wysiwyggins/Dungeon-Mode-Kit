@@ -16,24 +16,62 @@
       "iterations": 4,
       "connected": true,
       "wall_types": [
-        { "type": "rock_wall", "weight": 95 },
-        { "type": "pitchblende_wall", "weight": 5 }
+        {
+          "type": "rock_wall",
+          "weight": 95
+        },
+        {
+          "type": "pitchblende_wall",
+          "weight": 5
+        }
       ]
     }
   },
   "random_items": {
-    "thread": { "chance": 100, "min": 1, "max": 1 },
-    "powder_keg": { "chance": 70, "min": 1, "max": 4 },
-    "scroll_of_shattering": { "chance": 70, "min": 1, "max": 2 }
+    "thread": {
+      "chance": 100,
+      "min": 1,
+      "max": 1
+    },
+    "powder_keg": {
+      "chance": 70,
+      "min": 1,
+      "max": 4
+    },
+    "scroll_of_shattering": {
+      "chance": 70,
+      "min": 1,
+      "max": 2
+    }
   },
   "random_actors": {
-    "kobold": { "chance": 50, "min": 1, "max": 6 },
-    "rat": { "chance": 60, "min": 1, "max": 20 }
+    "kobold": {
+      "chance": 50,
+      "min": 1,
+      "max": 6
+    },
+    "rat": {
+      "chance": 60,
+      "min": 1,
+      "max": 20
+    },
+    "merchant": {
+      "chance": 100,
+      "min": 1,
+      "max": 1
+    }
   },
   "win_conditions": [],
   "win_state": {
     "conditions": [
-      { "treasure": ["gold nugget", "thaler coin"], "op": ">=", "value": 200 }
+      {
+        "treasure": [
+          "gold nugget",
+          "thaler coin"
+        ],
+        "op": ">=",
+        "value": 200
+      }
     ],
     "message": "You strike it rich in the mine!"
   }
