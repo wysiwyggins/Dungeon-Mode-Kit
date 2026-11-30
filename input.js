@@ -2072,6 +2072,21 @@ export class InputManager {
         // natively; nothing here should also treat them as game commands.
         if (this.textInput) return;
 
+        // The player is dead: any key restarts. Only a player that existed and died
+        // counts — an observer prototype has no player and keeps its pause keys.
+        // Held-key repeats, keys within half a second of death (still mashing
+        // moves), bare modifiers and Cmd/Ctrl shortcuts don't trigger it.
+        const deadPlayer = this.engine.entityManager?.player;
+        if (deadPlayer?.isDead) {
+            const modifierOnly = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key);
+            const tooSoon = event.timeStamp - (this.playerDiedAt ?? 0) < 500;
+            if (!event.repeat && !modifierOnly && !tooSoon && !event.metaKey && !event.ctrlKey) {
+                event.preventDefault();
+                this.engine.reloadPrototype();
+            }
+            return;
+        }
+
         // Cancel auto-walk on any key press
         if (this.cancelAutoWalk()) {
             event.preventDefault();

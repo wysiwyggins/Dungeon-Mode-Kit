@@ -31,11 +31,13 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Fixed
 
 - **Actor editor loads again.** The editor crashed at startup, before loading any data, which left the actor dropdown and every field empty for both workspaces and base `data/`.
+- **Sidebar no longer resizes the canvas.** On wide screens the sidebar is a fixed-width column, so an actor's stat bar appearing no longer squeezes the game canvas.
 - **"Base only" sticks in the editors.** Choosing base only or a server prototype from an editor's Prototype dropdown now forgets the remembered workspace, so the next page doesn't reopen it.
 
 ### Changed
 
 - **Prototypes load in place.** Picking a prototype or workspace from the Load menu on `index.html` now swaps it into the game on that page through `loadLevel`, saving the game being left and resuming the new one's save. The single-prototype pages (`dungeon.html`, `labyrinth.html`, `mine.html`, `automatons.html`, `hallucination_test.html`) are gone; use `index.html?prototype=<name>` to link to one.
+- **Any key restarts after death.** Once the player dies, any key reloads the prototype rather than only Shift+R, which players kept mistaking for plain R. Keys pressed in the first half second after death don't count, so a player still pressing move keys doesn't skip the death message.
 
 ## [1.22b] 2026-11-08
 

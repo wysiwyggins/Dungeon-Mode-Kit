@@ -1457,9 +1457,10 @@ export class Actor extends Entity {
             if (this.hasAttribute('spiked') && this.hasAttribute('openable')) {
                 this.engine.inputManager?.showMessage(`${this.getNameWithArticle(true)} splinters open!`, { x: this.x, y: this.y });
             } else if (this.isPlayerControlled()) {
-                const restartKey = Object.entries(this.engine.inputManager?.globalKeyMap || {})
-                    .find(([, action]) => action === 'reload')?.[0] || 'R';
-                this.engine.inputManager?.showMessage(`You die... \n Press ${restartKey} to restart`, { style: 'danger' });
+                // Any key restarts once the player is dead (see handleKeyDown); the
+                // timestamp gives a short grace so keys already in flight don't.
+                if (this.engine.inputManager) this.engine.inputManager.playerDiedAt = performance.now();
+                this.engine.inputManager?.showMessage(`You die... \n Press any key to restart`, { style: 'danger' });
             } else if (this.getAttribute('death_description')) {
                 this.engine.inputManager?.showMessage(this.getAttribute('death_description'), { x: this.x, y: this.y });
             } else if (!this.stats || this.stats.health === undefined) {
