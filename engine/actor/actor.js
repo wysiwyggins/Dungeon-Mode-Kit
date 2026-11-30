@@ -345,6 +345,9 @@ export class Actor extends Entity {
         for (const [attr, entry] of Object.entries(info)) {
             if (attr.startsWith('_')) continue;   // _comment and friends
             const on = !!this.getAttribute(attr);
+            // "Acts on instinct alone" only means something for an actor that acts.
+            // Something with no personality, like a grave, doesn't, so leave it out.
+            if (attr === 'sentient' && !on && !this.personality) continue;
             // A bare string describes the truthy case only; an object may also speak
             // for the falsy one, which is how "does not burn" gets said at all.
             const phrase = typeof entry === 'string'

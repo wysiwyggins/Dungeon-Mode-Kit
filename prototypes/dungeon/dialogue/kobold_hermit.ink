@@ -15,7 +15,7 @@ EXTERNAL can_trade(slot)
 VAR desecrated = false
 
 { greet > 0:
-    You again. The dead do not need visitors.
+    You again.
 - else:
     I beg you, do not defile this place.
 }
