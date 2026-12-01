@@ -1,6 +1,3 @@
-$page-max-width: 1000px;
-
-
 body {
   background-color: rgb(245, 240, 229);
 }
@@ -29,7 +26,12 @@ body {
   margin-left: auto;
   margin-right: auto;
   box-sizing: border-box;
-  
+  // Sidebar beside the game: make room for the canvas at full size plus the
+  // sidebar. initializeRenderer() sets --game-canvas-width each floor, so a
+  // growing viewport (mechanics.viewport_max_width) widens the page with it.
+  @include above($breakpoint-tablet) {
+    max-width: calc(var(--game-canvas-width, #{$page-max-width}) + #{$sidebar-width});
+  }
 }
 
 .game-container {
@@ -37,7 +39,7 @@ body {
  min-height: 280px;
  display: flex;
  flex-direction: row;
- @media (max-width: 1000px) {
+ @include below($breakpoint-tablet) {
   flex-direction: column;
  }
 }
@@ -46,7 +48,7 @@ body {
 // left and the sidebar sits on the right, only as wide as its contents.
 // .game-container steps aside (display: contents) so its children join the grid.
 .game-layout {
- @media (max-width: 1000px) {
+ @include below($breakpoint-tablet) {
   display: grid;
   grid-template-columns: minmax(320px, 1fr) auto; // lower text never narrower than 320px
   grid-template-areas:
@@ -56,6 +58,15 @@ body {
   #game { grid-area: game; }
   .game-sidebar-text { grid-area: sidebar; }
   .game-lower-text { grid-area: lower; }
+ }
+ // Phones: no room for two columns, so stack game, sidebar, then lower text.
+ // minmax(0, ...) keeps any wide content from pushing the page past the screen.
+ @include below($breakpoint-phone) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+   "game"
+   "sidebar"
+   "lower";
  }
 }
 
@@ -77,10 +88,16 @@ body.arena .controls-panel {
     margin-left: auto; // push to the right edge of the header
     align-self: flex-start;
   }
+  @include below($breakpoint-phone) {
+    flex-wrap: wrap;
+    select { margin: 4px 0 4px auto; }
+  }
 }
 .info-container {
   h2 {
     margin: 0;
   }
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere; // a long prototype name wraps instead of widening the header
 }

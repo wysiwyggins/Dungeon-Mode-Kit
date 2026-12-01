@@ -8,7 +8,10 @@
 // Additional styles for the kit
 body {
     margin: 0;
-    padding: 20px;
+    padding: $body-padding;
+    @include below($breakpoint-phone) {
+        padding: $body-padding-phone;
+    }
     font-family: 'Computer Modern Roman', serif;
 }
 

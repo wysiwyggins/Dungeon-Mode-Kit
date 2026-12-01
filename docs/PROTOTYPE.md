@@ -54,6 +54,8 @@ See [LIGHTING.md](LIGHTING.md) for more.
 
 `viewport_width` and `viewport_height` set how many tiles are visible. If the map is bigger than the viewport, the camera scrolls to follow the player. `ai_margin` is how many tiles past the edge of the screen AI actors keep taking turns (default 5). Actors further away skip their turns. This only matters when the map scrolls.
 
+`viewport_max_width` and `viewport_max_height` let the viewport grow on large screens. When the floor loads, the view widens and heightens to fill the browser window, up to these limits. It never shrinks below `viewport_width`/`viewport_height` and never grows past the map. The size is fixed for the floor, so resizing the window takes effect on the next floor or a reload.
+
 ### Searching
 
 These control the search action and hidden actors like secret doors, concealed levers and traps.

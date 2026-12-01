@@ -28,6 +28,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Haggling.** A merchant may offer a lower price if the player throws in one of their items, rolled once per stock slot so it can't be re-rolled. The discount reflects the item's true value, even unidentified, so it hints at what the item is. Merchants now pay only 1 coin for unidentified items.
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
 - **Type-on text.** `typeOnText()` in the interface reveals rendered text one character at a time, keeping markup colors, and the dialogue window types each node's text this way. Enter, Space or a click shows the rest at once, and choice letters work while it types.
+- **Growing viewport.** `mechanics.viewport_max_width`/`viewport_max_height` let a scrolling level's viewport grow to fill large browser windows when a floor loads, never past the map. They're in the prototype editor next to the viewport fields.
 
 ### Fixed
 
@@ -48,6 +49,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Merchant moved to the mine.** A merchant now appears in every mine and takes any banked treasure (`"currency": "wealth"`). Merchants charge `default_price` (5 if unset) for anything missing from `prices`, so they'll buy any unequipped item.
 - **Attacking a peaceful creature asks first.** Bumping a visible, non-hostile creature with nothing to say (a kobold, a deer) shows "Really attack the kobold?", like stepping into the abyss. Once you confirm or provoke it, bumps attack without asking.
 - **Thread trail message.** A `leave_trail` passive effect can set a `move_message` shown to the player whenever a segment is laid. The ball of thread uses it to say "You unspool a length of thread."
+- **Responsive page layout.** On phones, the game, sidebar and description stack in one column instead of overflowing the screen. On wide screens the page grows to fit the canvas at full size beside the sidebar. Breakpoints and layout sizes are shared variables in `_base.scss`.
 
 ## [1.22b] 2026-11-08
 

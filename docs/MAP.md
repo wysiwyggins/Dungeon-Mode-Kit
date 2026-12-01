@@ -211,6 +211,7 @@ Deep water and deep sewage are spawned automatically by the engine wherever larg
 - **Viewport**: set in `prototype.json` under `mechanics.viewport_width` / `mechanics.viewport_height`
 - When viewport < map size → the camera scrolls to follow the player
 - When viewport >= map size (or unset) → the entire map is visible with no scrolling
+- Optional `mechanics.viewport_max_width` / `viewport_max_height` let the viewport grow to fill large windows (see [PROTOTYPE.md](PROTOTYPE.md#viewport-and-scrolling))
 - For procedural-only maps (no .tmj), set `map_generator.options.map_width` / `map_height` in prototype.json
 
 Example:

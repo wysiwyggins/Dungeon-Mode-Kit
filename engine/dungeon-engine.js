@@ -265,7 +265,9 @@ export class DungeonEngine {
             container.appendChild(this.app.view);
             this.app.view.style.width = `${this.canvasWidth / 2}px`;
             this.app.view.style.height = `${this.canvasHeight / 2}px`;
-            
+            // The wide page layout sizes itself to the canvas (see _game.scss).
+            document.documentElement.style.setProperty('--game-canvas-width', `${this.canvasWidth / 2}px`);
+
             console.log(`Renderer initialized: ${this.canvasWidth}x${this.canvasHeight}px canvas, scaled to ${this.canvasWidth/2}x${this.canvasHeight/2}px display`);
         } catch (error) {
             console.error('Failed to initialize PIXI renderer:', error);
@@ -645,6 +647,71 @@ export class DungeonEngine {
         if (player.findStateWithProperty('vision_cap')) {
             this.enableRuntimeDarkness();
         }
+    }
+
+    /**
+     * Viewport size in tiles for a floor's mechanics. viewport_width/height is the
+     * base size. If viewport_max_width/height is set, the viewport grows toward it
+     * to fill the browser window (never below the base, never past the map). It is
+     * measured once per floor load, so a window resize applies on the next floor.
+     * Returns nulls when no base viewport is set (the whole map is shown).
+     */
+    resolveViewportSize(mechanics) {
+        const baseW = mechanics.viewport_width || null;
+        const baseH = mechanics.viewport_height || null;
+        const maxW = mechanics.viewport_max_width || null;
+        const maxH = mechanics.viewport_max_height || null;
+        if (!baseW || !baseH || (!maxW && !maxH) || typeof window === 'undefined') {
+            return { width: baseW, height: baseH };
+        }
+
+        // The canvas is shown at half its backing resolution (see initializeRenderer).
+        const tileCssW = this.config.tileWidth / 2;
+        const tileCssH = this.config.tileHeight / 2;
+        const bodyStyle = getComputedStyle(document.body);
+        const padX = parseFloat(bodyStyle.paddingLeft) + parseFloat(bodyStyle.paddingRight);
+        const padY = parseFloat(bodyStyle.paddingTop) + parseFloat(bodyStyle.paddingBottom);
+
+        // The sidebar only takes horizontal room when it sits beside the game, i.e.
+        // when .game-container is a row (above the tablet breakpoint in _game.scss).
+        const gameContainer = document.getElementById(this.config.containerId)?.parentElement;
+        const sidebar = gameContainer?.querySelector('.game-sidebar-text');
+        const sidebarBeside = gameContainer && sidebar &&
+            getComputedStyle(gameContainer).flexDirection === 'row';
+        const sidebarW = sidebarBeside ? sidebar.offsetWidth : 0;
+        const headerH = document.querySelector('.game-header')?.offsetHeight ?? 0;
+
+        const fitW = Math.floor((window.innerWidth - padX - sidebarW) / tileCssW);
+        const fitH = Math.floor((window.innerHeight - padY - headerH) / tileCssH);
+        const grow = (base, max, fit, mapSize) =>
+            Math.min(Math.max(base, Math.min(max || base, fit)), Math.max(base, mapSize));
+
+        return {
+            width: grow(baseW, maxW, fitW, this.mapManager.width),
+            height: grow(baseH, maxH, fitH, this.mapManager.height)
+        };
+    }
+
+    /**
+     * Set the viewport, AI margin and canvas size for a floor from its mechanics.
+     * A viewport smaller than the map scrolls by sections; otherwise the whole map
+     * is shown.
+     */
+    applyViewportSize(mechanics) {
+        const { width: vpW, height: vpH } = this.resolveViewportSize(mechanics);
+        if (vpW && vpH && (vpW < this.mapManager.width || vpH < this.mapManager.height)) {
+            this.viewportWidth = vpW;
+            this.viewportHeight = vpH;
+            this.viewportEnabled = true;
+            this.aiMargin = mechanics.ai_margin ?? 5;
+        } else {
+            this.viewportWidth = this.mapManager.width;
+            this.viewportHeight = this.mapManager.height;
+            this.viewportEnabled = false;
+            this.aiMargin = Infinity;
+        }
+        this.canvasWidth = this.viewportWidth * this.config.tileWidth;
+        this.canvasHeight = this.viewportHeight * this.config.tileHeight;
     }
 
     snapViewportToTile(tileX, tileY) {

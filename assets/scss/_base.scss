@@ -7,7 +7,25 @@ $light-coral: #f7717dff;
 $prussian-blue: #030027ff;
 $off-white: #f5f5eeff;
 $strong-cyan: #4ecdc4ff;
-
+ 
 * {
     box-sizing: border-box;
+}
+
+// Layout breakpoints. Phone: everything stacks in one column. Tablet: the game
+// spans the top with the text below. Above tablet: the sidebar sits beside the
+// game. Above tablet the page also grows to fit the canvas at full size.
+$breakpoint-phone: 600px;
+$breakpoint-tablet: 1000px;
+
+$page-max-width: 1000px;
+$sidebar-width: 280px; // fits a stat row (label + 100px track + "100/100") plus padding
+$body-padding: 20px;
+$body-padding-phone: 8px;
+
+@mixin below($breakpoint) {
+    @media (max-width: $breakpoint) { @content; }
+}
+@mixin above($breakpoint) {
+    @media (min-width: $breakpoint + 1) { @content; }
 }

@@ -101,23 +101,7 @@ export const DungeonEngineFloors = {
 
         // Viewport: per-prototype viewport_width/height in tile columns/rows
         const mechanics = floorConfig.mechanics || prototypeConfig.mechanics || {};
-        const vpW = mechanics.viewport_width || null;
-        const vpH = mechanics.viewport_height || null;
-
-        if (vpW && vpH && (vpW < this.mapManager.width || vpH < this.mapManager.height)) {
-            this.viewportWidth = vpW;
-            this.viewportHeight = vpH;
-            this.viewportEnabled = true;
-            this.aiMargin = mechanics.ai_margin ?? 5;
-        } else {
-            this.viewportWidth = this.mapManager.width;
-            this.viewportHeight = this.mapManager.height;
-            this.viewportEnabled = false;
-            this.aiMargin = Infinity;
-        }
-
-        this.canvasWidth = this.viewportWidth * this.config.tileWidth;
-        this.canvasHeight = this.viewportHeight * this.config.tileHeight;
+        this.applyViewportSize(mechanics);
 
         await this.initializeRenderer();
 
@@ -488,23 +472,7 @@ export const DungeonEngineFloors = {
         // with the wrong floor's darkness and fog of war.
         this._floorMechanics = mechanics;
         this.inputManager?.searchedTiles?.clear();
-        const vpW = mechanics.viewport_width || null;
-        const vpH = mechanics.viewport_height || null;
-
-        if (vpW && vpH && (vpW < this.mapManager.width || vpH < this.mapManager.height)) {
-            this.viewportWidth = vpW;
-            this.viewportHeight = vpH;
-            this.viewportEnabled = true;
-            this.aiMargin = mechanics.ai_margin ?? 5;
-        } else {
-            this.viewportWidth = this.mapManager.width;
-            this.viewportHeight = this.mapManager.height;
-            this.viewportEnabled = false;
-            this.aiMargin = Infinity;
-        }
-
-        this.canvasWidth = this.viewportWidth * this.config.tileWidth;
-        this.canvasHeight = this.viewportHeight * this.config.tileHeight;
+        this.applyViewportSize(mechanics);
 
         await this.initializeRenderer();
 
