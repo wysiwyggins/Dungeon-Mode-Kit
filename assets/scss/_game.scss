@@ -99,5 +99,8 @@ body.arena .controls-panel {
   }
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere; // a long prototype name wraps instead of widening the header
+  overflow-wrap: anywhere;
+  p {
+    margin: 0;
+  }
 }

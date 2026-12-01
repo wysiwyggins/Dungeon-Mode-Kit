@@ -142,6 +142,9 @@ body.arena .controls-panel > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.info-container p {
+  margin: 0;
+}
 
 .game-sidebar-text {
   display: flex;
