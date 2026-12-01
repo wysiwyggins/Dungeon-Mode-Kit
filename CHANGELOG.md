@@ -11,6 +11,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Carried items in the info panel.** An actor's info panel lists what it has equipped and carried, named as the player knows each item. `hidden_inventory` hides the list (turrets), and a `container` hides it unless it has `display_inventory`, so chests keep their secrets and pedestals show their item.
+- **Prototype defaults.** A bare prototype is now dark and holds the Amulet of Yendor on its final floor. A single floor is won by picking it up, and a multi-floor prototype by carrying it back out through floor 1. Opt out with `"darkness": false`, `"goal_item": null` or `"win_state": null`, which the bundled prototypes now do where needed.
 - **Dialogue window.** `ui/dialogue.js` shows a conversation node with lettered choices, picked by letter, number or click, and Escape leaves. Long text is cut off on the canvas and shown in full in the sidebar. The speaker's name sits on a band of their tint, in white letters when the tint is dark.
 - **Bump-to-talk.** Bumping a non-hostile actor that has a `dialogue` tree opens a conversation instead of attacking, without using a turn. If the player hurts it some other way it stops talking, fights back and can be bump-attacked. `kobold_hermit` in the dungeon prototype is the first talker.
 - **Ink dialogue.** A `dialogue` can be the path to a compiled [ink](https://www.inklestudios.com/ink/) JSON file in the prototype folder, run by the vendored inkjs runtime (`lib/ink.js`). `npm run ink` compiles every `.ink` under `prototypes/`, and the kobold hermit's conversation is now `prototypes/dungeon/dialogue/kobold_hermit.ink`.
@@ -33,6 +35,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Fixed
 
 - **Actor editor loads again.** The editor crashed at startup, before loading any data, which left the actor dropdown and every field empty for both workspaces and base `data/`.
+- **Tab no longer adds scrollbars.** Pressing Tab turned on PixiJS's accessibility layer, an oversized overlay that briefly made the page scroll until the mouse moved. The game now disables that plugin.
 - **Sidebar no longer resizes the canvas.** On wide screens the sidebar is a fixed-width column, so an actor's stat bar appearing no longer squeezes the game canvas.
 - **Dropping a wielded weapon or worn ring unequips it.** Drop only cleared the armor slots, so a dropped weapon or ring stayed equipped.
 - **Mine kobolds act again.** The `explore` behavior walked actors that can't carry anything to the nearest item and left them stuck beside it; it now only targets items the actor has room to pick up. Kobolds now carry up to 3 items, so they collect loot as they explore.

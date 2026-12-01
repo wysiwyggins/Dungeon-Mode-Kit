@@ -782,6 +782,8 @@ export const UIPanels = {
                 lines.push('');
             }
 
+            for (const line of this.buildCarriedLines(target, v, wrap)) lines.push(line);
+
             // What its attack does to you beyond damage. Deliberately outside the
             // `tactician` gate below: "its bite makes you bleed" is a qualitative
             // warning like the traits above it, not the numeric forecast that gate
@@ -806,6 +808,35 @@ export const UIPanels = {
 
             return lines;
         });
+    },
+
+    /**
+     * What an actor has on it, named as the viewer knows each item (unidentified
+     * items keep their unidentified names). Hidden for `hidden_inventory` (a
+     * turret's ammo), and for a `container` unless it has `display_inventory`: a
+     * chest's contents stay a secret until it's opened, a pedestal's are on show.
+     * Nothing for the viewer itself, since the inventory screen already covers that.
+     * @returns {string[]}
+     */
+    buildCarriedLines(target, viewer, wrap) {
+        const inventory = target.inventory;
+        if (!inventory?.length || target === viewer) return [];
+        if (target.hasAttribute?.('hidden_inventory')) return [];
+        if (target.hasAttribute?.('container') && !target.hasAttribute?.('display_inventory')) return [];
+
+        const nameOf = (item) => item.getDisplayName ? item.getDisplayName() : item.name;
+        const equipped = inventory.filter(i => target.isItemEquipped?.(i)).map(nameOf);
+        const carried = inventory.filter(i => !target.isItemEquipped?.(i)).map(nameOf);
+
+        const out = [];
+        if (equipped.length) {
+            for (const line of this.wrapText(`Equipped: ${this.joinProse(equipped)}.`, wrap)) out.push(line);
+        }
+        if (carried.length) {
+            for (const line of this.wrapText(`Carrying: ${this.joinProse(carried)}.`, wrap)) out.push(line);
+        }
+        out.push('');
+        return out;
     },
 
     /**

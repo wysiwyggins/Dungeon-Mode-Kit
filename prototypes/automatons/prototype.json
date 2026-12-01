@@ -1,5 +1,6 @@
 {
   "name": "Automatons",
+  "goal_item": null,
   "description": "Conway's Game of Life.",
   "loaded_sound": "tone3",
   "turn_speed": 40,

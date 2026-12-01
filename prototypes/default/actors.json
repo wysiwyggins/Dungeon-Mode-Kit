@@ -1,0 +1,14 @@
+{
+  "player": {
+    "collision_effect": { "health": "-{health}" },
+    "collision_sound": "hit",
+    "vision_range": 40,
+    "stats": {
+      "health": 10
+      
+    }
+  },
+  "monkey": {
+    "default_items": ["amulet"]
+  }
+}

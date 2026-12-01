@@ -1,5 +1,6 @@
 {
   "name": "Pac",
+  "goal_item": null,
   "loaded_sound": "tone3",
   "description": "",
   "turn_speed": 50,

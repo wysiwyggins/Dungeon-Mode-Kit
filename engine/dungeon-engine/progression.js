@@ -88,13 +88,22 @@ export const DungeonEngineProgression = {
         // to be satisfied during the silent load sequence (e.g. equipping default items
         // before the target actor has spawned) fire the win screen.
         if (!this.gameplayStarted) return;
-        if (this.currentPrototype?.config?.next_level) return;
+        // ...but only if this floor actually has a way onward. A single-floor
+        // prototype with no down-stairway or portal can't reach its next_level, so
+        // the win is the only ending it has.
+        if (this.currentPrototype?.config?.next_level && this.hasOnwardExit()) return;
         // An escape-style win is triggered deliberately by using the exit (see the
         // locked-stairway bump path), not the instant the condition becomes true —
         // otherwise picking up the amulet would win before the player climbs back out.
         if (this.currentPrototype?.config?.win_state?.via === 'escape') return;
         if (!this.checkPrototypeWinConditions()) return;
         this.triggerGameWin();
+    },
+
+    /** Does the current floor have a down-stairway or portal leading on? */
+    hasOnwardExit() {
+        return (this.entityManager?.actors || []).some(a =>
+            a.hasAttribute('portal') || a.getAttribute('stairway') === 'down');
     },
 
     /** Terminal: lock out play and render the win screen. Idempotent via gameWon. */
@@ -114,7 +123,9 @@ export const DungeonEngineProgression = {
 
     buildWinScreenLines(cfg, displayName) {
         const lines = [];
-        lines.push(cfg?.win_state?.message || `You have completed ${displayName}`);
+        const goalName = cfg?.goal_item && this.currentPrototype?.getItemData(cfg.goal_item)?.name;
+        lines.push(cfg?.win_state?.message
+            || (goalName ? `You have retrieved the ${goalName}` : `You have completed ${displayName}`));
         // FUTURE: lines.push(`Kills: ${...}`); lines.push(`Gold: ${...}`);
         return lines;
     },

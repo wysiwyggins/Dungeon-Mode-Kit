@@ -9,7 +9,8 @@
       "flammable": true,
       "controlled": true,
       "sentient": true,
-      "inventory": 1
+      "inventory": 1,
+      "vision_range": 20
     }
 
   },
@@ -92,6 +93,7 @@
       "hostile": true,
       "breakable": true,
       "inventory": 5,
+      "hidden_inventory": true,
       "remains": "rubble",
       "accuracy": 70
     },
@@ -1506,11 +1508,10 @@
   },
   "oculus": {
     "name": "oculus",
-    "tint": "#fefcdd",
+    "tint": "#ffecd5",
     "attributes": {
       "solid": false,
-      "visible": false,
-      "light_source": 6,
+      "light_source": 10,
       "flies": true
     }
   },
@@ -1817,15 +1818,19 @@
   },
   "sacred_glyph": {
     "name": "sacred glyphs",
+    "description": "Holy sigils burned into the floor. No hostile creature can bear to cross them.",
     "tileIndexBase": "EVIL_EYE",
     "tint": "#00C8FF",
-    "description": "Holy sigils burned into the floor. No hostile creature can bear to cross them.",
+    "vfx": "flicker_tint",
     "attributes": {
       "solid": false,
+      "light_source": 2,
       "mass_noun": true,
       "render_layer": "bottom",
-      "light_source": 2,
-      "ward": { "hostile": true, "repel": true }
+      "ward": {
+        "hostile": true,
+        "repel": true
+      }
     }
   },
   "poison_gas_vent": {

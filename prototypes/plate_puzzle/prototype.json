@@ -1,5 +1,6 @@
 {
   "name": "Plate Puzzle",
+  "goal_item": null,
   "loaded_sound": "tone3",
   "description": "Two gates, two plates, two stones. Each stone fits only one plate; match their colors.",
   "turn_speed": 50,

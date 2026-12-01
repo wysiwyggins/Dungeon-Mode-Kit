@@ -205,6 +205,7 @@ export const EntityManagerSpawning = {
         this.spawnRandomTraps(getAvailableTiles, floorConfig, tilesIn);
         this.spawnRandomFungus(getAvailableTiles, floorConfig, tilesIn);
         this.spawnRandomItems(getAvailableTiles, floorConfig, tilesIn);
+        this.spawnGoalItem(getAvailableTiles);
         this.spawnBudgetItems(getAvailableTiles, floorConfig, tilesIn);
     },
 
@@ -741,6 +742,37 @@ export const EntityManagerSpawning = {
                 console.log(`random_items: Spawned "${spawnType}" at (${tile.x}, ${tile.y}) (${i + 1}/${count})`);
             }
         }
+    },
+
+    /**
+     * Place the prototype's goal_item (default: the Amulet of Yendor) on the final
+     * floor, unless the floor already has one — authored on the map, rolled by
+     * random_items, or carried by someone. Checked before any RNG is drawn, so a
+     * floor that already places it generates exactly as before.
+     */
+    spawnGoalItem(getAvailableTiles) {
+        const prototype = this.engine.currentPrototype;
+        const goal = prototype?.config?.goal_item;
+        if (!goal || this.engine.currentFloor !== this.engine.getTotalFloors()) return;
+
+        const isGoal = (item) => item.type === goal;
+        if (this.items.some(isGoal)) return;
+        if (this.actors.some(a => a.inventory?.some(isGoal))) return;
+
+        const itemData = prototype.getItemData(goal);
+        if (!itemData) {
+            console.warn(`goal_item: No item data found for "${goal}"`);
+            return;
+        }
+        const tiles = getAvailableTiles();
+        if (tiles.length === 0) {
+            console.warn(`goal_item: No tiles available for "${goal}"`);
+            return;
+        }
+        const tile = tiles[Math.floor(ROT.RNG.getUniform() * tiles.length)];
+        const item = new Item(tile.x, tile.y, itemData.id || goal, itemData, this.engine);
+        this.addEntity(item);
+        console.log(`goal_item: Spawned "${goal}" at (${tile.x}, ${tile.y})`);
     },
 
     spawnBudgetItems(getAvailableTiles, floorConfig, tilesIn = null) {

@@ -213,14 +213,102 @@
          "objects":[
                 {
                  "height":30,
-                 "id":64,
-                 "name":"player",
+                 "id":65,
+                 "name":"oculus",
                  "rotation":0,
-                 "type":"player",
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":360,
+                 "y":600
+                }, 
+                {
+                 "height":30,
+                 "id":67,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
                  "visible":true,
                  "width":40,
                  "x":800,
-                 "y":570
+                 "y":300
+                }, 
+                {
+                 "height":30,
+                 "id":68,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":1240,
+                 "y":300
+                }, 
+                {
+                 "height":30,
+                 "id":69,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":800,
+                 "y":600
+                }, 
+                {
+                 "height":30,
+                 "id":70,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":1240,
+                 "y":600
+                }, 
+                {
+                 "height":30,
+                 "id":72,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":360,
+                 "y":300
+                }, 
+                {
+                 "height":30,
+                 "id":73,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":360,
+                 "y":870
+                }, 
+                {
+                 "height":30,
+                 "id":74,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":800,
+                 "y":870
+                }, 
+                {
+                 "height":30,
+                 "id":75,
+                 "name":"oculus",
+                 "rotation":0,
+                 "type":"oculus",
+                 "visible":true,
+                 "width":40,
+                 "x":1240,
+                 "y":870
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -268,7 +356,7 @@
          "y":0
         }],
  "nextlayerid":10,
- "nextobjectid":65,
+ "nextobjectid":76,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

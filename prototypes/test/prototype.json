@@ -1,5 +1,6 @@
 {
   "name": "Default Test Prototype",
+  "goal_item": null,
   "loaded_sound": "tone3",
   "description": "Welcome to the Dungeon of Doom. \nFind the crown and wear it to unseal the stairs up. \nPress '?' for help. Use arrows/numpad or mouse to move.",
   "turn_speed": 50,

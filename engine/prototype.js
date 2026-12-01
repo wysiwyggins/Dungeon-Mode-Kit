@@ -9,10 +9,32 @@ import { spellAttributes } from '../core/spells.js';
 // PROTOTYPE CLASS  (levels)
 // ============================================================================
 
+/**
+ * Fill in the defaults a bare prototype gets: a dark level holding the Amulet of
+ * Yendor, won by picking it up. Only fills gaps; an authored value always wins.
+ * Opt out with `"mechanics": { "darkness": false }`, `"goal_item": null` (which
+ * also drops the default win_state) or `"win_state": null`.
+ */
+export function applyPrototypeDefaults(config) {
+    const out = { ...(config || {}) };
+    out.mechanics = { darkness: true, ...(out.mechanics || {}) };
+    if (!('goal_item' in out)) out.goal_item = 'amulet';
+    if (!('win_state' in out) && out.goal_item) {
+        // No message: buildWinScreenLines names the goal item once data is loaded.
+        out.win_state = { conditions: [`holding:${out.goal_item}`] };
+        // With more than one floor the goal is carried back out: floor 1's
+        // up-stairway becomes the sealed escape exit. A single floor has no
+        // stairway to climb, so picking the goal up wins outright.
+        const totalFloors = out.floors ?? (Array.isArray(out.levels) ? out.levels.length : 1);
+        if (totalFloors > 1) out.win_state.via = 'escape';
+    }
+    return out;
+}
+
 export class Prototype {
     constructor(name, config, engine) {
         this.name = name;
-        this.config = config;
+        this.config = applyPrototypeDefaults(config);
         this.engine = engine;
         this.basePath = `${BASE_PATH}/prototypes/${name}/`;
 

@@ -33,6 +33,10 @@ body {
   background-color: rgb(245, 240, 229);
 }
 
+html:not(:has(body.editor)) {
+  scrollbar-gutter: stable;
+}
+
 #game {
   line-height: 0;
   min-width: 0;

@@ -194,6 +194,7 @@ Actors can be connected together by a `machine_id` attribute (a string like a na
 | `gate` | boolean | A barrier that receives propagated switch effects. |
 | `lockable` | boolean | Any key unlocks it when locked (doors). A gate sets it false, since only its switch moves it. |
 | `display_inventory` | boolean | Renders the actor's first held item as a sprite on top (pedestals). |
+| `hidden_inventory` | boolean | Keeps what this actor carries out of its info panel (turrets). A `container` hides its contents unless it has `display_inventory`. |
 | `switch_effects` | object | Attribute to value map applied to linked actors on toggle (e.g. `{ "solid": false, "open": true }`). |
 | `switch_message` | string | Message shown when the switch is toggled. `[name]` interpolates the actor's color-aware name (see below). |
 | `switch_sound` | string | Sound played when the switch is toggled. |

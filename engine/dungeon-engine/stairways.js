@@ -596,7 +596,9 @@ export const DungeonEngineStairways = {
         stairway.setAttribute('openable', true);
         stairway.setAttribute('open', false);
         stairway.setAttribute('locked', true);
-        stairway.setAttribute('collision_description', 'The exit is sealed. You need the Amulet of Yendor.');
+        const goal = this.currentPrototype.config.goal_item;
+        const goalName = (goal && this.currentPrototype.getItemData(goal)?.name) || 'Amulet of Yendor';
+        stairway.setAttribute('collision_description', `The exit is sealed. You need the ${goalName}.`);
         // Mark it so the per-floor win-condition lock/unlock system leaves it alone — the
         // escape exit is gated by the prototype win_state (the amulet), not the floor's
         // win_conditions, so it must not unlock when the floor's conditions are met.

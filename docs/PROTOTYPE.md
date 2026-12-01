@@ -46,7 +46,7 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 
 ### Lighting and Visibility
 
-`fog_of_war` remembers explored tiles and hides unexplored ones. `darkness` turns on dynamic lighting; without it the whole map is lit. `ambient_light` is the minimum light level from 0 (pitch black away from light sources) to 1 (fully lit). `player_auto_light` makes the player glow on their own and is on by default; turn it off to make the player carry a torch or lantern. `player_light_radius` sets the size of that glow in tiles (default 6). `tint` is a hex color laid over the whole level.
+`fog_of_war` remembers explored tiles and hides unexplored ones. `darkness` turns on dynamic lighting and is on by default; set it to `false` to light the whole map. `ambient_light` is the minimum light level from 0 (pitch black away from light sources) to 1 (fully lit). `player_auto_light` makes the player glow on their own and is on by default; turn it off to make the player carry a torch or lantern. `player_light_radius` sets the size of that glow in tiles (default 6). `tint` is a hex color laid over the whole level.
 
 See [LIGHTING.md](LIGHTING.md) for more.
 
@@ -329,7 +329,11 @@ You can also compare a stat:
 
 `actor` is `"player"` or an actor id. `op` can be `>`, `>=`, `<`, `<=`, `==` or `!=`. Instead of `stat` you can use `treasure` with a treasure name, or a list of names to add together, like `["gold nugget", "thaler coin"]`.
 
-`win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory.
+`win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory. Without `via`, the run is won as soon as the conditions are met, unless the prototype has a `next_level` and the floor has a down stairway or portal to reach it.
+
+### Default goal
+
+A prototype that doesn't say otherwise gets a goal item: `goal_item` defaults to `"amulet"`, the Amulet of Yendor. One is placed on the final floor unless that floor already has one, from the map or from `random_items`. With no `win_state` of its own, a single-floor prototype is won by picking the goal item up, as if it had `"win_state": { "conditions": ["holding:amulet"] }`. A prototype with more than one floor uses `"via": "escape"` instead, so the goal has to be carried back up and out through floor 1's exit. Set `goal_item` to another item id to change the goal. Set `"goal_item": null` to turn off both the item and the default win, or `"win_state": null` to keep the item but drop the win.
 
 ## Variables
 

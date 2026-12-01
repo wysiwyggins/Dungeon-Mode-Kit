@@ -259,6 +259,16 @@ export class DungeonEngine {
                 resolution: 1
             });
             
+            // Pixi's accessibility plugin turns on when Tab is pressed (our cycle_target
+            // key) and lays a div the size of the full-resolution canvas over the page.
+            // The canvas is displayed at half size, so that div overflows and briefly
+            // adds scrollbars until the next mouse move. Nothing here uses it.
+            const accessibility = this.app.renderer.plugins.accessibility;
+            if (accessibility) {
+                accessibility.destroy();
+                delete this.app.renderer.plugins.accessibility;
+            }
+
             this.app.stage.sortableChildren = true;
             this.renderer = new RenderSystem(this.app, this.mapManager.width, this.mapManager.height, this);
             this.interfaceManager = new InterfaceManager(this);
