@@ -450,7 +450,7 @@ export const BehaviorsAI = {
         // If not adjacent to trail, check if any segment is within vision range
         // and pathfind toward the nearest visible one
         if (bestIdx < 0) {
-            const visionRange = actor.getAttribute('vision_range') || 10;
+            const visionRange = actor.visionRange;
             let nearestVisibleIdx = -1;
             let nearestVisibleDist = Infinity;
             for (let i = 0; i < trailData.positions.length; i++) {
@@ -844,7 +844,7 @@ export const BehaviorsAI = {
             givenUp.add(actor._exploreLastTarget);
         }
 
-        const visionRange = actor.getAttribute('vision_range') || 10;
+        const visionRange = actor.visionRange;
         // Only steer toward items this actor could actually pick up. An actor with
         // no `inventory` (a kobold) or a full pack would otherwise walk up to an
         // item, fail the pickup, and stand beside it forever.
@@ -987,7 +987,7 @@ export const BehaviorsAI = {
      */
     wander_to_wall: (actor) => {
         const entityManager = actor.engine.entityManager;
-        const visionRange = actor.getAttribute('vision_range') || 10;
+        const visionRange = actor.visionRange;
 
         // Find nearest breakable wall within vision range
         let nearestWall = null;

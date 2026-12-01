@@ -5,12 +5,12 @@
     "tileIndexBase": "LEG",
     "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
     "death_sound": "ouch",
+    "vision_range": 20,
     "attributes": {
       "flammable": true,
       "controlled": true,
       "sentient": true,
-      "inventory": 1,
-      "vision_range": 20
+      "inventory": 1
     }
 
   },

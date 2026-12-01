@@ -32,6 +32,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Type-on text.** `typeOnText()` in the interface reveals rendered text one character at a time, keeping markup colors, and the dialogue window types each node's text this way. Enter, Space or a click shows the rest at once, and choice letters work while it types.
 - **Growing viewport.** `mechanics.viewport_max_width`/`viewport_max_height` let a scrolling level's viewport grow to fill large browser windows when a floor loads, never past the map. They're in the prototype editor next to the viewport fields.
 
+- **State vision bonus.** A state's `vision_bonus` adds tiles to the holder's vision range while it lasts, or takes them away when negative. Bonuses from different states stack, and `vision_cap` still caps the total.
+
 ### Fixed
 
 - **Actor editor loads again.** The editor crashed at startup, before loading any data, which left the actor dropdown and every field empty for both workspaces and base `data/`.
@@ -39,6 +41,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Sidebar no longer resizes the canvas.** On wide screens the sidebar is a fixed-width column, so an actor's stat bar appearing no longer squeezes the game canvas.
 - **Dropping a wielded weapon or worn ring unequips it.** Drop only cleared the armor slots, so a dropped weapon or ring stayed equipped.
 - **Mine kobolds act again.** The `explore` behavior walked actors that can't carry anything to the nearest item and left them stuck beside it; it now only targets items the actor has room to pick up. Kobolds now carry up to 3 items, so they collect loot as they explore.
+- **AI respects `vision_range`.** Trail-following, item-seeking and nearest-target checks in `behaviors/ai.js` looked for `vision_range` inside `attributes`, where no actor sets it, so they always used 10. They now use the actor's root `vision_range` (default 8), and the base player's misplaced value moved to the root too.
 - **"Base only" sticks in the editors.** Choosing base only or a server prototype from an editor's Prototype dropdown now forgets the remembered workspace, so the next page doesn't reopen it.
 
 ### Changed
