@@ -602,6 +602,12 @@ export const ActorPassives = {
                 }
             }
         }
+        // A state's vision_bonus (far sight, or negative for dimmed sight) adds to the
+        // range while it lasts. Different states' bonuses stack.
+        for (const s of Object.values(this.states || {})) {
+            if (typeof s.data?.vision_bonus === 'number') range += s.data.vision_bonus;
+        }
+        range = Math.max(1, range);
         // A state's vision_cap (blinded) is a hard ceiling, applied after every bonus
         const cap = this.findStateWithProperty('vision_cap', { lowest: true });
         if (cap) range = Math.min(range, cap.value);

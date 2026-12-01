@@ -183,6 +183,11 @@ export const ActorStates = {
             this.engine.updateLighting?.();
         }
 
+        // A vision bonus changes how far the player sees, so recompute FOV now
+        if (typeof stateData.vision_bonus === 'number' && this.isPlayerControlled()) {
+            this.engine.updateLighting?.();
+        }
+
         // Flying: emerge from submersion when gaining flight
         if (stateData.flying && this.isSubmerged) {
             this.emerge();
@@ -346,6 +351,10 @@ export const ActorStates = {
             if (!hasOtherVisionState) {
                 this.engine.disableRuntimeDarkness?.();
             }
+            this.engine.updateLighting?.();
+        }
+
+        if (typeof state.data.vision_bonus === 'number' && this.isPlayerControlled()) {
             this.engine.updateLighting?.();
         }
 
