@@ -1406,6 +1406,7 @@
     "identified": false,
     "attributes": {
       "description": "A crusty loaf of bread.",
+      "mass_noun": true,
       "use_effect": {
         "nutrition": 25
       }
@@ -1451,6 +1452,7 @@
     "tileIndex": "MEAT",
     "tint": "#FF4513",
     "attributes": {
+      "mass_noun": true,
       "use_effect": {
         "nutrition": 400
       },
