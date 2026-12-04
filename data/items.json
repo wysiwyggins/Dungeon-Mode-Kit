@@ -1419,6 +1419,20 @@
     }
   },
 
+  "skull": {
+    "name": "skull",
+    "tileIndex": "SKULL",
+    "attributes": {
+      "pickupable": true,
+      "visible": true,
+      "collision_effect": {
+        "health": -2
+      },
+      "collision_sound": "hit",
+      "description": "A hollow-eyed death's head."
+    }
+  },
+
   "meat": {
     "type": "food",
     "name": "meat",

@@ -289,7 +289,7 @@ export const EntityManagerSpawning = {
 
     /**
      * Scatter the biome's decorative entities — moss, rubble, skulls — across the
-     * floor. Each row is { entity, pattern?, density?, min?, max?, freq?, region? };
+     * floor. Each row is { entity | item | actor, pattern?, density?, min?, max?, freq?, region? };
      * see docs/BIOMES.md § Decorations for what the fields mean.
      *
      * Call once per generated floor, after every actor is placed and the renderer
@@ -336,18 +336,19 @@ export const EntityManagerSpawning = {
         };
 
         const place = (row, tile) => {
-            const spawned = row.actor
-                ? this.spawnActor(row.actor, tile.x, tile.y)
+            const spawned = row.actor ? this.spawnActor(row.actor, tile.x, tile.y)
+                : row.item ? this.spawnItem(row.item, tile.x, tile.y)
                 : this.spawnEntity(row.entity, tile.x, tile.y);
             if (spawned) occupied.add(`${tile.x},${tile.y}`);
             return spawned;
         };
 
         for (const row of rows) {
-            // A row scatters an entity (inert dressing) or an actor (dressing that
-            // does something — a grave, a cairn). `id` stands in for whichever it is
-            // so the warnings below read the same either way.
-            const id = row?.actor || row?.entity;
+            // A row scatters an entity (inert dressing), an item (dressing you can
+            // pick up — a skull) or an actor (dressing that does something — a
+            // grave, a cairn). `id` stands in for whichever it is so the warnings
+            // below read the same either way.
+            const id = row?.actor || row?.item || row?.entity;
             if (!id) continue;
 
             if (row.actor) {
@@ -360,6 +361,12 @@ export const EntityManagerSpawning = {
                 // are placed deliberately (by the generator or by hand in Tiled).
                 if (actorData.attributes?.solid !== false) {
                     console.warn(`decorations: actor "${row.actor}" is solid; decorations must be walkable. Skipping row`);
+                    continue;
+                }
+            } else if (row.item) {
+                // A concrete item id only: a type name ("weapon") would roll loot.
+                if (!this.engine.currentPrototype?.items?.[row.item]) {
+                    console.warn(`decorations: item "${row.item}" not in items.json; skipping row`);
                     continue;
                 }
             } else {

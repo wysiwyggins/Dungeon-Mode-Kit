@@ -1276,8 +1276,8 @@ export class Actor extends Entity {
      * Roll this actor's `drops` table: a weighted list of alternatives, exactly one
      * of which wins. An entry with no `item` is the "nothing" outcome, so a drop
      * chance needs no second attribute. `item` resolves as an item id, an item TYPE
-     * ("weapon" -> a random weapon, via getItemData), or an entity id ("skull") —
-     * which is what lets one table mix buried treasure with a bare skull.
+     * ("weapon" -> a random weapon, via getItemData), or an entity id ("rubble") —
+     * which is what lets one table mix buried treasure with plain debris.
      *
      * Independent of `lode`, which stays the single-item percentage drop it was.
      * @returns {boolean} True if something was spawned
@@ -1333,7 +1333,7 @@ export class Actor extends Entity {
         if (!row) return;
 
         const itemData = this.engine.currentPrototype?.getItemData(row.item);
-        if (!itemData) return;  // an entity id (e.g. "skull") isn't holdable — skip
+        if (!itemData) return;  // an entity id (e.g. "rubble") isn't holdable — skip
 
         const item = new Item(-1, -1, itemData.id || row.item, itemData, this.engine);
         item.rollEnchantment();
@@ -1508,11 +1508,19 @@ export class Actor extends Entity {
             this.dropItems(false);
         }
 
-        // Spawn remains entity if specified (not when falling into void)
+        // Spawn remains if specified (not when falling into void). Remains name an
+        // item id (a skull, which can be picked up and thrown) or an entity id
+        // (rubble, blood). Only concrete item ids count, not item types, so a
+        // remains of "weapon" can't quietly roll loot.
         if (spawnRemains) {
             const remains = this.getAttribute('remains');
             if (remains) {
-                this.engine.entityManager.spawnEntity(remains, this.x, this.y);
+                const em = this.engine.entityManager;
+                if (this.engine.currentPrototype?.items?.[remains]) {
+                    em.spawnItem(remains, this.x, this.y);
+                } else {
+                    em.spawnEntity(remains, this.x, this.y);
+                }
             }
 
             // Weighted alternatives table (see _rollDrops), independent of `lode`.

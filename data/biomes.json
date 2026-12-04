@@ -309,7 +309,7 @@
         "freq": 40
       },
       {
-        "entity": "skull",
+        "item": "skull",
         "pattern": "room_floor",
         "density": 0.01,
         "min": 1,
@@ -438,7 +438,7 @@
         "freq": 100
       },
       {
-        "entity": "skull",
+        "item": "skull",
         "pattern": "scatter",
         "density": 0.1,
         "min": 0,
@@ -752,7 +752,7 @@
         "freq": 40
       },
       {
-        "entity": "skull",
+        "item": "skull",
         "pattern": "room_floor",
         "density": 0.01,
         "min": 1,
@@ -1011,7 +1011,7 @@
         "freq": 50
       },
       {
-        "entity": "skull",
+        "item": "skull",
         "pattern": "room_floor",
         "density": 0.015,
         "min": 0,
@@ -1176,7 +1176,7 @@
         "max": 26
       },
       {
-        "entity": "skull",
+        "item": "skull",
         "pattern": "clusters",
         "density": 0.02,
         "min": 0,

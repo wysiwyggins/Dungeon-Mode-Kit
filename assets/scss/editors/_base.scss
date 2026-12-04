@@ -60,7 +60,6 @@ body.editor {
     .editor-nav {
         @include row($space-small);
         flex: none;
-        padding: $space-small $space-large;
         border-bottom: $border;
         white-space: nowrap;
         overflow-x: auto;
@@ -68,9 +67,14 @@ body.editor {
         a {
             color: var(--text-muted);
             text-decoration: none;
-            padding: 0 $space-small;
+            padding: $space-small;
             &:hover { color: var(--accent); }
-            &[aria-current="page"] { color: var(--accent); border-bottom: 1px solid var(--accent); }
+            &[aria-current="page"] { 
+                background-color: #fff;
+                margin: 0;
+                border: 1px #8d8d8d solid;
+                border-bottom: none;
+            }
         }
         .editor-nav-home { color: var(--accent); font-weight: bold; margin-right: $space; }
         .editor-nav-workspace {

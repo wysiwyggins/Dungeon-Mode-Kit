@@ -33,10 +33,6 @@ body {
   background-color: rgb(245, 240, 229);
 }
 
-html:not(:has(body.editor)) {
-  scrollbar-gutter: stable;
-}
-
 #game {
   line-height: 0;
   min-width: 0;
@@ -294,7 +290,7 @@ body.editor {
   background: var(--background);
   color: var(--text);
   font-family: "courier_prime_coderegular", monospace;
-  font-size: 13px;
+  font-size: 14px;
   overflow-x: hidden;
 }
 body.editor * {
@@ -389,7 +385,7 @@ body.editor .move-btn:hover {
   color: var(--background);
 }
 body.editor .move-btn {
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 4px;
 }
 body.editor .editor-nav {
@@ -397,7 +393,6 @@ body.editor .editor-nav {
   align-items: center;
   gap: 4px;
   flex: none;
-  padding: 4px 16px;
   border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
   overflow-x: auto;
@@ -405,14 +400,16 @@ body.editor .editor-nav {
 body.editor .editor-nav a {
   color: var(--text-muted);
   text-decoration: none;
-  padding: 0 4px;
+  padding: 4px;
 }
 body.editor .editor-nav a:hover {
   color: var(--accent);
 }
 body.editor .editor-nav a[aria-current=page] {
-  color: var(--accent);
-  border-bottom: 1px solid var(--accent);
+  background-color: #fff;
+  margin: 0;
+  border: 1px #8d8d8d solid;
+  border-bottom: none;
 }
 body.editor .editor-nav .editor-nav-home {
   color: var(--accent);
@@ -446,7 +443,7 @@ body.editor header {
   border-bottom: 1px solid var(--border-color);
 }
 body.editor header h1 {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--accent);
   margin-right: 8px;
 }
@@ -490,7 +487,7 @@ body.editor details.section {
   margin-bottom: 8px;
 }
 body.editor details.section > summary {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent);
   font-weight: bold;
   padding: 8px;
@@ -519,7 +516,7 @@ body.editor details.sub-collapsible > summary:hover {
   color: var(--text);
 }
 body.editor details.sub-collapsible .sub-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-weight: normal;
   margin-left: 8px;
@@ -530,7 +527,7 @@ body.editor .sub-section {
   margin: 8px 0;
 }
 body.editor .sub-section-title {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   margin-bottom: 4px;
 }
@@ -566,7 +563,7 @@ body.editor .checkbox-grid label {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
   cursor: pointer;
   min-width: unset;
@@ -592,7 +589,7 @@ body.editor .typed-attrs .field-row {
 body.editor .typed-attrs .field-row label {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor .typed-attrs .field-row input[type=text],
 body.editor .typed-attrs .field-row input[type=number],
@@ -610,14 +607,14 @@ body.editor .typed-attrs .field-row.ref-row input[type=text] {
 body.editor .actor-key-field,
 body.editor .item-key-field,
 body.editor .personality-key-field {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent);
 }
 body.editor .json-output-panel {
   display: none;
 }
 body.editor .hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   display: block;
   line-height: 1.45;
@@ -633,23 +630,23 @@ body.editor .field-row + .hint {
   margin-top: -4px;
 }
 body.editor .hint-inline {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-style: italic;
   margin: 4px 0 8px;
 }
 body.editor .empty-hint {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   font-style: italic;
   padding: 8px 0;
 }
 body.editor .status-text {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 body.editor .group-title {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   margin: 8px 0 4px;
 }
@@ -704,7 +701,7 @@ body.editor .preview-panel {
   background: var(--panel);
 }
 body.editor .preview-panel h3 {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent);
   margin-bottom: 8px;
 }
@@ -719,7 +716,7 @@ body.editor .preview-canvas {
   margin-bottom: 8px;
 }
 body.editor .preview-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin: 8px 0 4px;
 }
@@ -749,7 +746,7 @@ body.editor .tile-slot .tile-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   max-width: 180px;
 }
@@ -772,7 +769,7 @@ body.editor .tile-field-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   flex: 1 1 auto;
   min-width: 0;
@@ -809,7 +806,7 @@ body.editor .tile-picker-header input {
   width: 250px;
 }
 body.editor .tile-picker-target {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
 }
 body.editor .tile-picker-canvas {
@@ -825,7 +822,7 @@ body.editor .tile-picker-tooltip {
   z-index: 1001;
   max-width: 400px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   background: var(--background);
   border: 1px solid var(--accent);
@@ -838,7 +835,7 @@ body.editor .color-picker-hex-row input[type=color] {
   width: 32px;
 }
 body.editor .color-picker-readout {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -890,12 +887,15 @@ body.editor .tile-name-thumb canvas {
 }
 body.editor .color-name-warning {
   display: none;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger);
   white-space: nowrap;
 }
 body.editor .color-name-warning.visible {
   display: inline;
+}
+body.editor .cutscene-toggle {
+  max-width: 520px;
 }
 body.editor dialog {
   margin: auto;
@@ -909,7 +909,7 @@ body.editor dialog::backdrop {
   background: var(--overlay);
 }
 body.editor dialog h3 {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--accent);
   margin-bottom: 8px;
 }
@@ -950,7 +950,7 @@ body.editor .toggle-line {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   margin: 8px 0 4px;
   cursor: pointer;
@@ -965,10 +965,10 @@ body.editor .cutscene-toggle {
 }
 body.editor .cutscene-toggle .toggle-line {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 body.editor .mini-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   cursor: help;
 }
@@ -985,7 +985,7 @@ body.editor .floor-tabs .add-btn {
   margin-top: 0;
 }
 body.editor .floor-tabs .floor-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-style: italic;
   margin-left: auto;
@@ -1013,7 +1013,7 @@ body.editor .section-enable-toggle {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   display: inline-flex;
   margin-left: auto;
@@ -1029,7 +1029,7 @@ body.editor .section-summary-row .sec-title {
   flex: none;
 }
 body.editor .inherit-badge {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-style: italic;
 }
@@ -1042,7 +1042,7 @@ body.editor .slider-row {
 }
 body.editor .slider-row > label {
   min-width: var(--label-width);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 body.editor .slider-row input[type=range] {
@@ -1052,7 +1052,7 @@ body.editor .slider-row input[type=range] {
 body.editor .slider-row .slider-value {
   min-width: 58px;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor .slider-row .slider-value.guaranteed {
   color: var(--accent);
@@ -1120,7 +1120,7 @@ body.editor .range-values {
   flex: none;
   min-width: 64px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor .spawn-row,
 body.editor .pattern-box {
@@ -1150,12 +1150,12 @@ body.editor .spawn-row .spawn-head select {
   min-width: 0;
 }
 body.editor .spawn-row .pool-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger);
   white-space: nowrap;
 }
 body.editor .spawn-row .expected {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-style: italic;
   white-space: nowrap;
@@ -1175,7 +1175,7 @@ body.editor .spawn-row .sub {
 body.editor .spawn-row .sub > label {
   flex: none;
   min-width: 64px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 body.editor .spawn-row .sub > .slider-row {
@@ -1191,7 +1191,7 @@ body.editor .weight-row {
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor .weight-row .weight-label {
   min-width: 90px;
@@ -1246,7 +1246,7 @@ body.editor .biome-card {
   margin: 8px 0;
 }
 body.editor .biome-card > summary {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent);
   font-weight: bold;
   padding: 8px;
@@ -1268,7 +1268,7 @@ body.editor .depth-preview {
   margin-top: 8px;
 }
 body.editor .unknown-keys {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger);
   white-space: pre-wrap;
   word-break: break-all;
@@ -1296,7 +1296,7 @@ body.editor.actor-editor details.attr-group {
   padding: 4px 0;
 }
 body.editor.actor-editor details.attr-group > summary {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
 }
 body.editor.actor-editor details.attr-group:last-of-type {
@@ -1328,7 +1328,7 @@ body.editor.actor-editor .flip-grid label {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
   cursor: pointer;
   min-width: unset;
@@ -1367,7 +1367,7 @@ body.editor.item-editor .capability-chip:hover {
   color: var(--background);
 }
 body.editor.item-editor .capability-chip {
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor.item-editor #spell-overrides {
   margin-top: 8px;
@@ -1388,7 +1388,7 @@ body.editor.item-editor .item-filter-results {
   width: 320px;
   max-height: 300px;
   overflow-y: auto;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--background);
   border: 1px solid var(--border-color);
 }
@@ -1405,7 +1405,7 @@ body.editor.item-editor .item-filter-results .filter-item:hover {
   background: var(--panel);
 }
 body.editor.item-editor .item-filter-results .filter-item .filter-cat {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 body.editor.spell-editor {
@@ -1474,7 +1474,7 @@ body.editor.personality-editor .behavior-panel {
   background: var(--panel);
 }
 body.editor.personality-editor .behavior-panel h3 {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent);
   margin-bottom: 8px;
 }
@@ -1483,7 +1483,7 @@ body.editor.personality-editor .behavior-search {
   margin-bottom: 8px;
 }
 body.editor.personality-editor .behavior-category {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   font-weight: bold;
   margin: 8px 0 4px;
@@ -1499,7 +1499,7 @@ body.editor.personality-editor .behavior-palette-item:hover {
   border-color: var(--accent);
 }
 body.editor.personality-editor .behavior-palette-item.in-use {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   font-style: italic;
 }
@@ -1531,7 +1531,7 @@ body.editor.personality-editor .behavior-list-item .drag-handle:active {
   cursor: grabbing;
 }
 body.editor.personality-editor .behavior-list-item .behavior-index {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   min-width: 18px;
   text-align: right;
@@ -1544,7 +1544,7 @@ body.editor.personality-editor .behavior-list-item .behavior-hint {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   max-width: 200px;
 }
@@ -1567,7 +1567,7 @@ body.editor.personality-editor .param-row.inactive {
   display: none;
 }
 body.editor.personality-editor .param-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin: -4px 0 8px calc(var(--label-width) + 8px);
 }
@@ -1596,7 +1596,7 @@ body.editor.vfx-editor .waveform-canvas {
   border: 1px solid var(--border-color);
 }
 body.editor.vfx-editor .timing-readout {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   display: flex;
   gap: 8px;
@@ -1639,7 +1639,7 @@ body.editor.vfx-editor .cv-breakdown .field-row {
 }
 body.editor.vfx-editor .cv-breakdown label {
   min-width: 20px;
-  font-size: 11px;
+  font-size: 12px;
 }
 body.editor.vfx-editor .layer-item {
   border: 1px solid var(--border-color);
@@ -1718,7 +1718,7 @@ body.editor.prototype-editor .workspace-controls {
   display: contents;
 }
 body.editor.prototype-editor .new-ws-hint {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   min-height: 1.4em;
 }
@@ -1740,7 +1740,7 @@ body.editor.sound-player .sound-body {
   max-width: 1100px;
 }
 body.editor.sound-player .sound-intro {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   max-width: 640px;
   margin-bottom: 16px;
@@ -1791,7 +1791,7 @@ body.editor.sound-player .sound-name {
   white-space: nowrap;
 }
 body.editor.sound-player .sound-duration {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   flex: none;
 }

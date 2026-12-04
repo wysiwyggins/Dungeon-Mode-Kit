@@ -46,6 +46,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **Skulls are items instead of entities.**
+- **Nearby items show through walls.** A wall or tall actor just south of a ground item within 4 tiles of the player now fades, the same way it does for important actors.
 - **Dialogue choices widen to fit.** Long choice lines now grow the dialogue box up to the viewport edge instead of being cut at 28 characters; the speaker's text still wraps to the narrow column. The mine merchant shows prices as `-5$` to buy and `+2$` to sell.
 - **Prototypes load in place.** Picking a prototype or workspace from the Load menu on `index.html` now swaps it into the game on that page through `loadLevel`, saving the game being left and resuming the new one's save. The single-prototype pages (`dungeon.html`, `labyrinth.html`, `mine.html`, `automatons.html`, `hallucination_test.html`) are gone; use `index.html?prototype=<name>` to link to one.
 - **Any key restarts after death.** Once the player dies, any key reloads the prototype rather than only Shift+R, which players kept mistaking for plain R. Keys pressed in the first half second after death don't count, so a player still pressing move keys doesn't skip the death message.

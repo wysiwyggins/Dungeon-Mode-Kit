@@ -534,7 +534,7 @@ const TYPED_ATTRS = [
     { key: 'opaque', type: 'tribool', label: 'Opaque', hint: 'Blocks line of sight for lighting/FOV. Default: solid actors block sight and others don\'t; true makes a non-solid actor block it (tall fungus), false lets sight through a solid one (a creature, a gate).' },
     { key: 'conductive', type: 'tribool', label: 'Conductive', hint: 'false: bolts stop at or bounce off it, as off a wall. Terrain and doorways supply false; true undoes that (a hedge). Unset: bolts pass through.' },
     { key: 'density', type: 'number', label: 'Density', hint: 'Gas with a density spreads puff to puff, each new puff one lower, creeping about this many tiles out.' },
-    { key: 'remains', type: 'text', ref: 'entity', label: 'Remains', hint: 'Entity (data/entities.json) left on death, e.g. skull, rubble, blood, log.' },
+    { key: 'remains', type: 'text', ref: 'remains', label: 'Remains', hint: 'Left on death: an item (items.json, e.g. skull, which can be picked up and thrown) or an entity (entities.json, e.g. rubble, blood, log).' },
     { key: 'damage_type', type: 'select', label: 'Damage Type', hint: 'Hazard damage category. Grants immunity via {type}_immune attribute.', options: ['', 'fire', 'poison', 'electric'] },
     { key: 'lode', type: 'text', ref: 'item', label: 'Lode (item type)', hint: 'Item type dropped when broken. e.g. gold_nugget, uranium_nugget.' },
     { key: 'lock_color', type: 'colorname', label: 'Lock Color', hint: 'Fixed lock color (overrides random): a color name from data/colors.json, matched against color key items.' },
@@ -1378,6 +1378,11 @@ function initRefFields() {
         label: (k) => state.entities[k]?.name });
     RefFields.define('item', { file: 'items.json', names: () => keysOf(state.mergedItems),
         label: (k) => state.mergedItems[k]?.name });
+    // Remains are an item id (skull) or an entity id (rubble); never an item type.
+    RefFields.define('remains', { file: 'items.json or entities.json', noun: 'item or entity', names: () => [
+        ...keysOf(state.mergedItems),
+        ...keysOf(state.entities),
+    ], label: (k) => state.mergedItems[k]?.name || state.entities[k]?.name });
     RefFields.define('machine_id', { kind: 'label', names: () => valuesInUse(state.mergedActors, 'machine_id') });
     RefFields.define('variable', { file: 'prototype.json variables', names: () => RefFields.variablesIn(state.protoConfig) });
     RefFields.define('item_or_type', { file: 'items.json', noun: 'item or type', names: () => [

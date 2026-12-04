@@ -124,6 +124,10 @@ body.editor {
         &.visible { display: inline; }
     }
 
+    .cutscene-toggle {
+        max-width: 520px;
+    }
+
     // ---- Dialog (prototype editor's New…) ----
 
     dialog {

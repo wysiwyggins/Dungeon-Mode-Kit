@@ -454,25 +454,19 @@ export const RenderLighting = {
             if (!isImportantActor(actor)) continue;
             if (getChebyshevDistance(player.x, player.y, actor.x, actor.y) > 4) continue;
 
-            // Fade overlay (map) tiles covering this important actor's two-tile
-            // footprint so tall structures don't fully hide it. Runs before the
-            // southern-actor early-continue below so it applies to every important
-            // actor in range, not just those with an obscuring southern actor.
-            const overlayBase = this.overlaySprites?.[actor.y]?.[actor.x];      // tile over the base
-            if (overlayBase) overlayBase.alpha = 0.35;
-            const overlayTop = this.overlaySprites?.[actor.y - 1]?.[actor.x];   // tile over the height sprite
-            if (overlayTop) overlayTop.alpha = 0.35;
+            // Actors are two tiles tall, so the overlay over their height sprite fades too.
+            this._fadeObscurersAt(actor.x, actor.y, actor, { coverTop: true });
+        }
 
-            const southernActor = this.engine.entityManager.getActorAt(actor.x, actor.y + 1);
-            if (!southernActor || southernActor.isDead || southernActor === actor) continue;
-            if (southernActor.hasAttribute('controlled')) continue;
-
-            if (southernActor.spriteTop?.visible) {
-                southernActor.spriteTop.alpha = 0.35;
-            }
-            if (southernActor.spriteEquipment.middle?.visible) {
-                southernActor.spriteEquipment.middle.alpha = 0.35;
-            }
+        // Ground items get the same treatment: a wall or tall actor just south of an
+        // item shouldn't hide it when the player is close. Items are one tile tall,
+        // so only the overlay over the item's own tile fades. Concealed items are
+        // skipped for the same reason isImportantActor skips hidden actors.
+        for (const item of this.engine.entityManager.items) {
+            if (!item.sprite || item.x == null || item.y == null) continue;
+            if (item.hasAttribute?.('hidden')) continue;
+            if (getChebyshevDistance(player.x, player.y, item.x, item.y) > 4) continue;
+            this._fadeObscurersAt(item.x, item.y, item, { coverTop: false });
         }
 
         // Reveal enemies to a telepathic player (covers bright levels where the
@@ -487,6 +481,32 @@ export const RenderLighting = {
 
         // Detect-magic eyes over unseen detected items (after sprite visibility is set)
         this.updateMagicDetectionMarkers();
+    },
+
+    /**
+     * Fade whatever draws over tile (x, y): the map overlay tile there (and the one
+     * above it when `coverTop`, for two-tile-tall actors), plus the height sprite and
+     * middle equipment of the actor one tile south. `self` is the entity being
+     * uncovered, so it never fades itself. Controlled actors are never faded.
+     */
+    _fadeObscurersAt(x, y, self, { coverTop = false } = {}) {
+        const overlayBase = this.overlaySprites?.[y]?.[x];
+        if (overlayBase) overlayBase.alpha = 0.35;
+        if (coverTop) {
+            const overlayTop = this.overlaySprites?.[y - 1]?.[x];
+            if (overlayTop) overlayTop.alpha = 0.35;
+        }
+
+        const southernActor = this.engine.entityManager.getActorAt(x, y + 1);
+        if (!southernActor || southernActor.isDead || southernActor === self) return;
+        if (southernActor.hasAttribute('controlled')) return;
+
+        if (southernActor.spriteTop?.visible) {
+            southernActor.spriteTop.alpha = 0.35;
+        }
+        if (southernActor.spriteEquipment.middle?.visible) {
+            southernActor.spriteEquipment.middle.alpha = 0.35;
+        }
     },
 
     /**

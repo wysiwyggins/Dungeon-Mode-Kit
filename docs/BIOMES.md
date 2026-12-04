@@ -102,12 +102,12 @@ Decorations are floor dressing scattered when a floor is built, like moss by wat
 "decorations": [
   { "entity": "moss",   "pattern": "near_liquid",  "density": 0.25, "min": 1, "max": 8, "freq": 60 },
   { "entity": "rubble", "pattern": "wall_hugging", "density": 0.08, "min": 0, "max": 20 },
-  { "entity": "skull",  "pattern": "room_floor",   "density": 0.01, "min": 0, "max": 3, "freq": 25 },
+  { "item":   "skull",  "pattern": "room_floor",   "density": 0.01, "min": 0, "max": 3, "freq": 25 },
   { "actor":  "grave",  "pattern": "room_floor",   "density": 0.004, "min": 0, "max": 2, "freq": 35 }
 ]
 ```
 
-A row names either an `entity` from `data/entities.json`, for plain scenery, or an `actor` from `data/actors.json`, for dressing that does something, like a grave you can dig up. Actors used as decorations have to be `solid: false`. A solid actor or an unknown name is skipped with a warning.
+A row names one of three things: an `entity` from `data/entities.json` for plain scenery, an `item` from `items.json` for dressing the player can pick up (a skull), or an `actor` from `data/actors.json` for dressing that does something, like a grave you can dig up. Actors used as decorations have to be `solid: false`. A solid actor or an unknown name is skipped with a warning.
 
 `pattern` chooses where it can land (default `scatter`):
 

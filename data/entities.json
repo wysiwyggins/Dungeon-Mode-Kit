@@ -87,14 +87,6 @@
       "walk_description": "Fallen wood."
     }
   },
-  "skull": {
-    "name": "skull",
-    "tileIndex": "SKULL",
-    "attributes": {
-      "visible": true,
-      "walk_description": "You step past a skull."
-    }
-  },
   "glyph": {
     "name": "glyph",
     "tileIndex": "EVIL_EYE",

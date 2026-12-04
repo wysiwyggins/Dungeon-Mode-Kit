@@ -781,11 +781,12 @@ function decorationsEditor(rows) {
 
         // add row. Entities may repeat — two rows of rubble with different patterns
         // is valid — so nothing is filtered out of the dropdown.
-        // Option values carry the row key ("entity:moss", "actor:grave") so one
-        // dropdown can add either kind of row.
+        // Option values carry the row key ("entity:moss", "item:skull",
+        // "actor:grave") so one dropdown can add any kind of row.
         const addSel = el('select', { class: 'weight-label-select' });
         addSel.appendChild(el('option', { value: '' }, '+ add decoration…'));
         addSel.appendChild(decorationOptgroup('entities', 'entity', state.mergedEntityIds || []));
+        addSel.appendChild(decorationOptgroup('items (can be picked up)', 'item', decorItemIds()));
         addSel.appendChild(decorationOptgroup('actors (non-solid)', 'actor', decorActorIds()));
         addSel.addEventListener('change', () => {
             if (!addSel.value) return;
@@ -799,6 +800,15 @@ function decorationsEditor(rows) {
     return wrap;
 }
 
+// Concrete item ids for an `item` decoration row. Item type names are left out:
+// the engine only scatters a named item, never a rolled one.
+function decorItemIds() {
+    return [...new Set([
+        ...Object.keys(state.baseItems || {}),
+        ...Object.keys(state.protoItems || {}),
+    ])].filter(id => !id.startsWith('_')).sort();
+}
+
 function decorationOptgroup(label, key, ids) {
     const group = el('optgroup', { label });
     for (const id of ids) group.appendChild(el('option', { value: `${key}:${id}` }, id));
@@ -809,11 +819,14 @@ function decorationRow(rows, i, redraw) {
     const row = rows[i];
     const line = el('div', { class: 'depth-row' });
 
-    // entity or actor selector, keeping a value that isn't in the list. A row
-    // is one kind or the other; `actor` wins, matching the engine.
-    const key = row.actor != null ? 'actor' : 'entity';
-    const choices = key === 'actor' ? decorActorIds() : (state.mergedEntityIds || []);
-    const sel = el('select', { class: 'weight-label-select', title: key === 'actor' ? 'actor (non-solid)' : 'entity' });
+    // entity, item or actor selector, keeping a value that isn't in the list. A
+    // row is one kind only; `actor` wins, then `item`, matching the engine.
+    const key = row.actor != null ? 'actor' : row.item != null ? 'item' : 'entity';
+    const choices = key === 'actor' ? decorActorIds()
+        : key === 'item' ? decorItemIds()
+        : (state.mergedEntityIds || []);
+    const sel = el('select', { class: 'weight-label-select',
+        title: key === 'actor' ? 'actor (non-solid)' : key === 'item' ? 'item (can be picked up)' : 'entity' });
     for (const c of choices) sel.appendChild(el('option', { value: c }, c));
     if (!choices.includes(row[key])) {
         sel.appendChild(el('option', { value: row[key] }, row[key] + ' (?)'));
@@ -821,7 +834,7 @@ function decorationRow(rows, i, redraw) {
     sel.value = row[key];
     sel.addEventListener('change', () => {
         row[key] = sel.value;
-        delete row[key === 'actor' ? 'entity' : 'actor'];
+        for (const other of ['entity', 'item', 'actor']) if (other !== key) delete row[other];
         commit(); redraw();
     });
 

@@ -22,7 +22,7 @@ The renderer assigns them; the only thing authored in data is an actor's
 | zIndex | What |
 | -------- | ------ |
 | 5 | An entity's `fillColor` rectangle (blood, liquid tracks) |
-| 6 | An entity's tile sprite (rubble, moss, skull, hole) — floor dressing |
+| 6 | An entity's tile sprite (rubble, moss, hole) — floor dressing |
 | 6 | An actor with `render_layer: "bottom"` (pressure plate, rope bridge, collapsing floor) |
 | 7 | A dropped item on dry land (`ITEM_Z`) |
 | 10 / 11 | An actor's base / top sprite — the default band |
