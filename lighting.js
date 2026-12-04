@@ -16,6 +16,19 @@ function lightRadiusOf(item) {
     return item.getAttribute('lightRadius') || 5;
 }
 
+/**
+ * Cone width in degrees from a `light_cone` attribute, or null for an ordinary
+ * all-around light. Widths of 360 or more are treated as all-around.
+ */
+function coneOf(entity) {
+    const cone = entity.getAttribute('light_cone');
+    return (typeof cone === 'number' && cone > 0 && cone < 360) ? cone : null;
+}
+
+// Light a cone source leaves on its holder's own tile and the ring around it,
+// so a lantern-bearer isn't standing in black outside the beam.
+const CONE_SPILL = 0.35;
+
 export class LightingManager {
     constructor(engine) {
         this.engine = engine;
@@ -150,12 +163,15 @@ export class LightingManager {
 
         for (const actor of this.engine.entityManager.actors) {
             if (actor.hasAttribute('light_source') && !actor.isDead) {
+                const cone = coneOf(actor);
                 sources.push({
                     x: actor.x,
                     y: actor.y,
                     radius: actor.lightRadius || 5,
                     intensity: actor.lightIntensity || 1.0,
-                    color: actor.tint
+                    color: actor.tint,
+                    cone,
+                    heading: cone ? actor.getHeading?.() : null
                 });
             }
 
@@ -178,12 +194,22 @@ export class LightingManager {
                 if (item.getAttribute('wearable') === 'ring' && !actor.isItemEquipped?.(item)) continue;
                 const burns = item.stats?.burns;
                 if (burns && burns.current <= 0) continue; // burned out
+                const cone = coneOf(item);
+                let heading = null;
+                if (cone) {
+                    // Stamp the holder's heading on the item, so a dropped or
+                    // thrown lantern keeps pointing the way it was carried.
+                    heading = actor.getHeading?.() || null;
+                    if (heading) item.heading = { dx: heading.dx, dy: heading.dy };
+                }
                 sources.push({
                     x: actor.x,
                     y: actor.y,
                     radius: lightRadiusOf(item),
                     intensity: item.getAttribute('lightIntensity') || 1.0,
-                    color: item.tint || 0xFFFFFF
+                    color: item.tint || 0xFFFFFF,
+                    cone,
+                    heading
                 });
             }
         }
@@ -193,12 +219,16 @@ export class LightingManager {
             if (!item.hasAttribute('light_source') || item.isDead) continue;
             const burns = item.stats?.burns;
             if (burns && burns.current <= 0) continue;
+            // A ground cone light with no remembered heading shines all around.
+            const cone = item.heading ? coneOf(item) : null;
             sources.push({
                 x: item.x,
                 y: item.y,
                 radius: lightRadiusOf(item),
                 intensity: item.getAttribute('lightIntensity') || 1.0,
-                color: item.tint || 0xFFFFFF
+                color: item.tint || 0xFFFFFF,
+                cone,
+                heading: cone ? item.heading : null
             });
         }
 
@@ -266,12 +296,19 @@ export class LightingManager {
             const sg = isColoredLight ? (source.color >> 8) & 0xFF : 0;
             const sb = isColoredLight ? source.color & 0xFF : 0;
 
+            const coneFactor = this._coneFilter(source);
+
             this.fov.compute(source.x, source.y, source.radius, (x, y, r, visibility) => {
                 if (x < 0 || x >= this.width || y < 0 || y >= this.height) return;
                 if (visibility <= 0) return;
 
                 const falloff = Math.max(0, 1 - (r / source.radius));
-                const lightLevel = falloff * source.intensity;
+                let lightLevel = falloff * source.intensity;
+                if (coneFactor) {
+                    const k = coneFactor(x, y);
+                    if (k <= 0) return;
+                    lightLevel *= k;
+                }
 
                 const tile = this.lightMap[y][x];
                 tile.intensity = Math.min(1, tile.intensity + lightLevel);
@@ -287,6 +324,37 @@ export class LightingManager {
 
         // Update shadow entities for actors blocking colored light
         this.updateShadows();
+    }
+
+    /**
+     * For a cone source (`light_cone`), a function mapping a tile to a brightness
+     * multiplier in [0, 1]; null for an all-around light. Shadowcasting still does
+     * the occlusion — this only trims the lit area to the beam. Tiles inside the
+     * beam get 1, softening to 0 over the outer 15° of its edge; the holder's own
+     * tile and the ring around it always get at least CONE_SPILL.
+     */
+    _coneFilter(source) {
+        if (!source.cone || !source.heading) return null;
+        const { dx: hx, dy: hy } = source.heading;
+        const hLen = Math.hypot(hx, hy);
+        if (!hLen) return null;
+        const ux = hx / hLen, uy = hy / hLen;
+        const half = source.cone / 2;
+        const soft = Math.min(15, half);
+        const sx = source.x, sy = source.y;
+
+        return (x, y) => {
+            const dx = x - sx, dy = y - sy;
+            const adjacent = Math.max(Math.abs(dx), Math.abs(dy)) <= 1;
+            if (!dx && !dy) return 1;
+            const cos = (dx * ux + dy * uy) / Math.hypot(dx, dy);
+            const angle = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+            let k;
+            if (angle <= half - soft) k = 1;
+            else if (angle >= half) k = 0;
+            else k = (half - angle) / soft;
+            return adjacent ? Math.max(k, CONE_SPILL) : k;
+        };
     }
 
     updateShadows() {

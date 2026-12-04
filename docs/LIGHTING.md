@@ -91,6 +91,10 @@ A white texture with `PIXI.BLEND_MODES.MULTIPLY` blend mode. When tinted with a 
 | `solid` | Actor blocks light (and movement) |
 | `controlled` | Actor emits player light (unless `player_auto_light` is `false`) |
 
+### Cone Lights
+
+`light_cone` turns a light into a beam. Its value is the full width of the beam in degrees, as in `"light_cone": 90`. It works on an actor's own `light_source` and on a carried light item such as the lantern. The beam points the way the holder last moved, in any of 8 directions. Before the holder's first move it points the way the sprite faces. Walls still cast shadows inside the beam, and the holder's own tile and the ones next to it get a faint glow. A dropped or thrown cone light keeps pointing the way it was carried. The beam only shows clearly on levels with `player_auto_light: false`, because otherwise the player's own all-around light fills the dark around it.
+
 ### Actor Properties
 
 | Property | Default | Description |

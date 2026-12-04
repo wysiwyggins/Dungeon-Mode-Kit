@@ -567,6 +567,7 @@ const BOOL_HINTS = {
 
 const TYPED_ATTRS = [
     { key: 'lightRadius', type: 'number', label: 'Light Radius', hint: 'Radius of emitted light, saved as the light_source value. Setting it makes the item a light.' },
+    { key: 'light_cone', type: 'number', label: 'Light Cone', hint: 'Full cone width in degrees; light points the way the holder last moved. Empty for all-around light.' },
 ];
 
 const TILE_FIELDS = ['tileIndex', 'projectile_tile'];
@@ -587,7 +588,7 @@ const CAPABILITIES = {
     equipment: { label: 'Equipment', keys: ['wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range', 'weapon'] },
     use: { label: 'Use Effect', keys: ['use_verb', 'use_effect', 'use_sound', 'use_ceremony', 'deferred',
         'spell', 'charge_stat', 'uses'], topKeys: ['use_description'] },
-    light: { label: 'Light Source', keys: ['light_source', 'burns_out_item', 'burnout_message'] },
+    light: { label: 'Light Source', keys: ['light_source', 'light_cone', 'burns_out_item', 'burnout_message'] },
     pool: { label: 'Random Type Pool', topKeys: ['random_type'] },
 };
 

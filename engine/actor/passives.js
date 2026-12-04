@@ -394,6 +394,16 @@ export const ActorPassives = {
         return this.sideOffset;
     },
 
+    /**
+     * The 8-way direction this actor last moved, as a unit step {dx, dy}. Before
+     * its first move it falls back to the left/right sprite facing. Aims cone
+     * lights (`light_cone`); see LightingManager.getLightSources.
+     */
+    getHeading() {
+        if (this.heading && (this.heading.dx || this.heading.dy)) return this.heading;
+        return { dx: this.facing === 'right' ? 1 : -1, dy: 0 };
+    },
+
     setFacing(newFacing) {
         if (!this.facingEnabled) return;
         if (newFacing === this.facing) return;

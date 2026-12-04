@@ -585,8 +585,11 @@ function biomeCard(biomes, name, opts = {}) {
     if (!Array.isArray(biome.items)) biome.items = [];
     const itemCat = collapsibleSubSection('items (depth-ranged)',
         `biome:${name}:items`, `${biome.items.length} row(s)`,
-        'Item categories eligible per floor (drawn via item_catalog). item_budget sets how many per floor.');
-    itemCat.body.appendChild(depthCatalogEditor(biome.items, 'type', CATEGORY_KEYS));
+        'Item categories, or specific items, eligible per floor (categories are drawn via item_catalog). item_budget sets how many per floor.');
+    // Categories first, then concrete item ids: a row can name one specific item
+    // (e.g. a lantern on a few mid floors) — the engine resolves either via getItemData.
+    const itemChoices = [...CATEGORY_KEYS, ...decorItemIds().filter(id => !CATEGORY_KEYS.includes(id))];
+    itemCat.body.appendChild(depthCatalogEditor(biome.items, 'type', itemChoices));
     itemCat.body.appendChild(budgetRow(biome, 'item_budget', 'item_budget'));
     body.appendChild(itemCat.det);
 
@@ -636,7 +639,7 @@ function depthCatalogEditor(rows, keyField, choices) {
         // add row
         const used = new Set(rows.map(r => r[keyField]));
         const addSel = el('select', { class: 'weight-label-select' });
-        addSel.appendChild(el('option', { value: '' }, '+ add ' + (keyField === 'id' ? 'actor…' : 'category…')));
+        addSel.appendChild(el('option', { value: '' }, '+ add ' + (keyField === 'id' ? 'actor…' : 'category or item…')));
         for (const c of choices) if (!used.has(c)) addSel.appendChild(el('option', { value: c }, c));
         addSel.addEventListener('change', () => {
             if (!addSel.value) return;

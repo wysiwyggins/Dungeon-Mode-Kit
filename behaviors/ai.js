@@ -95,6 +95,30 @@ function buildPatrolRoute(actor, data) {
     return ordered;
 }
 
+/**
+ * Visible creatures of the actor's own kind (same actor id) within
+ * `pack_radius`, for the pack behaviors. An ally (summoned or dominated) is no
+ * longer part of the wild pack, and a wild actor's packmates are only other
+ * wild ones.
+ */
+function packmates(actor, data, radius = data.pack_radius ?? 5) {
+    if (actor.getLeader() !== actor) return [];
+    const mates = [];
+    for (const other of actor.engine.entityManager.actors) {
+        if (other === actor || other.isDead || other.type !== actor.type) continue;
+        if (other.getLeader() !== other) continue;
+        if (getChebyshevDistance(actor.x, actor.y, other.x, other.y) > radius) continue;
+        if (!actor.canSeeTarget(other)) continue;
+        mates.push(other);
+    }
+    return mates;
+}
+
+/** True when the actor's pack (itself included) has at least `pack_size` members. */
+function packIsBrave(actor, data, mates = packmates(actor, data)) {
+    return mates.length + 1 >= (data.pack_size ?? 3);
+}
+
 export const BehaviorsAI = {
     /**
      * Attack an adjacent hostile target (player or enemy faction)
@@ -709,6 +733,96 @@ export const BehaviorsAI = {
         }
 
         return false;
+    },
+
+    /**
+     * Pack animal on its own: while its pack (itself plus visible kin within
+     * `pack_radius`) is smaller than `pack_size`, step away from any visible
+     * creature within `flee_radius`. Returns false when the pack is big enough,
+     * nothing is near, or it's cornered — so a cornered animal falls through to
+     * attack_adjacent / defend_self and bites.
+     */
+    flee_when_outnumbered: (actor, data) => {
+        if (packIsBrave(actor, data)) return false;
+        const em = actor.engine.entityManager;
+        const fleeRadius = data.flee_radius ?? 6;
+
+        const threats = em.actors.filter(other =>
+            other !== actor && !other.isDead && other.type !== actor.type
+            && other.stats?.health !== undefined
+            && (other.isPlayerControlled() || other.hasAttribute('sentient'))
+            && getChebyshevDistance(actor.x, actor.y, other.x, other.y) <= fleeRadius
+            && actor.canSeeTarget(other));
+        if (threats.length === 0) return false;
+
+        // Nearest-threat distance (and total, for ties) from a tile.
+        const score = (x, y) => {
+            let min = Infinity, sum = 0;
+            for (const t of threats) {
+                const d = Math.hypot(x - t.x, y - t.y);
+                if (d < min) min = d;
+                sum += d;
+            }
+            return { min, sum };
+        };
+
+        const here = score(actor.x, actor.y);
+        let best = null, bestScore = here;
+        for (const dir of shuffleArray([...ALL_DIRS])) {
+            const nx = actor.x + dir.dx;
+            const ny = actor.y + dir.dy;
+            if (!actor.hasFloorAt(nx, ny) && !actor.hasPlatformAt(nx, ny)) continue;
+            if (em.getSolidActorAt(nx, ny) || actor.isHazardAt(nx, ny)) continue;
+            if (actor.isCornerBlockedTo(nx, ny)) continue;
+            const s = score(nx, ny);
+            if (s.min > bestScore.min || (s.min === bestScore.min && best && s.sum > bestScore.sum)) {
+                best = { x: nx, y: ny };
+                bestScore = s;
+            }
+        }
+        if (!best) return false; // cornered: nowhere farther away
+
+        const result = actor.tryMove(best.x, best.y);
+        return result.moved || result.actionTaken;
+    },
+
+    /**
+     * Pack animal with enough company (see flee_when_outnumbered): close on the
+     * nearest enemy that it or any packmate can see, so the whole pack comes
+     * in together even when only the front of it has sight of the target.
+     */
+    swarm_attack: (actor, data) => {
+        const mates = packmates(actor, data);
+        if (!packIsBrave(actor, data, mates)) return false;
+
+        const watchers = [actor, ...mates];
+        let target = null, targetDist = Infinity;
+        for (const other of actor.engine.entityManager.actors) {
+            if (other.isDead || other.stats?.health === undefined || !actor.isEnemyOf(other)) continue;
+            const dist = getChebyshevDistance(actor.x, actor.y, other.x, other.y);
+            if (dist >= targetDist) continue;
+            if (!watchers.some(w => w.canSeeTarget(other))) continue;
+            target = other;
+            targetDist = dist;
+        }
+        if (!target) return false;
+        return actor.moveToward(target.x, target.y);
+    },
+
+    /**
+     * Head toward the nearest visible creature of the same kind within
+     * `regroup_radius` when it's more than 2 tiles off, so stragglers find a
+     * pack and packs don't drift apart.
+     */
+    regroup: (actor, data) => {
+        const mates = packmates(actor, data, data.regroup_radius ?? 10);
+        let nearest = null, nearestDist = Infinity;
+        for (const m of mates) {
+            const d = getChebyshevDistance(actor.x, actor.y, m.x, m.y);
+            if (d < nearestDist) { nearest = m; nearestDist = d; }
+        }
+        if (!nearest || nearestDist <= 2) return false;
+        return actor.moveToward(nearest.x, nearest.y);
     },
 
     /**

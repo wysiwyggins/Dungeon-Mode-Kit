@@ -23,6 +23,22 @@
     ]
   },
 
+  "rat_pack": {
+    "name": "Rat Pack",
+    "hostile": true,
+    "pack_size": 3,
+    "pack_radius": 5,
+    "flee_radius": 6,
+    "behaviors": [
+      "flee_when_outnumbered",
+      "attack_adjacent",
+      "defend_self",
+      "swarm_attack",
+      "regroup",
+      "random_walk"
+    ]
+  },
+
   "hunter_melee": {
     "name": "Hunter",
     "hostile": true,

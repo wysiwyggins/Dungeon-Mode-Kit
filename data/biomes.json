@@ -974,6 +974,12 @@
         "min": 9,
         "max": 26,
         "freq": 8
+      },
+      {
+        "type": "lantern",
+        "min": 9,
+        "max": 14,
+        "freq": 6
       }
     ],
     "item_budget": {

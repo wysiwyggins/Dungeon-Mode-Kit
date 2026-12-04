@@ -194,6 +194,18 @@
     }
   },
 
+  "lantern": {
+    "name": "lantern",
+    "type": "illuminator",
+    "tileIndex": "LIGHT_SHADE_BULLET",
+    "tint": "#F2C14E",
+    "attributes": {
+      "light_source": 8,
+      "light_cone": 90,
+      "description": "A shuttered lantern. Its beam follows the way you walk."
+    }
+  },
+
   "sword": {
     "type": "weapon",
     "name": "sword",

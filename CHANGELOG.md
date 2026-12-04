@@ -31,6 +31,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Talkers remember across saves.** An NPC's ink memory (visit counts, ink variables) and whether the player provoked it are saved with the game and kept when you leave its floor and come back.
 - **Type-on text.** `typeOnText()` in the interface reveals rendered text one character at a time, keeping markup colors, and the dialogue window types each node's text this way. Enter, Space or a click shows the rest at once, and choice letters work while it types.
 - **Growing viewport.** `mechanics.viewport_max_width`/`viewport_max_height` let a scrolling level's viewport grow to fill large browser windows when a floor loads, never past the map. They're in the prototype editor next to the viewport fields.
+- **Cone lights.** `light_cone` makes a light shine as a beam of that many degrees, pointing the way its holder last moved, and walls shadow it as usual. The new lantern item is the first cone light, and it turns up now and then on dungeon floors 9 to 14.
+- **Rat packs.** Rats now spawn in clusters. A rat with fewer than two others nearby runs from any creature and only bites when cornered, while three or more close in on the player together. The new `flee_when_outnumbered`, `swarm_attack` and `regroup` behaviors work for any pack animal.
 
 - **State vision bonus.** A state's `vision_bonus` adds tiles to the holder's vision range while it lasts, or takes them away when negative. Bonuses from different states stack, and `vision_cap` still caps the total.
 

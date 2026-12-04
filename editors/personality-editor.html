@@ -130,8 +130,8 @@
 // ---- Behavior definitions ----
 
 const BEHAVIOR_CATEGORIES = [
-    { name: 'Combat', behaviors: ['attack_adjacent', 'ranged_attack', 'shoot_at_target', 'bolt_attack', 'cast_spell', 'spray_web', 'pickpocket_adjacent', 'defend_self', 'serve_summoner'] },
-    { name: 'Movement', behaviors: ['random_walk', 'pursue_target', 'maintain_distance', 'blink_away', 'flee_from_danger', 'flee_with_loot', 'wander_to_wall', 'requires_liquid', 'explore', 'avoid_crowding'] },
+    { name: 'Combat', behaviors: ['attack_adjacent', 'ranged_attack', 'shoot_at_target', 'bolt_attack', 'cast_spell', 'spray_web', 'pickpocket_adjacent', 'defend_self', 'serve_summoner', 'swarm_attack'] },
+    { name: 'Movement', behaviors: ['random_walk', 'pursue_target', 'maintain_distance', 'blink_away', 'flee_from_danger', 'flee_with_loot', 'wander_to_wall', 'requires_liquid', 'explore', 'avoid_crowding', 'flee_when_outnumbered', 'regroup'] },
     { name: 'Patrol / Guard', behaviors: ['patrol', 'guard_area', 'pursue_intruders', 'follow_thread', 'ambush', 'hunt'] },
     { name: 'Chain Creatures', behaviors: ['chain_head_ai', 'chain_body_follow', 'chain_scatter'] },
     { name: 'Environmental', behaviors: [
@@ -167,6 +167,9 @@ const BEHAVIOR_HINTS = {
     blink_away: 'Teleport away when target is too close',
     flee_from_danger: 'Run away when health is low',
     flee_with_loot: 'Run away after stealing an item',
+    flee_when_outnumbered: 'Pack animal: run from any creature while fewer than pack_size of its kind are near; bites when cornered',
+    swarm_attack: 'Pack animal: once pack_size of its kind are together, close on an enemy any of them can see',
+    regroup: 'Walk toward the nearest visible creature of the same kind',
     wander_to_wall: 'Move toward nearest wall',
     requires_liquid: 'Aquatic gate — skip turn (helpless) when stranded out of liquid; place first (eel)',
     explore: 'Auto-explore the level, grabbing items on the way',
@@ -221,6 +224,9 @@ const BEHAVIOR_PARAMS = {
     maintain_distance: ['preferred_distance'],
     flee_from_danger: ['health_threshold'],
     flee_with_loot: ['loot_search_radius'],
+    flee_when_outnumbered: ['pack_size', 'pack_radius', 'flee_radius'],
+    swarm_attack: ['pack_size', 'pack_radius'],
+    regroup: ['regroup_radius'],
     heal_ally: ['heal_amount', 'heal_sound'],
     seek_item: ['search_radius', 'item_type'],
     apply_aura: ['aura_state', 'aura_chance', 'aura_duration', 'aura_hostile_only'],
@@ -266,6 +272,10 @@ const PARAM_DEFS = [
     { key: 'blink_range', type: 'number', label: 'Blink Range', hint: 'Max teleport distance' },
     { key: 'blink_cooldown', type: 'number', label: 'Blink Cooldown', hint: 'Turns between blinks' },
     { key: 'blink_spawn', type: 'actor-select', label: 'Blink Spawn', hint: 'Actor type spawned at blink origin (e.g. fire)' },
+    { key: 'pack_size', type: 'number', label: 'Pack Size', hint: 'How many of its kind (itself included) it takes to be brave. Default: 3' },
+    { key: 'pack_radius', type: 'number', label: 'Pack Radius', hint: 'How near (tiles) a packmate must be to count. Default: 5' },
+    { key: 'flee_radius', type: 'number', label: 'Flee Radius', hint: 'How near (tiles) a creature must be to scare a lone pack animal. Default: 6' },
+    { key: 'regroup_radius', type: 'number', label: 'Regroup Radius', hint: 'How far (tiles) regroup looks for its kind. Default: 10' },
     { key: 'loot_search_radius', type: 'number', label: 'Loot Search Radius', hint: 'How far to look for loot/escape routes' },
     { key: 'search_radius', type: 'number', label: 'Search Radius', hint: 'How far to search for ground items' },
     { key: 'item_type', type: 'text', ref: 'item', label: 'Item Type', hint: 'Specific item type to seek' },

@@ -448,7 +448,7 @@ const TILE_DATA_PATH = '../data/static-tiles.json';
 // checkboxes, `typed` name TYPED_ATTRS entries. Each id matches a data-group shell
 // in the markup; 'core' is always shown, the rest collapse.
 const ATTR_GROUPS = [
-    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient','controlled','light_source'], typed: ['opaque'] },
+    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient','controlled','light_source'], typed: ['opaque','light_cone'] },
     { id: 'combat', bools: ['breakable','pushable','splits'],
       typed: ['accuracy','defense','strength','inventory','remains','lode','lode_chance','split_min_health','chain_segment_type','provoked_variable','wants'] },
     { id: 'movement', bools: ['flies','aquatic','web_immune','dark_vision','follows_thread','pack','conceals_when_submerged'], typed: [] },
@@ -532,6 +532,7 @@ const TYPED_ATTRS = [
     { key: 'lode_chance', type: 'number', label: 'Lode Chance (0-100)', hint: 'Percent chance to drop a lode item when broken. Requires breakable + lode.' },
     // Three-way: unset, true and false each mean something different, so a checkbox can't hold them.
     { key: 'opaque', type: 'tribool', label: 'Opaque', hint: 'Blocks line of sight for lighting/FOV. Default: solid actors block sight and others don\'t; true makes a non-solid actor block it (tall fungus), false lets sight through a solid one (a creature, a gate).' },
+    { key: 'light_cone', type: 'number', label: 'Light Cone', hint: 'Full cone width in degrees for a light_source; the light points the way the actor last moved. Empty for all-around light.' },
     { key: 'conductive', type: 'tribool', label: 'Conductive', hint: 'false: bolts stop at or bounce off it, as off a wall. Terrain and doorways supply false; true undoes that (a hedge). Unset: bolts pass through.' },
     { key: 'density', type: 'number', label: 'Density', hint: 'Gas with a density spreads puff to puff, each new puff one lower, creeping about this many tiles out.' },
     { key: 'remains', type: 'text', ref: 'remains', label: 'Remains', hint: 'Left on death: an item (items.json, e.g. skull, which can be picked up and thrown) or an entity (entities.json, e.g. rubble, blood, log).' },

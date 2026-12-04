@@ -59,7 +59,7 @@ The `caves` biome from `data/biomes.json`, shortened:
 
 ## Spawn Lists
 
-Each row in `actors` names an actor `id`. Each row in `items` names an item `type` such as `potion` or `weapon`, not a specific item (see Item Types below).
+Each row in `actors` names an actor `id`. Each row in `items` usually names an item `type` such as `potion` or `weapon` (see Item Types below). It can also name one specific item, such as `lantern`, to place that item on just a few floors.
 
 ```json
 { "id": "goblin", "min": 3, "max": 10, "freq": 100 }

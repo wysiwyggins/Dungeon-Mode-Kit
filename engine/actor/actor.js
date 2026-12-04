@@ -1923,6 +1923,7 @@ export class Actor extends Entity {
             personality: this.personality?.name,
             isDead: this.isDead,
             facing: this.facing,
+            heading: this.heading || null,
             equipment: {
                 weapon: this.equipment.weapon?.type || null,
                 top: this.equipment.top?.type || null,
@@ -1968,6 +1969,7 @@ export class Actor extends Entity {
         if (data.templateVars) this.templateVars = { ...data.templateVars };
         if (data.isDead !== undefined) this.isDead = data.isDead;
         if (data.facing !== undefined) this.facing = data.facing;
+        if (data.heading) this.heading = { ...data.heading };
         if (data.states) this.states = JSON.parse(JSON.stringify(data.states));
         if (data.switchOverrides) this.data = { ...this.data, ...data.switchOverrides };
         if (data.leader === 'player') this._leaderTag = 'player';

@@ -803,6 +803,7 @@ export class Item extends Entity {
             combatUseCount: this.combatUseCount || 0,
             wornTurns: this.wornTurns || 0,
             inventorySlot: this.inventorySlot,
+            heading: this.heading || null,
             isItem: true
         };
     }
@@ -819,5 +820,6 @@ export class Item extends Entity {
         if (data.customName) this.customName = data.customName;
         if (data.magicDetected) this.magicDetected = true;
         if (data.inventorySlot != null) this.inventorySlot = data.inventorySlot;
+        if (data.heading) this.heading = { ...data.heading };
     }
 }

@@ -725,6 +725,8 @@ export const ActorMovement = {
         const moveDx = newX - this.x;
         if (moveDx > 0) this.setFacing('right');
         else if (moveDx < 0) this.setFacing('left');
+        // 8-way heading, independent of sprite facing: aims cone lights (light_cone).
+        this.heading = { dx: Math.sign(moveDx), dy: Math.sign(newY - this.y) };
         this.x = newX;
         this.y = newY;
         this.updateSpritePosition();
