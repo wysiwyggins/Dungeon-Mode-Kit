@@ -201,6 +201,27 @@ export class InputManager {
         // Mouse tracking
         this.hoveredTile = { x: -1, y: -1 };
         this.descriptionElement = document.getElementById('description');
+        // Re-render when the description's box changes size, so lines the
+        // overflow fallback dropped come back when there's room (and more
+        // drop when it shrinks). Skipped on pages without the description.
+        const descriptionBox = this.descriptionElement?.parentElement;
+        if (descriptionBox && typeof ResizeObserver !== 'undefined') {
+            let resizeFrame = null;
+            const observer = new ResizeObserver(() => {
+                // A re-run initializeGame() makes a new engine and InputManager;
+                // this stale one must not render its old history over theirs.
+                if (window.engine && window.engine !== this.engine) {
+                    observer.disconnect();
+                    return;
+                }
+                if (resizeFrame) return;
+                resizeFrame = requestAnimationFrame(() => {
+                    resizeFrame = null;
+                    this.displayMessages();
+                });
+            });
+            observer.observe(descriptionBox);
+        }
         this.currentCanvas = null;
         this.boundMouseMove = null;
         this.boundMouseLeave = null;
@@ -1822,6 +1843,7 @@ export class InputManager {
             const existingText = Array.from(this.descriptionElement.childNodes)
                 .filter(node => node !== summary);
             existingText.forEach(node => node.remove());
+            summary.hidden = false;
         }
         // Close the details element when nothing to show
         this.descriptionElement.open = false;
@@ -1910,18 +1932,19 @@ export class InputManager {
 
     /**
      * Display recent turn messages (current turn + previous turns from history)
-     * Older turns are styled with CSS class for visual hierarchy
+     * Older turns are styled with CSS class for visual hierarchy.
+     *
+     * Which turns show is decided by visibleTurnCount, as before. If those
+     * turns are still taller than the box (a busy fight, a long search), the
+     * oldest lines roll off the top: the summary first, then message lines
+     * oldest first, until it fits. This only affects rendering; turnHistory and
+     * messageStack are never trimmed.
      */
     displayMessages() {
         if (!this.descriptionElement) return;
 
         const summary = this.descriptionElement.querySelector('summary');
         if (summary) {
-            // Remove existing description text (everything after summary)
-            const existingText = Array.from(this.descriptionElement.childNodes)
-                .filter(node => node !== summary);
-            existingText.forEach(node => node.remove());
-
             // Gather turns to display: recent history + current
             // Calculate how many history turns to show (visibleTurnCount - 1 for current)
             const historyToShow = Math.min(this.turnHistory.length, this.visibleTurnCount - 1);
@@ -1940,62 +1963,94 @@ export class InputManager {
                 turnsToDisplay.push({ messages: this.messageStack, age: 0 });
             }
 
-            // Render each turn
+            // Flatten into display lines, oldest first, so the overflow fallback
+            // can drop whole lines from the top.
+            const lines = [];
             turnsToDisplay.forEach((turn, turnIndex) => {
-                // Add separator between turns (not before first)
-                if (turnIndex > 0) {
-                    this.descriptionElement.appendChild(document.createElement('br'));
-                }
-
-                // Create span for this turn's messages with age-based styling
-                const turnSpan = document.createElement('span');
-                if (turn.age > 0) {
-                    turnSpan.className = `message-age-${Math.min(turn.age, 2)}`;
-                }
-
-                // Add messages for this turn
-                turn.messages.forEach((msg, msgIndex) => {
+                turn.messages.forEach(msg => {
                     const text = typeof msg === 'string' ? msg : msg.text;
-                    const msgStyle = typeof msg === 'string' ? null : msg.style;
-                    const lines = text.split('\n');
-                    lines.forEach((line, lineIndex) => {
-                        if (msgIndex > 0 || lineIndex > 0) {
-                            turnSpan.appendChild(document.createElement('br'));
-                        }
-                        if (msgStyle) {
-                            const styledSpan = document.createElement('span');
-                            styledSpan.className = `message-${msgStyle}`;
-                            styledSpan.textContent = line;
-                            turnSpan.appendChild(styledSpan);
-                        } else {
-                            turnSpan.appendChild(document.createTextNode(line));
-                        }
-                    });
+                    const style = typeof msg === 'string' ? null : msg.style;
+                    for (const line of text.split('\n')) {
+                        lines.push({ text: line, style, age: turn.age, turnIndex });
+                    }
                 });
-
-                this.descriptionElement.appendChild(turnSpan);
             });
 
-            // Add hover description at the bottom (if present)
-            if (this.hoverDescription) {
-                // Add separator if there was turn content
-                if (turnsToDisplay.length > 0) {
-                    this.descriptionElement.appendChild(document.createElement('br'));
-                }
+            // Open before measuring: a closed <details> only shows its summary.
+            this.descriptionElement.open = lines.length > 0 || !!this.hoverDescription;
 
-                // Hover descriptions are styled distinctly
-                const hoverSpan = document.createElement('span');
-                hoverSpan.className = 'message-hover';
-                hoverSpan.appendChild(document.createTextNode(this.hoverDescription));
-                this.descriptionElement.appendChild(hoverSpan);
+            this.renderDescription(summary, lines, 0);
+
+            // Overflow fallback. Skip 1 hides the summary; each further skip drops
+            // the oldest message line. The hover line is never dropped, and
+            // without one the newest message line always stays.
+            const box = this.descriptionElement.parentElement;
+            if (box && box.clientHeight > 0) {
+                const maxSkip = 1 + lines.length - (this.hoverDescription ? 0 : 1);
+                let skip = 0;
+                while (skip < maxSkip && box.scrollHeight > box.clientHeight) {
+                    skip++;
+                    this.renderDescription(summary, lines, skip);
+                }
+            }
+        }
+    }
+
+    /**
+     * Render message lines (and the hover line) into the description element,
+     * leaving out the first `skip` units: unit 1 is the summary, units after
+     * that are message lines, oldest first.
+     * @param {HTMLElement} summary - The <summary> inside the description
+     * @param {Array<{text: string, style: ?string, age: number, turnIndex: number}>} lines
+     * @param {number} skip
+     */
+    renderDescription(summary, lines, skip) {
+        const el = this.descriptionElement;
+
+        // Remove existing description text (everything after summary).
+        // The summary is hidden rather than removed: clearDescription() and
+        // this method both look it up.
+        Array.from(el.childNodes).filter(node => node !== summary).forEach(node => node.remove());
+        summary.hidden = skip > 0;
+
+        let turnSpan = null;
+        let currentTurn = null;
+        for (const line of lines.slice(Math.max(0, skip - 1))) {
+            if (line.turnIndex !== currentTurn) {
+                // Separator between turns (not before the first one rendered)
+                if (turnSpan) el.appendChild(document.createElement('br'));
+                // Span for this turn's messages with age-based styling
+                turnSpan = document.createElement('span');
+                if (line.age > 0) {
+                    turnSpan.className = `message-age-${Math.min(line.age, 2)}`;
+                }
+                el.appendChild(turnSpan);
+                currentTurn = line.turnIndex;
+            } else {
+                turnSpan.appendChild(document.createElement('br'));
+            }
+
+            if (line.style) {
+                const styledSpan = document.createElement('span');
+                styledSpan.className = `message-${line.style}`;
+                styledSpan.textContent = line.text;
+                turnSpan.appendChild(styledSpan);
+            } else {
+                turnSpan.appendChild(document.createTextNode(line.text));
             }
         }
 
-        // Open if there's anything to show (history, current, or hover)
-        const hasContent = this.messageStack.length > 0 ||
-            this.turnHistory.slice(-(this.visibleTurnCount - 1)).length > 0 ||
-            this.hoverDescription;
-        this.descriptionElement.open = hasContent;
+        // Add hover description at the bottom (if present)
+        if (this.hoverDescription) {
+            // Add separator if there was turn content
+            if (turnSpan) el.appendChild(document.createElement('br'));
+
+            // Hover descriptions are styled distinctly
+            const hoverSpan = document.createElement('span');
+            hoverSpan.className = 'message-hover';
+            hoverSpan.appendChild(document.createTextNode(this.hoverDescription));
+            el.appendChild(hoverSpan);
+        }
     }
 
     getEntityDescription(entity) {

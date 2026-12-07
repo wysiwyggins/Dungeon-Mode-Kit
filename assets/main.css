@@ -31,6 +31,10 @@
 }
 body {
   background-color: rgb(245, 240, 229);
+  height: 100vh;
+  overflow-y: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 #game {
@@ -75,6 +79,9 @@ body {
   }
 }
 
+.game-layout {
+  flex: 1;
+}
 @media (max-width: 1000px) {
   .game-layout {
     display: grid;

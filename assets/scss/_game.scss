@@ -1,5 +1,9 @@
 body {
   background-color: rgb(245, 240, 229);
+  height: 100vh;
+  overflow-y: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 #game {
@@ -44,30 +48,45 @@ body {
  }
 }
 
-// Small screens: the game spans the top; below it the lower text fills the
-// left and the sidebar sits on the right, only as wide as its contents.
-// .game-container steps aside (display: contents) so its children join the grid.
+// The lower text takes whatever height is left under the game and clips
+// (overflow: hidden). InputManager.displayMessages() (input.js) measures it and drops the
+// oldest lines when a busy turn wouldn't fit. min-height: 0 everywhere lets
+// the flex/grid tracks shrink below their content so there's a box to measure.
+.game-lower-text {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .game-layout {
- @include below($breakpoint-tablet) {
+  flex: 1;
+  min-height: 0;
+  @include above($breakpoint-tablet) {
+    display: flex;
+    flex-direction: column;
+  }
+  @include below($breakpoint-tablet) {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) auto; // lower text never narrower than 320px
+  grid-template-columns: minmax(320px, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-   "game  game"
-   "lower sidebar";
+    "game  game"
+    "lower sidebar";
   .game-container { display: contents; }
   #game { grid-area: game; }
   .game-sidebar-text { grid-area: sidebar; }
-  .game-lower-text { grid-area: lower; }
- }
- // Phones: no room for two columns, so stack game, sidebar, then lower text.
- // minmax(0, ...) keeps any wide content from pushing the page past the screen.
- @include below($breakpoint-phone) {
+  .game-lower-text {
+      grid-area: lower;
+    }
+  }
+  @include below($breakpoint-phone) {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
-   "game"
-   "sidebar"
-   "lower";
- }
+    "game"
+    "sidebar"
+    "lower";
+  }
 }
 
 // Arena (combat test page) controls.
