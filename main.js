@@ -259,6 +259,31 @@ window.testWinScreen = (message) => {
     console.log(`Win screen rendered with message (${text.length} chars). Call location.reload() to dismiss.`);
 };
 
+// Debug: open the book view with `count` generated entries, to try pagination.
+// Every third entry has an icon, some are colored, and entry 7 is long enough
+// to be cut off. Esc closes; arrow keys or the corner buttons turn pages.
+window.testBook = async (count = 60) => {
+    if (!engine?.interfaceManager || !engine.renderer) {
+        console.error('Engine not initialized.');
+        return;
+    }
+    const entries = Array.from({ length: count }, (_, i) => {
+        const n = i + 1;
+        let text = `Entry ${n}`;
+        if (n % 5 === 0) text = `Entry ${n} [c=#C77A1F](amber)[/c]`;
+        if (n === 7) text = `Entry ${n} has a name far too long to fit on one page of the book`;
+        return n % 3 === 0 ? { text, tile: n % 2 ? 'WHITE_KEY' : 'SKULL' } : text;
+    });
+    await engine.interfaceManager.openBook(entries, {
+        onClose: () => console.log('Book closed.')
+    });
+    const book = engine.interfaceManager.book;
+    if (book) {
+        console.log(`Book open: ${count} entries, ${book.perPage} per page, `
+            + `${engine.interfaceManager.bookSpreadCount()} spread(s).`);
+    }
+};
+
 // Debug: open the text input window. Takes the same options as
 // InputManager.openTextInput; with none, a name prompt with Submit/Cancel.
 //   testTextInput({ prompt: 'Epitaph', maxLength: 60, width: 24, buttons: ['submit'] })
@@ -280,4 +305,5 @@ window.testWinScreen = (message) => {
 console.log('Dungeon Mode Kit loaded. Call initializeGame() to start.');
 console.log('Level utilities: listLevels(), loadLevel("prototypeName"), giveItem("itemType", count), goToFloor(n)');
 console.log('Debug: testWinScreen("optional custom message") — render the win screen to test line-wrapping.');
+console.log('Debug: testBook(count) — open the book view with generated entries to test pagination.');
 // console.log('Debug: testTextInput({ prompt, maxLength, width, buttons }) — open the text input window.');

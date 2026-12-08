@@ -1,0 +1,34 @@
+{ "compressionlevel":-1,
+ "height":3,
+ "infinite":false,
+ "layers":[
+        {
+         "data":[378, 182, 2147484026, 378, 182, 2147484026,
+            182, 182, 182, 182, 182, 182,
+            461, 183, 2147484109, 461, 183, 2147484109],
+         "height":3,
+         "id":1,
+         "name":"Tile Layer 1",
+         "opacity":1,
+         "type":"tilelayer",
+         "visible":true,
+         "width":6,
+         "x":0,
+         "y":0
+        }],
+ "nextlayerid":2,
+ "nextobjectid":1,
+ "orientation":"orthogonal",
+ "renderorder":"right-down",
+ "tiledversion":"1.11.2",
+ "tileheight":30,
+ "tilesets":[
+        {
+         "firstgid":1,
+         "source":"..\/..\/tiled\/static-tiles.tsj"
+        }],
+ "tilewidth":40,
+ "type":"map",
+ "version":"1.10",
+ "width":6
+}

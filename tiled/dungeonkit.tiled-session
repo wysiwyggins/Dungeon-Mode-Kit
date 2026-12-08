@@ -8,6 +8,14 @@
     ],
     "file.lastUsedOpenFilter": "All Files (*)",
     "fileStates": {
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj": {
+            "scale": 1.5346,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 171.38016421217253,
+                "y": 85.03844650071682
+            }
+        },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/arena/map.tmj": {
             "expandedObjectLayers": [
                 3,
@@ -56,8 +64,8 @@
             "scale": 0.3651,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 1024.376883045741,
-                "y": 590.2492467817036
+                "x": 1002.4650780608054,
+                "y": 568.3374417967681
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj": {
@@ -67,8 +75,8 @@
             "scale": 1.1268,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 767.6606318778843,
-                "y": 393.5924742634008
+                "x": 800.0532481363152,
+                "y": 594.60418885339
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/hunger_game/map.tmj": {

@@ -689,6 +689,11 @@ export const UIMenus = {
             return true;
         }
 
+        // 0b. Book view — modal; its page-turn buttons are the only targets.
+        if (this.book) {
+            return this.handleBookClick(tileX, tileY);
+        }
+
         // 1. Confirm dialog (highest priority)
         if (this.confirmDialog) {
             const box = this.boxes.get('confirm_dialog');

@@ -687,7 +687,7 @@ export class InputManager {
         // While aiming, the pointer is choosing a target, not reading one — a panel
         // would cover the very tiles being aimed at. Same for any open modal.
         if (iface.isThrowAiming?.() || iface.isSpellAiming?.()
-            || iface.inventoryMode || iface.confirmDialog || iface.helpWindowMode) {
+            || iface.inventoryMode || iface.confirmDialog || iface.helpWindowMode || iface.book) {
             iface.closeActorInfo();
             return;
         }
@@ -2170,6 +2170,12 @@ export class InputManager {
 
         // Check if dig direction mode wants to handle this key
         if (this.engine.interfaceManager?.handleDigDirectionKey(event.key)) {
+            event.preventDefault();
+            return;
+        }
+
+        // The book view is modal while open
+        if (this.engine.interfaceManager?.handleBookKey(event.key)) {
             event.preventDefault();
             return;
         }

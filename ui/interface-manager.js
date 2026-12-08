@@ -9,12 +9,14 @@ import { installMethods } from '../core/mixin.js';
 import { MAGIC_POLARITY_TILE, MAGIC_POLARITY_TINTS } from '../engine/render/overlays.js';
 import { TILE_HEIGHT, TILE_WIDTH, parseTint } from '../core/util.js';
 import { UIAiming } from './aiming.js';
+import { UIBook } from './book.js';
 import { UIDialogue } from './dialogue.js';
 import { UIMenus } from './menus.js';
 import { UIOptions } from './options.js';
 import { UIPanels } from './panels.js';
 import { UISpells } from './spells.js';
 import { UIThrowing } from './throwing.js';
+import { buildSlicedTilemap, loadTilemap } from './sliced-tilemap.js';
 
 // ============================================================================
 // INTERFACE MANAGER
@@ -102,6 +104,9 @@ export class InterfaceManager {
 
         // Help window state
         this.helpWindowMode = false;
+
+        // Book view state (ui/book.js); null when no book is open
+        this.book = null;
 
         // Info panel: which entity is being looked at, if any. Holds an Actor or an Item
         // — both routes share one box, so only one can be open at a time.
@@ -328,6 +333,63 @@ export class InterfaceManager {
     }
 
     /**
+     * Create a box whose background is a sliced tilemap from assets/tilemaps/,
+     * stretched to fit. Defaults to covering the whole visible canvas. Registered
+     * like any other box, so removeBox/getBox/hideBox work on it.
+     * @param {string} id - Unique identifier for this box
+     * @param {string} mapName - Tilemap file name without .tmj (e.g. 'book')
+     * @param {object} options - stretchColumns, stretchRows (source indices that
+     *   repeat), optional x, y, width, height in tiles, and fillColor for the
+     *   solid backing behind the tiles (default: the off-white defaultFillColor)
+     * @returns {Promise<PIXI.Container|null>}
+     */
+    async createTilemapBox(id, mapName, options = {}) {
+        if (!this.container) {
+            console.error('UI container not available');
+            return null;
+        }
+
+        const map = await loadTilemap(mapName);
+        const vis = this.getVisibleArea();
+        const x = options.x ?? vis.originX;
+        const y = options.y ?? vis.originY;
+        const width = options.width ?? vis.width;
+        const height = options.height ?? vis.height;
+
+        if (this.boxes.has(id)) {
+            this.removeBox(id);
+        }
+
+        const boxContainer = buildSlicedTilemap(this.engine, map, {
+            width,
+            height,
+            stretchColumns: options.stretchColumns,
+            stretchRows: options.stretchRows
+        });
+        boxContainer.x = x * TILE_WIDTH;
+        boxContainer.y = y * TILE_HEIGHT;
+        boxContainer.zIndex = 10;
+
+        // Solid backing so translucent tiles don't show what's underneath.
+        const fill = new PIXI.Graphics();
+        fill.beginFill(options.fillColor ?? this.defaultFillColor);
+        fill.drawRect(0, 0, boxContainer._tileWidth * TILE_WIDTH, boxContainer._tileHeight * TILE_HEIGHT);
+        fill.endFill();
+        boxContainer.addChildAt(fill, 0);
+
+        this.container.addChild(boxContainer);
+        this.boxes.set(id, boxContainer);
+
+        boxContainer._boxX = x;
+        boxContainer._boxY = y;
+        boxContainer._boxWidth = boxContainer._tileWidth;
+        boxContainer._boxHeight = boxContainer._tileHeight;
+        boxContainer._id = id;
+
+        return boxContainer;
+    }
+
+    /**
      * Draw box border using box-drawing characters
      */
     drawBoxBorder(container, width, height, tint) {
@@ -486,6 +548,8 @@ export class InterfaceManager {
             activeBoxId = 'text_input';
         } else if (this.helpWindowMode) {
             activeBoxId = 'help_window';
+        } else if (this.book) {
+            activeBoxId = 'book';
         } else if (this.actorInfoMode) {
             activeBoxId = 'actor_info';
         } else if (this.confirmDialog) {
@@ -1453,4 +1517,4 @@ export class InterfaceManager {
     }
 }
 
-installMethods(InterfaceManager, UIPanels, UIMenus, UIAiming, UIThrowing, UISpells, UIDialogue, UIOptions);
+installMethods(InterfaceManager, UIBook, UIPanels, UIMenus, UIAiming, UIThrowing, UISpells, UIDialogue, UIOptions);
