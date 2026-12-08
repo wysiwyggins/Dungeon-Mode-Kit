@@ -15,7 +15,7 @@ EXTERNAL can_trade(slot)
 VAR desecrated = false
 
 { greet > 0:
-    You again.
+    What do you want of Pohře this time?
 - else:
     I beg you, do not defile this place.
 }
@@ -28,7 +28,7 @@ VAR desecrated = false
 === who ===
 We kobold dug the crypt below, but our bodies were not fit to lie there near the opressors. I watch over this potter's field, though the sunlight burns my eyes.
 + [The way down?] -> below
-+ {speaker_slot(1)} [Can you spare \[a-an\] \[speaker_slot:1\]?] -> gift
++ {speaker_slot(1)} [Can you spare \[speaker_slot:1\]?] -> gift
 + [I'll dig where I please.] -> threat
 
 === below ===
@@ -37,7 +37,7 @@ The cathedral gate opens with a lever, but it will lock behind you to keep what 
 + [Something else] -> greet
 
 === gift ===
-{ give(1): The dead have no use for it. Take the [given], and go. | You carry too much already. }
+{ give(1): If it will appease you, take the [given], and go. | You carry too much already. }
 -> greet
 
 === swap ===
