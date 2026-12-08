@@ -3,7 +3,7 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
+    "activeFile": "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj",
     "expandedProjectPaths": [
     ],
     "file.lastUsedOpenFilter": "All Files (*)",
@@ -14,6 +14,14 @@
             "viewCenter": {
                 "x": 171.38016421217253,
                 "y": 85.03844650071682
+            }
+        },
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj": {
+            "scale": 4.352187499999999,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 79.9597903353199,
+                "y": 60.084727507718824
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/arena/map.tmj": {
@@ -222,7 +230,9 @@
     "openFiles": [
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj"
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj",
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj"
     ],
     "project": "dungeonkit.tiled-project",
     "property.type": "bool",
@@ -230,14 +240,14 @@
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj",
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/sewer/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/pac/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/test/map.tmj",
         "tower.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/morass/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/2.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/arena/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/infrastructure/map.tmj"
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/2.tmj"
     ]
 }

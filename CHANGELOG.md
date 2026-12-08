@@ -35,6 +35,9 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Rat packs.** Rats now spawn in clusters. A rat with fewer than two others nearby runs from any creature and only bites when cornered, while three or more close in on the player together. The new `flee_when_outnumbered`, `swarm_attack` and `regroup` behaviors work for any pack animal.
 
 - **State vision bonus.** A state's `vision_bonus` adds tiles to the holder's vision range while it lasts, or takes them away when negative. Bonuses from different states stack, and `vision_cap` still caps the total.
+- **Sliced tilemap boxes.** Small Tiled maps in `assets/tilemaps/` can be drawn as UI boxes stretched to any size, repeating chosen rows and columns like a 9-slice (`ui/sliced-tilemap.js`, `createTilemapBox`). A solid backing in the default box color hides anything under translucent tiles.
+- **Book view.** `openBook` (`ui/book.js`) fills the canvas with an open book and lists entries in two page columns, each with an optional icon and right-aligned text. Longer lists turn pages with corner buttons, the arrow keys or `<`/`>`, with a page-flip sound, and `{ pageBreak: true }` starts a fresh page. `testBook(count)` in the console opens one to try.
+- **Encountered creatures.** Each creature type the player sees is recorded for the run and saved with the game. Nothing is recorded while the creature is hidden or the player is blind or hallucinating.
 
 ### Fixed
 
@@ -60,6 +63,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Attacking a peaceful creature asks first.** Bumping a visible, non-hostile creature with nothing to say (a kobold, a deer) shows "Really attack the kobold?", like stepping into the abyss. Once you confirm or provoke it, bumps attack without asking.
 - **Thread trail message.** A `leave_trail` passive effect can set a `move_message` shown to the player whenever a segment is laid. The ball of thread uses it to say "You unspool a length of thread."
 - **Responsive page layout.** On phones, the game, sidebar and description stack in one column instead of overflowing the screen. On wide screens the page grows to fit the canvas at full size beside the sidebar. Breakpoints and layout sizes are shared variables in `_base.scss`.
+- **The catalog is a book.** `c` opens item discovery as a book, with each category's found count on the left page. Creatures the player has met, with their icons, start on the next page.
 
 ## [1.22b] 2026-11-08
 

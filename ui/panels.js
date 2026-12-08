@@ -4,7 +4,7 @@
  * hover info) and the help window.
  */
 
-import { TILE_HEIGHT, TILE_WIDTH, randomElement, resolveTemplate } from '../core/util.js';
+import { TILE_HEIGHT, TILE_WIDTH, parseTint, randomElement, resolveTemplate } from '../core/util.js';
 import { InputManager } from '../input.js';
 import { InterfaceManager } from './interface-manager.js';
 
@@ -365,66 +365,57 @@ export const UIPanels = {
         return this.boxes.has('player_info');
     },
 
-    handleDiscoveryKey(key) {
-        if (!this.boxes.has('discovery_panel')) return false;
-        // Its own key toggles it shut, whatever that key is bound to
-        const boundAction = this.engine.inputManager?.keyMap?.[key];
-        if (key === 'Escape' || boundAction === 'discovery') {
-            this.removeBox('discovery_panel');
-            return true;
-        }
-        return true;
-    },
-
+    /**
+     * Open or close the catalog: a book with item discovery on the left page and
+     * the creatures met this run starting on the next page (the right page, or
+     * the next spread if the item list runs long).
+     */
     toggleDiscoveryPanel() {
-        const boxId = 'discovery_panel';
-        if (this.boxes.has(boxId)) {
-            this.removeBox(boxId);
+        if (this.book) {
+            this.closeBook();
             return;
         }
 
         const prototype = this.engine.currentPrototype;
-        if (!prototype || prototype.activeCatalog.size === 0) {
-            this.engine.inputManager?.showMessage('No item catalog active.');
-            return;
+        if (!prototype) return;
+        // A creature that only just came into view still counts.
+        this.engine.entityManager?.recordVisibleEncounters?.();
+
+        const heading = text => this.markup(text, this.statAccentColor);
+        const entries = [];
+
+        if (prototype.activeCatalog.size > 0) {
+            entries.push(heading('Items'), '');
+            for (const category of prototype.activeCatalog.keys()) {
+                const stats = prototype.getCatalogStats(category);
+                if (!stats) continue;
+                entries.push({
+                    text: category.charAt(0).toUpperCase() + category.slice(1),
+                    right: `${stats.discovered}/${stats.total}`
+                });
+            }
+            entries.push({ pageBreak: true });
         }
 
-        const lines = ['Item Discovery', ''];
-        const barWidth = 16;
-
-        for (const [category, types] of prototype.activeCatalog) {
-            const stats = prototype.getCatalogStats(category);
-            if (!stats) continue;
-            const label = category.charAt(0).toUpperCase() + category.slice(1);
-            const filled = Math.round((stats.discovered / stats.total) * barWidth);
-            const bar = '█'.repeat(filled) + '░'.repeat(barWidth - filled);
-            lines.push(`  ${label.padEnd(10)} ${bar} ${stats.discovered}/${stats.total}`);
+        entries.push(heading('Creatures'), '');
+        const encountered = [...(prototype.encounteredActors || [])];
+        if (encountered.length === 0) {
+            entries.push('Nothing yet.');
+        }
+        for (const type of encountered) {
+            const def = prototype.actors?.[type];
+            if (!def) continue;
+            // The top tile is the creature's face; one-tile creatures (top BLANK)
+            // fall back to their base tile.
+            const top = def.tileIndexTop;
+            entries.push({
+                text: def.name || type,
+                tile: top && top !== 'BLANK' ? top : def.tileIndexBase,
+                tint: def.tint ? parseTint(def.tint) : undefined
+            });
         }
 
-        lines.push('');
-        lines.push('  Esc/d) Close');
-
-        const padding = 1;
-        const maxLineLength = Math.max(...lines.map(l => this.stripMarkup(l).length), 14);
-        const boxWidth = maxLineLength + padding * 2 + 2;
-        const boxHeight = lines.length + padding * 2 + 2;
-        // Centered horizontally; vertically placed away from the player.
-        const { x, y } = this.placeBoxAwayFromPlayer(boxWidth, boxHeight);
-
-        const boxContainer = this.createBox(boxId, x, y, boxWidth, boxHeight);
-        if (!boxContainer) return;
-
-        const textStartX = (padding + 1) * TILE_WIDTH;
-        const textStartY = (padding + 1) * TILE_HEIGHT;
-
-        for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-            // The title line (0) renders white; the rest use the default black.
-            const baseColor = lineIndex === 0 ? 0xFFFFFF : this.defaultTextTint;
-            const charY = textStartY + lineIndex * TILE_HEIGHT;
-            this.renderTextLine(boxContainer, lines[lineIndex], textStartX, charY, baseColor);
-        }
-
-        this.updateBoxOverlays();
+        this.openBook(entries, { closeAction: 'discovery' });
     },
 
     // ========================================================================

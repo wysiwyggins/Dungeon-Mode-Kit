@@ -61,6 +61,10 @@ export class Prototype {
 
         // Item catalog: category -> array of active item types for this run
         this.activeCatalog = new Map();
+
+        // Creatures the player has seen this run, as actor types in first-seen
+        // order (a Set keeps insertion order). Listed in the catalog.
+        this.encounteredActors = new Set();
     }
 
     async loadAssets() {
@@ -210,6 +214,7 @@ export class Prototype {
             usedLockColors: [...this.usedLockColors],
             unpairedLockColors: this.unpairedLockColors.map(colorName),
             activeCatalog: [...this.activeCatalog],
+            encounteredActors: [...this.encounteredActors],
         };
     }
 
@@ -226,6 +231,12 @@ export class Prototype {
         this.usedLockColors = new Set(run.usedLockColors || []);
         this.unpairedLockColors = (run.unpairedLockColors || []).map(color).filter(Boolean);
         if (run.activeCatalog) this.activeCatalog = new Map(run.activeCatalog);
+        this.encounteredActors = new Set(run.encounteredActors || []);
+    }
+
+    /** Note that the player has seen a creature of this actor type. */
+    recordEncounter(actorType) {
+        if (actorType) this.encounteredActors.add(actorType);
     }
 
     /**

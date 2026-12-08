@@ -31,12 +31,16 @@ const ICON_COLUMNS = 2;  // an icon and a space before the entry's text
 export const UIBook = {
     /**
      * Open the book over the whole canvas.
-     * @param {Array<string|{text: string, item?: Object, tile?: string|{x:number,y:number}, tint?: number}>} entries
+     * @param {Array<string|{text?: string, right?: string, item?: Object, tile?: string|{x:number,y:number}, tint?: number, pageBreak?: boolean}>} entries
      *   One line each, in reading order (left page, then right, then the next
      *   spread). A string is plain markup text; an object may lead with an
-     *   icon, either an Item (`item`) or a sprite-library tile (`tile`).
+     *   icon, either an Item (`item`) or a sprite-library tile (`tile`), and
+     *   may carry `right` text drawn flush with the page's right edge.
+     *   `{ pageBreak: true }` starts the next entry on a fresh page.
      * @param {object} [options]
      * @param {number} [options.fillColor] - Backing color behind the tiles
+     * @param {string} [options.closeAction] - An action name; keys bound to it
+     *   close the book (so the key that opened it also shuts it)
      * @param {Function} [options.onClose] - Called once the book closes
      * @returns {Promise<PIXI.Container|null>}
      */
@@ -60,11 +64,12 @@ export const UIBook = {
         const buttonTop = boxHeight - BUTTON_MARGIN - Math.max(forwardMap.height, backMap.height);
         const bodyEnd = Math.min(body.start + body.length, buttonTop);
 
+        const perPage = Math.max(1, bodyEnd - body.start);
         this.book = {
-            entries: entries || [],
+            pages: this._layoutBookPages(entries || [], perPage),
             spread: 0,
-            perPage: Math.max(1, bodyEnd - body.start),
-            pages: [
+            perPage,
+            columns: [
                 stretchSpan(box._cols, LEFT_PAGE_COLUMN),
                 stretchSpan(box._cols, RIGHT_PAGE_COLUMN)
             ],
@@ -72,6 +77,7 @@ export const UIBook = {
             forwardMap,
             backMap,
             buttons: [],
+            closeAction: options.closeAction || null,
             onClose: options.onClose || null
         };
 
@@ -81,10 +87,32 @@ export const UIBook = {
         return box;
     },
 
+    /**
+     * Split entries into pages of up to `perPage` lines, honoring page breaks.
+     * A break at the top of a page does nothing, so it never leaves a blank page.
+     * @returns {Array<Array>} At least one (possibly empty) page
+     */
+    _layoutBookPages(entries, perPage) {
+        const pages = [[]];
+        for (const entry of entries) {
+            let page = pages[pages.length - 1];
+            if (entry?.pageBreak) {
+                if (page.length) pages.push([]);
+                continue;
+            }
+            if (page.length >= perPage) {
+                page = [];
+                pages.push(page);
+            }
+            page.push(entry);
+        }
+        return pages;
+    },
+
     /** How many two-page spreads the open book has (at least one). */
     bookSpreadCount() {
         if (!this.book) return 0;
-        return Math.max(1, Math.ceil(this.book.entries.length / (this.book.perPage * 2)));
+        return Math.max(1, Math.ceil(this.book.pages.length / 2));
     },
 
     /** Draw the current spread's entries and page-turn buttons. */
@@ -101,12 +129,10 @@ export const UIBook = {
         box._bookPage = layer;
         box.addChild(layer);
 
-        const first = book.spread * book.perPage * 2;
-        book.pages.forEach((page, pageIndex) => {
-            const start = first + pageIndex * book.perPage;
-            const pageEntries = book.entries.slice(start, start + book.perPage);
+        book.columns.forEach((column, side) => {
+            const pageEntries = book.pages[book.spread * 2 + side] || [];
             pageEntries.forEach((entry, row) => {
-                this._renderBookEntry(layer, entry, page, book.top + row);
+                this._renderBookEntry(layer, entry, column, book.top + row);
             });
         });
 
@@ -157,13 +183,25 @@ export const UIBook = {
             textCol = ICON_COLUMNS;
         }
 
-        const room = page.length - textCol;
+        let room = page.length - textCol;
+        if (data.right !== undefined && data.right !== null) {
+            const right = this.fitBookText(String(data.right), Math.max(0, room));
+            const rightLen = this.stripMarkup(right).length;
+            this.renderTextLine(layer, right, px + (page.length - rightLen) * TILE_WIDTH, py);
+            room -= rightLen + 1; // keep a space between the two
+        }
         if (room <= 0 || !data.text) return;
-        let text = String(data.text);
-        const plain = this.stripMarkup(text);
-        // Too long: cut the plain text, since cutting markup could break a color tag.
-        if (plain.length > room) text = this.truncateText(plain, room);
+        const text = this.fitBookText(String(data.text), room);
         this.renderTextLine(layer, text, px + textCol * TILE_WIDTH, py);
+    },
+
+    /**
+     * Fit markup text to `room` columns. Too long, it falls back to cut plain
+     * text, since cutting markup could break a color tag.
+     */
+    fitBookText(text, room) {
+        const plain = this.stripMarkup(text);
+        return plain.length > room ? this.truncateText(plain, room) : text;
     },
 
     /**
@@ -177,7 +215,7 @@ export const UIBook = {
         if (next === this.book.spread) return false;
         this.book.spread = next;
         this.renderBookSpread();
-        this.engine.playSound?.('tap1');
+        this.engine.playSound?.('bow');
         return true;
     },
 
@@ -202,7 +240,8 @@ export const UIBook = {
      */
     handleBookKey(key) {
         if (!this.book) return false;
-        if (key === 'Escape') {
+        const action = this.engine.inputManager?.keyMap?.[key];
+        if (key === 'Escape' || (this.book.closeAction && action === this.book.closeAction)) {
             this.closeBook();
         } else if (key === 'ArrowRight' || key === '>') {
             this.turnBookPage(1);

@@ -920,7 +920,11 @@ export class Actor extends Entity {
 
         if (this.isPlayerControlled()) this.engine.closePendingConditionLocks();
         // Keep the saved game current (engine/dungeon-engine/saved-games.js).
-        if (this === this.engine.entityManager?.player) this.engine.scheduleAutosave?.();
+        if (this === this.engine.entityManager?.player) {
+            this.engine.scheduleAutosave?.();
+            // Note the creatures in view for the catalog.
+            this.engine.entityManager.recordVisibleEncounters?.();
+        }
 
         // A new turn starts a fresh speed trail (see recordTurnStep). Cleared before
         // any early return so a stunned or off-screen actor's old trail still goes.

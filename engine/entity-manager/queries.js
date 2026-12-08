@@ -342,6 +342,23 @@ export const EntityManagerQueries = {
     },
 
     /**
+     * Record every creature the player can see right now in the prototype's
+     * encountered list (the catalog's Creatures page). Skips anything that would
+     * go unnamed — unseen, hidden, or seen while hallucinating or blind — since
+     * the player only saw "something".
+     */
+    recordVisibleEncounters() {
+        const prototype = this.engine.currentPrototype;
+        if (!prototype?.recordEncounter) return;
+        for (const actor of this.getSentientActors()) {
+            if (actor.isPlayerControlled?.()) continue;
+            if (!this.engine.isTileVisible(actor.x, actor.y)) continue;
+            if (actor.isAnonymous?.()) continue;
+            prototype.recordEncounter(actor.type);
+        }
+    },
+
+    /**
      * Actors that act as the field-of-view / camera origin: the player-controlled
      * actor(s) OR any actor tagged `pov` (point of view). The `pov` attribute lets
      * a non-player actor — e.g. an AI "hero" in a zero-player observer prototype —
