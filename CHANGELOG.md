@@ -21,6 +21,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Rope bridges keep their shape after loading.** Saves now record tiles an actor changed from its definition, so vertical bridges, corners and junctions no longer come back as horizontal rope after resuming or returning to a floor.
 - **Actor editor shows a prototype override's full actor.** A prototype entry that changes only some fields of a base actor now opens merged with it, as the engine merges them, so it keeps the base actor's type and other fields instead of appearing without them.
 - **Carried items no longer vanish when their owner dies.** Dropped items used to land inside neighboring walls or under the skull left as remains; they now spread onto open, empty tiles around the body, leaving the skull its own tile.
 

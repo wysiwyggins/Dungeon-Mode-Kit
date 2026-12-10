@@ -92,7 +92,7 @@
     "name": "jelly",
     "domain": "actor",
     "description": "Quivering blobs of slime. Engulf what they touch and split when struck. Members set their own name and tint.",
-    "tileIndexTop": "WHITE_FULL_BLOCK",
+    "tileIndexTop": "WHITE_UPPER_ONE_HALF_BLOCK_COVERING_TRANSLUCENT_LIGHT_FULL_BLOCK",
     "tileIndexBase": "TRANSLUCENT_LIGHT_FULL_BLOCK_COVERING_MEDIUM_SHADE_LOWER_ONE_HALF_BLOCK",
     "tint": "#ff00af",
     "personality": "jelly",

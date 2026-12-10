@@ -1947,6 +1947,7 @@ export class Actor extends Entity {
                 )
             )),
             switchOverrides: this._switchOverrides(),
+            tileOverrides: this._tileOverrides(),
             // Only the player's side survives a save: a monster leader has no
             // id to point back to (getLeader reconnects the tag).
             leader: this.isPlayerAlly() ? 'player' : undefined,
@@ -1972,8 +1973,34 @@ export class Actor extends Entity {
         return Object.keys(out).length ? out : undefined;
     }
 
+    /**
+     * Tiles this placement changed from its actor definition, such as a rope
+     * bridge cell's vertical, corner or junction tile (picked at spawn from its
+     * neighbours). The constructor resolves tiles from the definition, so
+     * without these a reload draws every bridge cell with the default tile.
+     * @returns {Object|undefined}
+     */
+    _tileOverrides() {
+        const def = this.engine.currentPrototype?.getActorData(this.type) || {};
+        const lib = this.engine.spriteLibrary;
+        const same = (a, b) => (a?.x === b?.x && a?.y === b?.y);
+        const out = {};
+        for (const key of ['tileIndexBase', 'tileIndexTop']) {
+            const tile = this[key];
+            if (!same(tile, lib?.resolveTile(def[key]) || null)) {
+                out[key] = tile ? { x: tile.x, y: tile.y } : 'BLANK';
+            }
+        }
+        return Object.keys(out).length ? out : undefined;
+    }
+
     deserialize(data) {
         super.deserialize(data);
+        if (data.tileOverrides) {
+            for (const [key, ref] of Object.entries(data.tileOverrides)) {
+                this[key] = this.engine.spriteLibrary.resolveTile(ref) || null;
+            }
+        }
         if (data.stats) this.stats = JSON.parse(JSON.stringify(data.stats));
         if (data.templateVars) this.templateVars = { ...data.templateVars };
         if (data.isDead !== undefined) this.isDead = data.isDead;
