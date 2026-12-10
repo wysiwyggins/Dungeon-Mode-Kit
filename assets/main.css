@@ -898,6 +898,19 @@ body.editor .tile-slot .tile-name {
   color: var(--text-muted);
   max-width: 180px;
 }
+body.editor .tile-slot.inherited .tile-name {
+  font-style: italic;
+}
+body.editor .tile-slot.inherited .clear-btn {
+  display: none;
+}
+body.editor .inherit-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin: -4px 0 8px;
+  padding-left: calc(var(--label-width) + 8px);
+}
 body.editor .tile-preview {
   flex: none;
 }
@@ -1709,6 +1722,7 @@ body.editor.personality-editor .behavior-panel {
   border-right: 1px solid var(--border-color);
   overflow-y: auto;
   background: var(--panel);
+  background: var(--background);
 }
 body.editor.personality-editor .behavior-panel h3 {
   font-size: 14px;
@@ -1733,7 +1747,7 @@ body.editor.personality-editor .behavior-palette-item {
   border-radius: 2px;
 }
 body.editor.personality-editor .behavior-palette-item:hover {
-  background: var(--background);
+  background: var(--panel);
   border-color: var(--accent);
 }
 body.editor.personality-editor .behavior-palette-item.in-use {

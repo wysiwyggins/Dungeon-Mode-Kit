@@ -97,6 +97,8 @@ body.editor {
         // Behavior palette (left) and the ordered behavior list.
         .behavior-panel {
             @include side-panel;
+            // Part of the personality's tab frame, like the other editors' previews.
+            background: var(--background);
             h3 { @include heading($font-size); margin-bottom: $space; }
         }
         .behavior-search { width: 100%; margin-bottom: $space; }
@@ -109,7 +111,7 @@ body.editor {
             padding: 2px $space-small;
             cursor: pointer;
             @include inner-box(transparent);
-            &:hover { background: var(--background); border-color: var(--accent); }
+            &:hover { background: var(--panel); border-color: var(--accent); }
             &.in-use { @include note($font-size, $italic: true); &::after { content: ' *'; color: var(--accent); } }
         }
 
