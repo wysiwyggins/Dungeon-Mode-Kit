@@ -10,7 +10,6 @@
 - I thought maybe if I added a collision effect to the pushable block I might magically damage a goblin wedged between it and a wall but no. I wonder how hard that would be to add.
 - There are a lot of items and actors in default data. Always be looking for opportunities to create types in data and move specific data to prototypes so that designers aren't overwhelmed by default actors and items.
 - **`flicker_tint` (the effect) vs `tint_flicker` (the primitive)** — the words are reversed between the two layers, which is genuinely confusing when reading `vfx.json`. Renaming either breaks data or code, so left alone for now.
-- Tiled.app tile layers have a tint color property, it would be cool if we could use it for picking floor tile tints in Tiled too. Currently we do this in the prototype editor.
 
 ---
 
@@ -24,7 +23,7 @@ Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on 
 
 ### Machines.json
 
-- As aspects of a data file become more complex, we move them to their own data file to make them modular and reusable and to keep editors focused and simple. Just as biomes got moved out of prototypes to their own data file, trasure rooms would get data files and an editor, and would probably be renamed to something broader, possibly machines.json like Brogue's naming convention. They would encompass parametric designs for various locked areas and unlocking interactions.
+- As aspects of a data file become more complex, we move them to their own data file to make them modular and reusable and to keep editors focused and simple. Just as biomes got moved out of prototypes to their own data file, treasure rooms would get data files and an editor, and would probably be renamed to something broader, possibly machines.json like Brogue's naming convention. They would encompass parametric designs for various locked areas and unlocking interactions. Select a main unlock mechanic- key, lever, pressure plate (something remains on the plate to keep the door open, could be paired block/plate), burnable barrier, pushable barrier. Could include a guardian monster, could include a treasure selection where only one treasure could be taken (this would be new, could use pedestals that start all unlocked, then when one treasure in the room is taken the rest unlock until it is replaced) multiple treasure rooms where one of the treasures in a treasure selection is the key to the next treasure room (brogue style.)
 
 ### Effects editor
 
