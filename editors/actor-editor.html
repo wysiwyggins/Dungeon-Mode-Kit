@@ -578,6 +578,8 @@ let state = {
     mergedStates: {},
     entities: {},
     currentTiles: {},
+    statedFlips: {},   // flips the actor states itself (the rest follow its type)
+    baseTypes: {},
 };
 
 let animFrame = 0;
@@ -677,21 +679,32 @@ async function loadBaseData() {
     state.baseActors = actors;
     state.basePersonalities = personalities;
     state.baseStates = states;
-    // Types are a keyed library like actors; '_comment' is documentation, not a type.
-    state.types = Object.fromEntries(
-        Object.entries(types || {}).filter(([k]) => !k.startsWith('_'))
-    );
+    state.baseTypes = types || {};
+    setTypes({});
 
     state.tileNames = Object.keys(state.tileMap).sort();
 }
 
 // The files this page reads from the prototype (base only, a server
 // prototype or a workspace: scripts/prototype-source.js).
-const PROTOTYPE_FILES = ['actors.json', 'personalities.json', 'animations.json', 'vfx.json', 'items.json', 'states.json', 'prototype.json'];
+const PROTOTYPE_FILES = ['actors.json', 'personalities.json', 'animations.json', 'vfx.json', 'items.json', 'states.json', 'prototype.json', 'types.json'];
+
+// Types are a keyed library like actors; '_comment' is documentation, not a
+// type. A prototype's own types.json replaces base entries by key, as the
+// engine layers them (engine/prototype.js).
+function setTypes(protoTypes) {
+    state.types = Object.fromEntries(
+        Object.entries({ ...state.baseTypes, ...protoTypes }).filter(([k]) => !k.startsWith('_'))
+    );
+}
 
 async function loadPrototype() {
-    const [actors, personalities, protoAnimations, protoEffects, items, states, protoConfig] =
+    const [actors, personalities, protoAnimations, protoEffects, items, states, protoConfig, protoTypes] =
         await Promise.all(PROTOTYPE_FILES.map(PrototypeSource.readJSON));
+    setTypes(protoTypes);
+    // The engine's per-entry merge (core/util.js is an ES module; this page's
+    // script is classic, hence the dynamic import).
+    const { mergeEntityLibrary } = await import('../core/util.js');
     state.protoConfig = protoConfig;
     state.protoActors = actors;
     state.protoPersonalities = personalities;
@@ -700,7 +713,9 @@ async function loadPrototype() {
     // A prototype's own vfx.json merges over the base library, the way the
     // engine merges it (Prototype.loadAssets in engine/prototype.js), so its effects are offered here too.
     state.mergedEffects = { ...state.effects, ...protoEffects };
-    state.mergedActors = { ...state.baseActors, ...state.protoActors };
+    // Per entry, as the engine merges them: a prototype override that doesn't
+    // restate `type` keeps the base actor's (and so its type's tiles).
+    state.mergedActors = mergeEntityLibrary(state.baseActors, state.protoActors);
     state.mergedPersonalities = { ...state.basePersonalities, ...state.protoPersonalities };
     state.mergedItems = { ...state.baseItems, ...state.protoItems };
     // As in the engine, a prototype's states.json merges over the base library.
@@ -962,12 +977,13 @@ function hasActiveAnimation() {
 // ---- Preview ----
 
 function renderPreview() {
-    const tintBase = getActiveTint();
+    const tintBase = effectiveTint();
     const animState = getPreviewAnimState();
 
-    const baseTile = state.currentTiles.tileIndexBase;
-    const topTile = state.currentTiles.tileIndexTop;
-    const sideTile = state.currentTiles.tileIndexSide;
+    // The actor's own tile, or its type's ('BLANK' of its own still means none).
+    const baseTile = effectiveTile('tileIndexBase');
+    const topTile = effectiveTile('tileIndexTop');
+    const sideTile = effectiveTile('tileIndexSide');
 
     const flipBH = document.getElementById('f-flipBaseH').checked;
     const flipBV = document.getElementById('f-flipBaseV').checked;
@@ -1095,8 +1111,9 @@ function randomizeAppearance() {
         document.getElementById('f-sideOffset-dy').value = 0;
     }
 
-    ['f-flipBaseH','f-flipBaseV','f-flipTopH','f-flipTopV','f-flipSideH','f-flipSideV'].forEach(id => {
-        document.getElementById(id).checked = Math.random() < 0.3;
+    ['flipBaseH','flipBaseV','flipTopH','flipTopV','flipSideH','flipSideV'].forEach(f => {
+        document.getElementById('f-' + f).checked = Math.random() < 0.3;
+        state.statedFlips[f] = document.getElementById('f-' + f).checked;
     });
 
     const r = Math.floor(Math.random() * 256);
@@ -1139,19 +1156,77 @@ function updatePreview() {
 
 // ---- Tile slots ----
 
+/* Draw a slot: the actor's own tile, or (marked inherited, with a note) its
+   type's tile when the actor has none. */
 function updateTileSlot(target) {
     const slot = document.querySelector(`.tile-slot[data-target="${target}"]`);
     if (!slot) return;
     const canvas = slot.querySelector('canvas');
     const nameSpan = slot.querySelector('.tile-name');
-    const tileRef = state.currentTiles[target];
+    const own = state.currentTiles[target];
+    const inherited = own ? null : inheritedLook()[target];
+    const tileRef = own || inherited;
+    slot.classList.toggle('inherited', !!inherited);
+    setInheritNote(slot, inherited
+        ? `From type ${document.getElementById('f-type').value}. Pick a tile (or blank) to override it.`
+        : '');
     if (!tileRef) {
-        canvas.getContext('2d').clearRect(0, 0, 40, 30);
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
         nameSpan.textContent = '—';
         return;
     }
     drawTileOnCanvas(canvas, tileRef, null, false, false, 1);
     nameSpan.textContent = typeof tileRef === 'string' ? tileRef : `{${tileRef.x}, ${tileRef.y}}`;
+}
+
+// The note under an inherited slot's row (created on first use, hidden when empty).
+function setInheritNote(slot, text) {
+    const row = slot.closest('.field-row') || slot;
+    let note = row.nextElementSibling;
+    if (!note?.classList.contains('inherit-note')) {
+        if (!text) return;
+        note = document.createElement('div');
+        note.className = 'inherit-note';
+        row.after(note);
+    }
+    note.textContent = text;
+    note.hidden = !text;
+}
+
+// ---- Inherited look (the type's tiles, tint and flips) ----
+// Shown, never stored: a slot or field the actor leaves empty shows its type's
+// value, but readForm only writes what the actor sets itself, so saving never
+// restates the type (CHANGELOG: dropping values that only restated their type).
+
+const FLIPS = ['flipBaseH','flipBaseV','flipTopH','flipTopV','flipSideH','flipSideV','flipBaseV_toggled','flipTopV_toggled'];
+
+function inheritedLook() {
+    const t = state.types?.[document.getElementById('f-type').value] || {};
+    const look = { tint: t.tint || null };
+    for (const f of TILE_FIELDS) look[f] = t[f] || null;
+    for (const f of FLIPS) look[f] = !!t[f];
+    return look;
+}
+
+function effectiveTile(f) {
+    return state.currentTiles[f] || inheritedLook()[f];
+}
+
+function effectiveTint() {
+    return getActiveTint() || inheritedLook().tint || null;
+}
+
+// Refresh everything that shows the type's look: tile slots, the tint
+// placeholder and swatch, and the flips the actor doesn't state.
+function applyInheritedLook() {
+    const look = inheritedLook();
+    for (const f of TILE_FIELDS) updateTileSlot(f);
+    const hex = document.getElementById('f-tint-hex');
+    hex.placeholder = look.tint ? `inherits: ${look.tint}` : '#rrggbb';
+    if (!hex.value.trim()) document.getElementById('f-tint').value = look.tint || '#ffffff';
+    for (const f of FLIPS) {
+        if (state.statedFlips[f] === undefined) document.getElementById('f-' + f).checked = look[f];
+    }
 }
 
 function initTileSlots() {
@@ -1176,7 +1251,7 @@ function initTileSlots() {
 // over the current value and writes the choice back into this page's state.
 function openTilePicker(target) {
     TilePicker.open({
-        current: state.currentTiles[target],
+        current: effectiveTile(target),
         label: target,
         onPick: (value) => {
             state.currentTiles[target] = value === null ? 'BLANK' : value;
@@ -1820,9 +1895,8 @@ function clearForm() {
     }
     document.getElementById('f-sideOffset-dx').value = '0';
     document.getElementById('f-sideOffset-dy').value = '0';
-    ['flipBaseH','flipBaseV','flipTopH','flipTopV','flipSideH','flipSideV','flipBaseV_toggled','flipTopV_toggled'].forEach(id => {
-        document.getElementById('f-' + id).checked = false;
-    });
+    FLIPS.forEach(id => { document.getElementById('f-' + id).checked = false; });
+    state.statedFlips = {};
     document.getElementById('f-tint').value = '#ffffff';
     document.getElementById('f-tint-hex').value = '';
     document.getElementById('f-tint_effect').value = '';
@@ -1887,6 +1961,7 @@ function clearForm() {
 
     updateConditionalSections();
     syncAttrGroupOpenState();
+    applyInheritedLook();   // nothing inherited until a type is set
 }
 
 function populateForm(key, data) {
@@ -1911,10 +1986,13 @@ function populateForm(key, data) {
     document.getElementById('f-sideOffset-dx').value = so.dx ?? 1;
     document.getElementById('f-sideOffset-dy').value = so.dy ?? 0;
 
-    // Flips
-    ['flipBaseH','flipBaseV','flipTopH','flipTopV','flipSideH','flipSideV','flipBaseV_toggled','flipTopV_toggled'].forEach(f => {
-        document.getElementById('f-' + f).checked = !!data[f];
-    });
+    // Flips the actor states itself; the rest follow its type (applyInheritedLook).
+    for (const f of FLIPS) {
+        if (typeof data[f] === 'boolean') {
+            state.statedFlips[f] = data[f];
+            document.getElementById('f-' + f).checked = data[f];
+        }
+    }
 
     // Tint
     if (data.tint) {
@@ -2052,6 +2130,7 @@ function populateForm(key, data) {
     document.getElementById('f-damage_per_turn').value = data.damage_per_turn || '';
     document.getElementById('f-spread_chance').value = data.spread_chance || '';
 
+    applyInheritedLook();
     updateConditionalSections();
     syncAttrGroupOpenState();
     updatePreview();
@@ -2105,10 +2184,12 @@ function readForm() {
         obj.sideOffset = { dx, dy };
     }
 
-    // Flips
-    ['flipBaseH','flipBaseV','flipTopH','flipTopV','flipSideH','flipSideV','flipBaseV_toggled','flipTopV_toggled'].forEach(f => {
-        if (document.getElementById('f-' + f).checked) obj[f] = true;
-    });
+    // Flips: only one that differs from the type's is the actor's own.
+    const look = inheritedLook();
+    for (const f of FLIPS) {
+        const on = document.getElementById('f-' + f).checked;
+        if (on !== look[f]) obj[f] = on;
+    }
 
     // Tint
     const tint = getActiveTint();
@@ -2307,8 +2388,10 @@ function updateJSONOutput() {
 
 // ---- Tint sync ----
 
+// The actor's own tint: the hex box (the swatch writes into it). Blank means
+// none of its own, so the type's tint applies (inheritedLook).
 function getActiveTint() {
-    const hex = document.getElementById('f-tint-hex').value.trim() || document.getElementById('f-tint').value;
+    const hex = document.getElementById('f-tint-hex').value.trim();
     if (!hex || hex === '#ffffff') return null;
     return hex;
 }
@@ -2399,7 +2482,15 @@ function initEventListeners() {
     document.getElementById('btn-new').addEventListener('click', () => actorTabs.openNew(null, null));
 
     // Randomize appearance
-    document.getElementById('f-type').addEventListener('change', updateTypeHint);
+    document.getElementById('f-type').addEventListener('change', () => {
+        updateTypeHint();
+        applyInheritedLook();
+        updatePreview();
+    });
+    // A flip the user sets is the actor's own, so a type change leaves it alone.
+    for (const f of FLIPS) {
+        document.getElementById('f-' + f).addEventListener('change', (e) => { state.statedFlips[f] = e.target.checked; });
+    }
 
     document.getElementById('btn-randomize').addEventListener('click', randomizeAppearance);
 

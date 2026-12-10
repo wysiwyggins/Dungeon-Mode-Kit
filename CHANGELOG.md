@@ -11,16 +11,17 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
-- **Tabs in the item and actor editors.** Each item or actor you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
+- **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 
 ### Changed
 
-- **Editor look.** Editor names are now page tabs that open into a framed page, and the prototype editor's floors and the open items and actors are tabs opening into their own box. Border weight and corner rounding show how deeply a box is nested, and the innermost level uses a fill instead of a border.
-
+- **Type looks in the editors.** The actor and item editors show the tiles, tint and flips a record inherits from its type, marked as inherited, in the tile slots and previews. Picking a different one saves an override, and saving never copies the type's values onto the record.
+- **Editor look.** Editor names are now page tabs that open into a framed page, and the prototype editor's floors and each editor's open records are tabs opening into their own box. Border weight and corner rounding show how deeply a box is nested, and the innermost level uses a fill instead of a border.
 - **Falls land beneath where they started.** Actors and items that fall through an abyss or collapsed floor land on the nearest free tile to the matching spot on the floor below, scaled if the floors differ in size, instead of a random tile.
 
 ### Fixed
 
+- **Actor editor shows a prototype override's full actor.** A prototype entry that changes only some fields of a base actor now opens merged with it, as the engine merges them, so it keeps the base actor's type and other fields instead of appearing without them.
 - **Carried items no longer vanish when their owner dies.** Dropped items used to land inside neighboring walls or under the skull left as remains; they now spread onto open, empty tiles around the body, leaving the skull its own tile.
 
 ## [1.23b] 2026-11-15

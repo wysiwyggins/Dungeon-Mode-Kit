@@ -12,7 +12,8 @@
    The page supplies the form functions:
      const tabs = RecordTabs.create({
          strip,                 element the tabs render into (.tab-strip)
-         form,                  element whose input/change events mean "edited"
+         form,                  element whose input/change/click/drop events mean
+                                "edited" (the form, or a frame holding a palette too)
          readForm,              () => record object from the form
          populateForm,          (key, obj) => fill the form
          clearForm,             () => blank form
@@ -184,6 +185,7 @@ const RecordTabs = (() => {
         opts.form.addEventListener('input', onEdit);
         opts.form.addEventListener('change', onEdit);
         opts.form.addEventListener('click', onEdit);   // add/remove row buttons
+        opts.form.addEventListener('drop', onEdit);    // dragged-in rows (behaviors)
 
         return { open, openNew, close, closeAll, markSaved, refreshLabel, get active() { return active; } };
     }

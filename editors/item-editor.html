@@ -619,6 +619,8 @@ let state = {
     mergedItems: {},
     protoItemKeys: new Set(),
     currentTiles: {},
+    statedFlips: {},               // flips the item states itself (the rest follow its type)
+    baseTypes: {},
     addedCapabilities: new Set()   // chip-bar additions for the item being edited
 };
 
@@ -661,24 +663,33 @@ async function loadBaseData() {
     TILE_H = tilesData.tilePixelHeight || TILE_H;
     state.tileMap = tilesData.tiles || {};
     state.items = items;
-    // One types.json holds both domains; only item types apply here.
-    state.types = Object.fromEntries(
-        Object.entries(types || {}).filter(([k, v]) => !k.startsWith('_') && v?.domain === 'item')
-    );
+    state.baseTypes = types || {};
+    setItemTypes({});
 
     state.tileNames = Object.keys(state.tileMap).sort();
 }
 
+// One types.json holds both domains; only item types apply here. A prototype's
+// own types.json replaces base entries by key, as the engine layers them
+// (engine/prototype.js).
+function setItemTypes(protoTypes) {
+    state.types = Object.fromEntries(
+        Object.entries({ ...state.baseTypes, ...protoTypes })
+            .filter(([k, v]) => !k.startsWith('_') && v?.domain === 'item')
+    );
+}
+
 // The files this page reads from the prototype (base only, a server
 // prototype or a workspace: scripts/prototype-source.js).
-const PROTOTYPE_FILES = ['items.json', 'vfx.json', 'actors.json', 'states.json', 'spells.json'];
+const PROTOTYPE_FILES = ['items.json', 'vfx.json', 'actors.json', 'states.json', 'spells.json', 'types.json'];
 
 /* Read the prototype's files and refresh the lists. keepForm leaves the form
    as it is (a save, or another tab's write), instead of showing the selected item. */
 async function loadPrototype({ keepForm = false } = {}) {
-    let protoEffects;
-    [state.protoItems, protoEffects, state.protoActors, state.protoStates, state.protoSpells] =
+    let protoEffects, protoTypes;
+    [state.protoItems, protoEffects, state.protoActors, state.protoStates, state.protoSpells, protoTypes] =
         await Promise.all(PROTOTYPE_FILES.map(PrototypeSource.readJSON));
+    setItemTypes(protoTypes);
     state.mergedActors = { ...state.baseActors, ...state.protoActors };
     state.mergedStates = { ...state.baseStates, ...state.protoStates };
     state.mergedSpells = { ...state.baseSpells, ...state.protoSpells };
@@ -885,25 +896,68 @@ function stopAnimLoop() {
 
 // ---- Preview ----
 
+// The item's own tint: the hex box (the swatch writes into it). Blank means
+// none of its own, so the type's tint applies (inheritedLook).
 function getActiveTint() {
-    const hex = document.getElementById('f-tint-hex').value.trim() || document.getElementById('f-tint').value;
+    const hex = document.getElementById('f-tint-hex').value.trim();
     if (!hex || hex === '#ffffff') return null;
     return hex;
+}
+
+// What the item looks like with its type's tile, tint and flips filled in.
+function effectiveTint() {
+    return getActiveTint() || inheritedLook().tint || null;
+}
+
+// ---- Inherited look (the type's tile, tint and flips) ----
+// Shown, never stored: a slot or field the item leaves empty shows its type's
+// value, but readForm only writes what the item sets itself, so saving never
+// restates the type (CHANGELOG: dropping values that only restated their type).
+
+function currentTypeDef() {
+    return state.types?.[document.getElementById('f-type').value] || null;
+}
+
+function inheritedLook() {
+    const t = currentTypeDef() || {};
+    return {
+        tileIndex: t.tileIndex || null,
+        projectile_tile: t.attributes?.projectile_tile || null,
+        tint: t.tint || null,
+        flipH: !!t.flipH,
+        flipV: !!t.flipV,
+    };
+}
+
+// Flip values the item states itself ({ flipH: true/false }); unstated flips
+// follow the type.
+const FLIPS = ['flipH', 'flipV'];
+
+// Refresh everything that shows the type's look: tile slots, the tint
+// placeholder and swatch, and the flips the item doesn't state.
+function applyInheritedLook() {
+    const look = inheritedLook();
+    for (const f of TILE_FIELDS) updateTileSlot(f);
+    const hex = document.getElementById('f-tint-hex');
+    hex.placeholder = look.tint ? `inherits: ${look.tint}` : '#rrggbb';
+    if (!hex.value.trim()) document.getElementById('f-tint').value = look.tint || '#ffffff';
+    for (const f of FLIPS) {
+        if (state.statedFlips[f] === undefined) document.getElementById('f-' + f).checked = look[f];
+    }
 }
 
 // The big preview canvas, in px (the panel is sized to fit it in _pages.scss).
 const PREVIEW_SIZE = 100;
 
 function renderPreview() {
-    let tint = getActiveTint();
+    let tint = effectiveTint();
     const tintEffectName = document.getElementById('f-tint_effect').value;
     if (tintEffectName) tint = getEffectTint(tint, tintEffectName, performance.now());
 
     // Fall back to the type's tile so a typed item previews as it will look in
     // game. Only for drawing — the slot stays empty so saving doesn't restate
     // an inherited value as if the item declared it.
-    const typeDef = state.types?.[document.getElementById('f-type').value];
-    const tile = state.currentTiles.tileIndex || typeDef?.tileIndex || null;
+    const tile = state.currentTiles.tileIndex || inheritedLook().tileIndex;
     const flipH = document.getElementById('f-flipH').checked;
     const flipV = document.getElementById('f-flipV').checked;
 
@@ -1126,19 +1180,43 @@ function refreshCapabilities() {
 
 // ---- Tile slots ----
 
+const tileLabel = ref => typeof ref === 'string' ? ref : `{${ref.x}, ${ref.y}}`;
+
+/* Draw a slot: the item's own tile, or (marked inherited, with a note) its
+   type's tile when the item has none. */
 function updateTileSlot(target) {
     const slot = document.querySelector(`.tile-slot[data-target="${target}"]`);
     if (!slot) return;
     const canvas = slot.querySelector('canvas');
     const nameSpan = slot.querySelector('.tile-name');
-    const tileRef = state.currentTiles[target];
+    const own = state.currentTiles[target];
+    const inherited = own ? null : inheritedLook()[target];
+    const tileRef = own || inherited;
+    slot.classList.toggle('inherited', !!inherited);
+    setInheritNote(slot, inherited
+        ? `From type ${document.getElementById('f-type').value}. Pick a tile to override it; items can't hide their type's tile.`
+        : '');
     if (!tileRef) {
-        canvas.getContext('2d').clearRect(0, 0, 40, 30);
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
         nameSpan.textContent = '—';
         return;
     }
     drawTileOnCanvas(canvas, tileRef, null, false, false, 1);
-    nameSpan.textContent = typeof tileRef === 'string' ? tileRef : `{${tileRef.x}, ${tileRef.y}}`;
+    nameSpan.textContent = tileLabel(tileRef);
+}
+
+// The note under an inherited slot's row (created on first use, hidden when empty).
+function setInheritNote(slot, text) {
+    const row = slot.closest('.field-row') || slot;
+    let note = row.nextElementSibling;
+    if (!note?.classList.contains('inherit-note')) {
+        if (!text) return;
+        note = document.createElement('div');
+        note.className = 'inherit-note';
+        row.after(note);
+    }
+    note.textContent = text;
+    note.hidden = !text;
 }
 
 function initTileSlots() {
@@ -1162,11 +1240,15 @@ function initTileSlots() {
 // prototype editors. This adapter is all that remains of the local copy: it hands
 // over the current value and writes the choice back into this page's state.
 function openTilePicker(target) {
+    const inherited = inheritedLook()[target];
     TilePicker.open({
-        current: state.currentTiles[target],
+        current: state.currentTiles[target] || inherited,
         label: target,
         onPick: (value) => {
-            state.currentTiles[target] = value === null ? 'BLANK' : value;
+            // Blank can't hide a type's tile on an item (the engine draws its
+            // 'BLANK' as the sheet's first tile), so it just keeps inheriting.
+            if (value === null && inherited) state.currentTiles[target] = null;
+            else state.currentTiles[target] = value === null ? 'BLANK' : value;
             updateTileSlot(target);
             updatePreview();
         },
@@ -1493,6 +1575,7 @@ function clearForm() {
     document.getElementById('f-tint-hex').value = '';
     document.getElementById('f-flipH').checked = false;
     document.getElementById('f-flipV').checked = false;
+    state.statedFlips = {};
     document.getElementById('f-random_color').checked = false;
     document.getElementById('f-random_glyph_name').checked = false;
     document.getElementById('f-tint_effect').value = '';
@@ -1577,6 +1660,7 @@ function clearForm() {
     state.addedCapabilities.clear();
     refreshCapabilities();
     updatePreview();
+    applyInheritedLook();   // nothing inherited until a type is set
 }
 
 function populateForm(key, data) {
@@ -1604,8 +1688,13 @@ function populateForm(key, data) {
         document.getElementById('f-tint').value = data.tint;
         document.getElementById('f-tint-hex').value = data.tint;
     }
-    document.getElementById('f-flipH').checked = !!data.flipH;
-    document.getElementById('f-flipV').checked = !!data.flipV;
+    // Flips the item states itself; the rest follow its type (applyInheritedLook).
+    for (const f of FLIPS) {
+        if (typeof data[f] === 'boolean') {
+            state.statedFlips[f] = data[f];
+            document.getElementById('f-' + f).checked = data[f];
+        }
+    }
     document.getElementById('f-random_color').checked = !!data.random_color;
     document.getElementById('f-random_glyph_name').checked = !!data.random_glyph_name;
     let tintEffect = data.vfx || data.effect || '';
@@ -1787,6 +1876,7 @@ function populateForm(key, data) {
         }
     }
 
+    applyInheritedLook();
     refreshCapabilities();
     updatePreview();
 }
@@ -1818,8 +1908,13 @@ function readForm() {
     if (tile && tile !== 'BLANK' && tile !== 'NULL') obj.tileIndex = tile;
 
     // Appearance
-    if (document.getElementById('f-flipH').checked) obj.flipH = true;
-    if (document.getElementById('f-flipV').checked) obj.flipV = true;
+    // Only a flip that differs from the type's is the item's own (so
+    // flipV: false can override a potion's flipped tile).
+    const look = inheritedLook();
+    for (const f of FLIPS) {
+        const on = document.getElementById('f-' + f).checked;
+        if (on !== look[f]) obj[f] = on;
+    }
 
     const tint = getActiveTint();
     if (tint) obj.tint = tint;
@@ -2405,7 +2500,13 @@ function initEventListeners() {
     document.getElementById('f-type').addEventListener('change', () => {
         updateTypeHint();
         refreshCapabilities();
+        applyInheritedLook();
+        updatePreview();
     });
+    // A flip the user sets is the item's own, so a type change leaves it alone.
+    for (const f of FLIPS) {
+        document.getElementById('f-' + f).addEventListener('change', (e) => { state.statedFlips[f] = e.target.checked; });
+    }
 
     document.getElementById('f-name').addEventListener('input', (e) => {
         const key = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

@@ -22,10 +22,13 @@
     <button id="btn-copy" class="btn-accent">Copy to Clipboard</button>
 </header>
 
-<div id="workspace" class="workspace">
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open entity (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="entity-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame">
     <aside id="preview-panel" class="preview-panel">
         <h3>Preview</h3>
-        <canvas id="preview-canvas" class="preview-canvas" width="200" height="200"></canvas>
+        <canvas id="preview-canvas" class="preview-canvas" width="100" height="100"></canvas>
         <div class="preview-label">Tile</div>
         <canvas class="preview-tile" id="preview-tile" width="80" height="60"></canvas>
     </aside>
@@ -84,6 +87,7 @@
             </div>
         </details>
     </div>
+</div><!-- .tab-frame -->
 </div>
 
 <div id="json-output-panel" class="json-output-panel">
@@ -96,6 +100,7 @@
 
 <!-- The tile-picker overlay is injected by scripts/tile-picker.js on first use. -->
 <script src="scripts/tile-picker.js"></script>
+<script src="scripts/record-tabs.js"></script>
 
 <script>
 let TILE_W = 40, TILE_H = 30;
@@ -428,16 +433,40 @@ function updateJSONOutput() {
     document.getElementById('json-output').value = JSON.stringify(readForm(), null, 2);
 }
 
+// ---- Entity tabs (scripts/record-tabs.js) ----
+// This page has no save (entities.json is copied out by hand), so a tab's
+// unsaved mark means "changed from entities.json".
+
+let entityTabs = null;
+function initEntityTabs() {
+    entityTabs = RecordTabs.create({
+        strip: document.getElementById('entity-tabs'),
+        form: document.getElementById('form-panel'),
+        readForm,
+        populateForm,
+        clearForm: () => populateForm('', null),
+        savedRecord: key => state.entities[key],
+        currentKey: () => document.getElementById('entity-key').value,
+        currentName: () => document.getElementById('f-name').value,
+        newLabel: 'new entity',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new entity selects nothing.
+            const sel = document.getElementById('entity-select');
+            sel.value = tab.key && state.entities[tab.key] ? tab.key : '';
+            updatePreview();
+        },
+    });
+}
+
 // ---- Events ----
 
 function initEventListeners() {
     document.getElementById('entity-select').addEventListener('change', (e) => {
-        populateForm(e.target.value, state.entities[e.target.value]);
+        if (state.entities[e.target.value]) entityTabs.open(e.target.value);
     });
-    document.getElementById('btn-new').addEventListener('click', () => populateForm('', null));
+    document.getElementById('btn-new').addEventListener('click', () => entityTabs.openNew(null, null));
     document.getElementById('btn-duplicate').addEventListener('click', () => {
-        const data = readForm();
-        populateForm(currentKey() + '_copy', data);
+        entityTabs.openNew(currentKey() + '_copy', readForm());
     });
     document.getElementById('btn-export').addEventListener('click', updateJSONOutput);
     document.getElementById('btn-copy').addEventListener('click', () => {
@@ -470,8 +499,10 @@ async function init() {
 
     await Promise.all([loadBaseData(), loadSpritesheet(), TilePicker.load(), loadUsages()]);
     populateEntityDropdown();
+    initEntityTabs();
     const firstKey = document.getElementById('entity-select').value;
-    if (firstKey) populateForm(firstKey, state.entities[firstKey]);
+    if (firstKey && state.entities[firstKey]) entityTabs.open(firstKey);
+    else entityTabs.openNew(null, null);
 }
 
 init();

@@ -40,6 +40,9 @@ needs no knowledge of types. Results are cached per entity id.
 
 Both the **Actor Editor** and the **Item Editor** have a Type dropdown showing what the
 selected type contributes.
+They also show the tiles, tint and flips a record inherits from its type, marked as
+inherited, without saving them onto the record. Picking a different tile, tint or flip
+saves an override. Items can't hide their type's tile with a blank one, but actors can.
 
 ## Domains
 

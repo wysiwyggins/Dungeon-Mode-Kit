@@ -15,6 +15,7 @@
 <script src="scripts/effect-params.js"></script>
 <script src="scripts/workspace.js"></script>
 <script src="scripts/prototype-source.js"></script>
+<script src="scripts/record-tabs.js"></script>
 </head>
 <body class="editor vfx-editor">
 <script src="scripts/editor-nav.js"></script>
@@ -32,7 +33,10 @@
     <button id="btn-save" class="btn-accent">Save to Workspace</button>
 </header>
 
-<div id="workspace" class="workspace">
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open effect (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="effect-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame">
     <aside id="preview-panel" class="preview-panel">
         <h3>Preview</h3>
         <div id="preview-mount" class="preview-canvas"></div>
@@ -98,6 +102,7 @@
             </div>
         </details>
     </div>
+</div><!-- .tab-frame -->
 </div>
 
 <div id="json-output-panel" class="json-output-panel">
@@ -942,8 +947,8 @@ function populateEffectDropdown() {
 
 function showFirstEffect() {
     const sel = document.getElementById('effect-select');
-    if (!sel.value) return;
-    loadEffect(sel.value);
+    if (sel.value && state.effects[sel.value]) effectTabs.open(sel.value);
+    else effectTabs.openNew(null, null);
 }
 
 // Definition-level keys the form models. Anything else on the effect (on_tick,
@@ -960,9 +965,9 @@ let unmodelledLayerParams = [];
 // that matched, and so on.
 let statedLayerParams = [];
 
-function loadEffect(key) {
-    const data = state.effects[key];
-    if (!data) return;
+/* Fill the form with effect `data` under `key`: a saved effect, or a tab's
+   draft (readForm() output, which round-trips). */
+function populateEffect(key, data) {
 
     document.getElementById('effect-key').value = key;
     document.getElementById('f-target').value = data.target || 'sprite';
@@ -1049,7 +1054,7 @@ function updateJSONOutput() {
 
 // PIXI's own ticker drives the effect now, so there is no per-frame work for the
 // page to do — renderPreview() re-applies the effect only when the form changes.
-// These remain as no-ops because loadEffect and the buttons still call them.
+// These remain as no-ops because populateEffect and the buttons still call them.
 function startAnimLoop() {}
 function stopAnimLoop() {}
 
@@ -1126,27 +1131,26 @@ async function init() {
         openTilePicker('tileTop');
     });
 
-    document.getElementById('prototype-select').addEventListener('change', async (e) => {
+    // A different prototype has a different set of effects, so the open tabs
+    // close (asking first if any have unsaved edits; cancel keeps the old prototype).
+    const protoSelect = document.getElementById('prototype-select');
+    let currentPrototype = protoSelect.value;
+    protoSelect.addEventListener('change', async (e) => {
+        if (!effectTabs.closeAll()) { e.target.value = currentPrototype; return; }
+        currentPrototype = e.target.value;
         await PrototypeSource.choose(e.target.value);
         await loadPrototype();
         showFirstEffect();
     });
 
-    // Wire effect select
+    // Wire effect select: switch to its tab, or open one
     document.getElementById('effect-select').addEventListener('change', () => {
-        loadEffect(document.getElementById('effect-select').value);
+        const key = document.getElementById('effect-select').value;
+        if (state.effects[key]) effectTabs.open(key);
     });
 
     // Wire buttons
-    document.getElementById('btn-new').addEventListener('click', () => {
-        document.getElementById('effect-key').value = 'new_effect';
-        document.getElementById('f-target').value = 'sprite';
-        document.getElementById('layers-container').innerHTML = '';
-        layerCount = 0;
-        addLayer('tint_cycle', {});
-        updateAll();
-        startAnimLoop();
-    });
+    document.getElementById('btn-new').addEventListener('click', () => effectTabs.openNew(null, null));
 
     // One-shot effects (canvas_flash, screen_shake, shatter) finish before you can
     // look at them, so give them a re-trigger. Tick drives `on_tick` primitives,
@@ -1176,6 +1180,7 @@ async function init() {
         async (key) => {
             await loadPrototype();
             document.getElementById('effect-select').value = key;
+            effectTabs.markSaved(key);
         });
     // Another tab saved vfx.json: refresh the dropdown, leave the form alone.
     PrototypeSource.onExternalChange(['vfx.json'], () => loadPrototype());
@@ -1193,7 +1198,44 @@ async function init() {
     document.getElementById('effect-key').addEventListener('input', updateJSONOutput);
     document.getElementById('f-target').addEventListener('change', updateAll);
 
+    initEffectTabs();
     showFirstEffect();
+}
+
+// ---- Effect tabs (scripts/record-tabs.js) ----
+
+// The New VFX form: one tint_cycle layer on a sprite.
+function newEffectForm() {
+    document.getElementById('effect-key').value = 'new_effect';
+    document.getElementById('f-target').value = 'sprite';
+    document.getElementById('layers-container').innerHTML = '';
+    layerCount = 0;
+    unmodelledEffectKeys = {};
+    unmodelledLayerParams = [];
+    statedLayerParams = [];
+    addLayer('tint_cycle', {});
+    updateAll();
+    startAnimLoop();
+}
+
+let effectTabs = null;
+function initEffectTabs() {
+    effectTabs = RecordTabs.create({
+        strip: document.getElementById('effect-tabs'),
+        form: document.getElementById('form-panel'),
+        readForm,
+        populateForm: populateEffect,
+        clearForm: newEffectForm,
+        savedRecord: key => state.effects[key],
+        currentKey: () => document.getElementById('effect-key').value,
+        currentName: () => '',   // effects have no display name; the key labels the tab
+        newLabel: 'new effect',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new, unsaved effect selects nothing.
+            const sel = document.getElementById('effect-select');
+            sel.value = tab.key && state.effects[tab.key] ? tab.key : '';
+        },
+    });
 }
 
 init();

@@ -32,6 +32,20 @@ body.editor {
 
         canvas { display: block; background: var(--field); }
         .tile-name { @include ellipsis; @include note; max-width: 180px; }
+
+        // Showing the record's type's tile, not its own (actor/item editors'
+        // updateTileSlot): muted name, nothing to clear.
+        &.inherited {
+            .tile-name { font-style: italic; }
+            .clear-btn { display: none; }
+        }
+    }
+    // The line under an inherited tile slot's row saying where the tile comes
+    // from, lined up with the slot (past the row's label column).
+    .inherit-note {
+        @include note($italic: true);
+        margin: (-$space-small) 0 $space;
+        padding-left: calc(var(--label-width) + #{$space});
     }
 
     // Inline tile field (prototype editor's default_floor): a small preview
@@ -265,11 +279,13 @@ body.editor {
         }
         // The preview belongs to the record, so it shares the frame's
         // background instead of reading as a separate side panel.
-        // Narrow: as wide as its small preview canvas.
+        // Narrow: as wide as its small preview canvas, but text (the spell
+        // editor's "Used by" list) wraps at the old side-panel width.
         .tab-frame .preview-panel {
             background: var(--background);
             width: auto;
             min-width: 0;
+            max-width: $side-panel-width;
             flex: none;
         }
     }

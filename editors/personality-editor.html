@@ -22,7 +22,10 @@
     <button id="btn-save" class="btn-accent">Save to Workspace</button>
 </header>
 
-<div id="workspace" class="workspace">
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open personality (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="personality-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame" id="personality-frame">
     <aside id="behavior-panel" class="behavior-panel">
         <h3>Behavior Palette</h3>
         <input id="behavior-search" class="behavior-search" type="text"  placeholder="Filter behaviors...">
@@ -110,6 +113,7 @@
             </div>
         </details>
     </div>
+</div><!-- .tab-frame -->
 </div>
 
 <div id="json-output-panel" class="json-output-panel">
@@ -122,6 +126,7 @@
 
 <script src="scripts/workspace.js"></script>
 <script src="scripts/prototype-source.js"></script>
+<script src="scripts/record-tabs.js"></script>
 <script src="scripts/ref-fields.js"></script>
 <script src="scripts/sound-preview.js"></script>
 <script>
@@ -884,29 +889,59 @@ function updateJSONOutput() {
     RefFields.update();   // populateForm sets values without firing input events
 }
 
+// ---- Personality tabs (scripts/record-tabs.js) ----
+
+let personalityTabs = null;
+function initPersonalityTabs() {
+    personalityTabs = RecordTabs.create({
+        strip: document.getElementById('personality-tabs'),
+        // The whole frame: the behavior palette adds to the form too.
+        form: document.getElementById('personality-frame'),
+        readForm,
+        populateForm,
+        clearForm,
+        savedRecord: key => state.mergedPersonalities[key],
+        currentKey: () => document.getElementById('personality-key').value,
+        currentName: () => document.getElementById('f-name').value,
+        newLabel: 'new personality',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new, unsaved personality selects nothing.
+            const sel = document.getElementById('personality-select');
+            sel.value = tab.key && state.mergedPersonalities[tab.key] ? tab.key : '';
+            updateJSONOutput();
+        },
+    });
+}
+
+// Open the first personality (startup, or after a prototype change), or a
+// new one if the prototype has none.
+function openFirstPersonality() {
+    const firstKey = Object.keys(state.mergedPersonalities).sort()[0];
+    if (firstKey) personalityTabs.open(firstKey);
+    else personalityTabs.openNew(null, null);
+}
+
 // ---- Event wiring ----
 
 function initEventListeners() {
-    document.getElementById('prototype-select').addEventListener('change', async (e) => {
+    // A different prototype has a different set of personalities, so the open
+    // tabs close (asking first if any have unsaved edits; cancel keeps the old prototype).
+    const protoSelect = document.getElementById('prototype-select');
+    let currentPrototype = protoSelect.value;
+    protoSelect.addEventListener('change', async (e) => {
+        if (!personalityTabs.closeAll()) { e.target.value = currentPrototype; return; }
+        currentPrototype = e.target.value;
         await PrototypeSource.choose(e.target.value);
         await loadPrototype();
-        const firstKey = Object.keys(state.mergedPersonalities).sort()[0];
-        if (firstKey) {
-            document.getElementById('personality-select').value = firstKey;
-            populateForm(firstKey, state.mergedPersonalities[firstKey]);
-        }
+        openFirstPersonality();
     });
 
     document.getElementById('personality-select').addEventListener('change', (e) => {
         const key = e.target.value;
-        if (state.mergedPersonalities[key]) {
-            populateForm(key, state.mergedPersonalities[key]);
-        }
+        if (state.mergedPersonalities[key]) personalityTabs.open(key);
     });
 
-    document.getElementById('btn-new').addEventListener('click', () => {
-        clearForm();
-    });
+    document.getElementById('btn-new').addEventListener('click', () => personalityTabs.openNew(null, null));
 
     document.getElementById('btn-export').addEventListener('click', updateJSONOutput);
 
@@ -926,6 +961,7 @@ function initEventListeners() {
         async (key) => {
             await loadPrototype();
             document.getElementById('personality-select').value = key;
+            personalityTabs.markSaved(key);
         });
     // Another tab saved into a file this page reads: refresh the lists, but
     // leave the form alone so unsaved edits survive.
@@ -997,13 +1033,9 @@ async function init() {
     populateActorSelects();
     populateBehaviorAddDropdown();
     renderPalette();
+    initPersonalityTabs();
     initEventListeners();
-
-    const firstKey = Object.keys(state.mergedPersonalities).sort()[0];
-    if (firstKey) {
-        document.getElementById('personality-select').value = firstKey;
-        populateForm(firstKey, state.mergedPersonalities[firstKey]);
-    }
+    openFirstPersonality();
 }
 
 init();

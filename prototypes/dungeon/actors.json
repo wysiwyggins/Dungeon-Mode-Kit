@@ -135,8 +135,8 @@
   },
 
   "acid_jelly": {
-    "name": "acid jelly",
     "type": "jelly",
+    "name": "acid jelly",
     "description": "A seething green blob. Steel that strikes it pits and dulls, and its touch eats through armor.",
     "tint": "#a8e000",
     "attributes": {

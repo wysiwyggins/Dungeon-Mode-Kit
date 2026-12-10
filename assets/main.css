@@ -1210,6 +1210,7 @@ body.editor .workspace.tabbed .tab-frame .preview-panel {
   background: var(--background);
   width: auto;
   min-width: 0;
+  max-width: 220px;
   flex: none;
 }
 body.editor .tab-frame {
