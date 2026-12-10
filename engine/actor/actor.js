@@ -841,30 +841,31 @@ export class Actor extends Entity {
         this.engine.updateLighting();
     }
 
+    /**
+     * Show the first carried item on a display_inventory actor (a pedestal). The
+     * item gets its own sprite on the top tile, drawn just under the actor's own
+     * top tile, so a pedestal's bell jar stays over the item it holds.
+     */
     updateInventoryDisplay() {
         if (!this.hasAttribute('display_inventory')) return;
         const item = this.inventory[0];
-        if (item && item.tileIndex) {
-            if (!this.spriteTop) {
-                this.spriteTop = this.engine.renderer?.createActorSprite(
-                    this, item.tileIndex, null,
-                    this.x * TILE_WIDTH,
-                    (this.y - 1) * TILE_HEIGHT,
-                    11, {}
-                );
-            } else {
-                this.engine.renderer?.updateSpriteTexture(this.spriteTop, item.tileIndex);
-                this.spriteTop.visible = true;
-            }
-            if (this.spriteTop) this.spriteTop.tint = item.tint ?? 0xFFFFFF;
-        } else if (this.spriteTop) {
-            if (this.tileIndexTop) {
-                this.engine.renderer?.updateSpriteTexture(this.spriteTop, this.tileIndexTop);
-                this.spriteTop.tint = this.tint ?? 0xFFFFFF;
-            } else {
-                this.spriteTop.visible = false;
-            }
-        }
+        const renderer = this.engine.renderer;
+        if (item === this.displayedItem && this.spriteDisplay) return;
+        // Rebuilt rather than retextured, so a new item brings its own flips.
+        this.spriteDisplay?.destroy();
+        this.spriteDisplay = null;
+        this.displayedItem = null;
+        if (!item?.tileIndex || !renderer) return;
+        // Just under the top sprite: base and top are zIndex N and N+1.
+        const topZ = this.spriteTop?.zIndex ?? 11;
+        this.spriteDisplay = renderer.createActorSprite(
+            this, item.tileIndex, null,
+            this.x * TILE_WIDTH,
+            (this.y - 1) * TILE_HEIGHT,
+            topZ - 0.5,
+            { flipH: item.flipH, flipV: item.flipV }
+        ) || null;
+        if (this.spriteDisplay) this.displayedItem = item;
     }
 
     spike() {
@@ -1575,6 +1576,7 @@ export class Actor extends Entity {
                 this.spriteEquipment[slot].visible = false;
             }
         }
+        if (this.spriteDisplay) this.spriteDisplay.visible = false;
 
         if (this.engine.scheduler) {
             this.engine.scheduler.remove(this);

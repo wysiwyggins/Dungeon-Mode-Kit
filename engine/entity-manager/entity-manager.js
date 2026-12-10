@@ -268,6 +268,10 @@ export class EntityManager {
             entity.spriteSide.destroy();
             entity.spriteSide = null;
         }
+        if (entity.spriteDisplay) {
+            entity.spriteDisplay.destroy();
+            entity.spriteDisplay = null;
+        }
         // Clean up equipment sprites
         if (entity.spriteEquipment) {
             for (const slot of ['top', 'middle', 'lower']) {
@@ -1126,6 +1130,7 @@ export class EntityManager {
                 if (entity.spriteBase) entity.spriteBase.destroy();
                 if (entity.spriteTop) entity.spriteTop.destroy();
                 if (entity.spriteSide) entity.spriteSide.destroy();
+                if (entity.spriteDisplay) entity.spriteDisplay.destroy();
                 // Clean up equipment sprites
                 if (entity.spriteEquipment) {
                     for (const slot of ['top', 'middle', 'lower']) {

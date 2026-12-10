@@ -170,7 +170,7 @@ export const RenderLighting = {
      * main win on dark levels crowded with animated water/gas actors many screens away.
      */
     _hideEntitySprites(actor) {
-        for (const s of [actor.spriteBase, actor.spriteTop, actor.spriteSide]) {
+        for (const s of [actor.spriteBase, actor.spriteTop, actor.spriteSide, actor.spriteDisplay]) {
             if (s) { s.visible = false; this.setAnimationPlaying(s, false); }
         }
         if (actor.spriteEquipment) {
@@ -265,6 +265,7 @@ export const RenderLighting = {
                 actor.spriteBase.alpha = (revealedByTelepathy && actor.isSubmerged && !vis.showBase) ? 0.35 : 1.0;
             }
             if (actor.spriteTop) actor.spriteTop.visible = (vis.showTop || revealedByTelepathy) && !actor.isSubmerged;
+            if (actor.spriteDisplay) actor.spriteDisplay.visible = vis.showTop && !actor.isSubmerged;
 
             // Update equipment sprite visibility
             // top: uses showEquipmentTop (at y-2, above actor's head) - lit same as actor
@@ -298,6 +299,10 @@ export const RenderLighting = {
             }
             if (actor.spriteTop) {
                 actor.spriteTop.tint = this.blendTints(effectiveTint, vis.topTint);
+            }
+            // A pedestal's item is lit like the top tile but keeps its own colour.
+            if (actor.spriteDisplay) {
+                actor.spriteDisplay.tint = this.blendTints(actor.displayedItem?.tint ?? 0xFFFFFF, vis.topTint);
             }
             if (actor.spriteSide) {
                 const sideOffset = actor.getEffectiveSideOffset();

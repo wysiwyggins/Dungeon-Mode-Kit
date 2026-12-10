@@ -394,7 +394,7 @@
         "per_turn": 0
       }
     },
-    "tileIndex": "EXCLAMATION_MARK",
+    "tileIndex": "WHITE_EXCLAMATION_MARK",
     "unidentified_template": "[color] wand",
     "attributes": {
       "magic_polarity": "good",

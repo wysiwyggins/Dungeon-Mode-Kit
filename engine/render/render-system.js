@@ -303,6 +303,9 @@ export class RenderSystem {
         if (actor.spriteTop) {
             actor.spriteTop.visible = (inView || inBox(actor.x, actor.y - 1)) && !submerged;
         }
+        if (actor.spriteDisplay) {
+            actor.spriteDisplay.visible = (inView || inBox(actor.x, actor.y - 1)) && !submerged;
+        }
 
         if (actor.spriteSide) {
             const { dx, dy } = actor.getEffectiveSideOffset();

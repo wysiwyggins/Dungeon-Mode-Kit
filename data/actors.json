@@ -1106,7 +1106,7 @@
     "type": "container",
     "description": "A stout wooden chest. No telling what is inside until the lid is up.",
     "tileIndexBase": "OPAQUE_DOOR_BOTTOM",
-    "tileIndexTop": "UNDERSCORE",
+    "tileIndexTop": "PARTIAL_WHITE_UNDERSCORE",
     "tileIndexBase_open": "OPAQUE_DOOR_BOTTOM",
     "tileIndexTop_open": "PRISON_WINDOW",
     "tint": "#8A6233",
@@ -1167,7 +1167,7 @@
     "type": "container",
     "description": "A chest bound in iron, with no keyhole. It answers to some other mechanism.",
     "tileIndexBase": "OPAQUE_DOOR_BOTTOM",
-    "tileIndexTop": "UNDERSCORE",
+    "tileIndexTop": "PARTIAL_WHITE_UNDERSCORE",
     "tileIndexBase_open": "OPAQUE_DOOR_BOTTOM",
     "tileIndexTop_open": "PRISON_WINDOW",
     "tint": "#8C939B",
@@ -1331,18 +1331,18 @@
   },
   "pedestal": {
     "name": "pedestal",
-    "tileIndexBase": "WHITE_DOOR_TOP",
-    "tileIndexTop": "WHITE_DIAMOND_SUITE",
     "description": "A magic plinth that holds a single item steadfast.",
+    "tileIndexBase": "WHITE_DOOR_TOP",
+    "tileIndexTop": "BELL_JAR",
+    "collision_description": "The item cannot be removed.",
     "attributes": {
+      "display_inventory": true,
       "paint_tile": "WHITE_DOOR_TOP",
-      "container": true,
-      "display_inventory": true
+      "container": true
     },
     "default_items": [
       "key"
-    ],
-    "collision_description": "The item cannot be removed."
+    ]
   },
   "water": {
     "name": "water",
