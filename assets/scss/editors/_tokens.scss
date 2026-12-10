@@ -35,11 +35,29 @@ $outer-border: $outer-border-width solid var(--border-color);
 $inner-border: $inner-border-width solid var(--border-color);
 $side-panel-width: 220px;   // left-hand preview / behavior palette
 
+// Each editor page has its own --panel hue (the header, tab and frame color),
+// at one saturation and lightness so they read as one family. Set in
+// _pages.scss from this map; the key is the page's body class.
+$panel-saturation: 28%;
+$panel-lightness: 88%;
+@function panel-color($hue) { @return hsl($hue, $panel-saturation, $panel-lightness); }
+$page-hues: (
+    prototype-editor: 169,     // teal
+    biome-editor: 129,         // green
+    actor-editor: 209,         // blue
+    item-editor: 39,           // amber
+    spell-editor: 269,         // violet
+    personality-editor: 329,   // pink
+    entity-editor: 89,         // lime
+    vfx-editor: 299,           // magenta
+    sound-player: 9,           // red
+);
+
 // Colors live in custom properties so a theme is one block.
 // --label-width is the .field-row label column; pages override it (_pages.scss).
 :root {
     --background: #fffdf8;
-    --panel: #d8e9e6;              // header, side panels, section titles, hover
+    --panel: #{panel-color(169)};  // header, side panels, section titles, hover; each page sets its own hue ($page-hues)
     --field: #eeeeee;              // inputs, slider tracks, behind tile canvases
     --nested: #ffffff;             // nested boxes: cards in a section, sections in a floor
     --border-color: rgba(34, 17, 60, 0.24);

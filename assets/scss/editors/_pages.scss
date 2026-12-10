@@ -5,6 +5,11 @@
 
 body.editor {
 
+    // Each page's own --panel hue ($page-hues in _tokens.scss).
+    @each $page, $hue in $page-hues {
+        &.#{$page} { --panel: #{panel-color($hue)}; }
+    }
+
     // ---- Actor editor ----
 
     &.actor-editor {

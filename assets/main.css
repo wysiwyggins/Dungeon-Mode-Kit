@@ -295,7 +295,7 @@ body.arena .controls-panel > div {
 
 :root {
   --background: #fffdf8;
-  --panel: #d8e9e6;
+  --panel: hsl(169, 28%, 88%);
   --field: #eeeeee;
   --nested: #ffffff;
   --border-color: rgba(34, 17, 60, 0.24);
@@ -1535,6 +1535,33 @@ body.editor .unknown-keys {
   word-break: break-all;
 }
 
+body.editor.prototype-editor {
+  --panel: hsl(169, 28%, 88%);
+}
+body.editor.biome-editor {
+  --panel: hsl(129, 28%, 88%);
+}
+body.editor.actor-editor {
+  --panel: hsl(209, 28%, 88%);
+}
+body.editor.item-editor {
+  --panel: hsl(39, 28%, 88%);
+}
+body.editor.spell-editor {
+  --panel: hsl(269, 28%, 88%);
+}
+body.editor.personality-editor {
+  --panel: hsl(329, 28%, 88%);
+}
+body.editor.entity-editor {
+  --panel: hsl(89, 28%, 88%);
+}
+body.editor.vfx-editor {
+  --panel: hsl(299, 28%, 88%);
+}
+body.editor.sound-player {
+  --panel: hsl(9, 28%, 88%);
+}
 body.editor.actor-editor .form-panel {
   display: flex;
   flex-flow: row wrap;
