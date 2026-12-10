@@ -1,9 +1,11 @@
 // Editor pages (everything under body.editor). Split into partials:
 //   tokens   type/spacing scales, :root colors, mixins (no CSS output)
-//   base     page frame, controls, buttons, sections, field rows, text, utilities
+//   base     page frame, fields, sections, field rows, text, utilities
+//   buttons  every button type, built with the button() mixin
 //   widgets  pieces shared across pages or built by shared scripts
 //   pages    what only one page needs
 @import 'editors/tokens';
 @import 'editors/base';
+@import 'editors/buttons';
 @import 'editors/widgets';
 @import 'editors/pages';

@@ -93,7 +93,11 @@ export const DungeonEnginePersistence = {
         console.log(`${actor.name} falls to floor ${targetFloor}, taking ${fallDamage} damage`);
 
         this.playSound?.(cause === 'collapse' ? 'push1' : 'ouch');
+        // Remember where (and on how big a map) the fall started, so the landing
+        // spot below can line up with it. Consumed by restorePlayerOnFloor.
+        this.pendingFallOrigin = this.captureFallOrigin(actor);
         await this.transitionToFloor(targetFloor, 'from_fall');
+        this.pendingFallOrigin = null;
 
         const player = this.entityManager?.player;
         if (player) {
@@ -107,6 +111,54 @@ export const DungeonEnginePersistence = {
         this.autosave();
     },
 
+    /**
+     * Snapshot an entity's position plus the current map's size, so a fall can be
+     * mapped onto a floor below that may have different dimensions.
+     * @returns {{x:number, y:number, width:number, height:number}|null}
+     */
+    captureFallOrigin(entity) {
+        const width = this.mapManager?.width;
+        const height = this.mapManager?.height;
+        if (!entity || !width || !height) return null;
+        return { x: entity.x, y: entity.y, width, height };
+    },
+
+    /**
+     * Pick where something that fell from the floor above lands: the free walkable
+     * tile closest to the spot directly beneath where it fell. Positions are scaled
+     * by map size, so the same corner of a smaller/larger floor below is used.
+     * Ties among equally-near tiles are broken randomly. Without an origin (old
+     * saves, unknown source) it falls back to a random tile, as before.
+     *
+     * @param {{x,y,width,height}|null} origin - From captureFallOrigin
+     * @param {Array<{x,y}>} candidates - Tiles the faller may land on
+     * @returns {{x:number, y:number}|null}
+     */
+    findFallLandingTile(origin, candidates) {
+        if (!candidates || candidates.length === 0) return null;
+        const randomPick = () => candidates[Math.floor(ROT.RNG.getUniform() * candidates.length)];
+        const width = this.mapManager?.width;
+        const height = this.mapManager?.height;
+        if (!origin || !origin.width || !origin.height || !width || !height) return randomPick();
+
+        // Map tile centres proportionally; identical sizes map 1:1.
+        const tx = (origin.x + 0.5) * width / origin.width - 0.5;
+        const ty = (origin.y + 0.5) * height / origin.height - 0.5;
+
+        let best = [];
+        let bestDist = Infinity;
+        for (const t of candidates) {
+            const d = (t.x - tx) ** 2 + (t.y - ty) ** 2;
+            if (d < bestDist - 1e-6) {
+                bestDist = d;
+                best = [t];
+            } else if (Math.abs(d - bestDist) <= 1e-6) {
+                best.push(t);
+            }
+        }
+        return best[Math.floor(ROT.RNG.getUniform() * best.length)];
+    },
+
     spawnPendingFallenActors() {
         const pending = this.pendingFallenActors.get(this.currentFloor);
         if (!pending || pending.length === 0) return;
@@ -115,14 +167,16 @@ export const DungeonEnginePersistence = {
 
         for (const data of pending) {
             const fallDamage = data._fallDamage || 0;
+            const fallOrigin = data._fallOrigin || null;
             delete data._fallDamage;
+            delete data._fallOrigin;
 
             const available = walkableTiles.filter(t =>
                 !this.entityManager.getActorAt(t.x, t.y)
             );
             if (available.length === 0) continue;
 
-            const tile = available[Math.floor(ROT.RNG.getUniform() * available.length)];
+            const tile = this.findFallLandingTile(fallOrigin, available);
             const actorData = this.currentPrototype.getActorData(data.type);
             if (!actorData) continue;
 
@@ -153,9 +207,11 @@ export const DungeonEnginePersistence = {
      * on that floor's ground (spawnPendingFallenItems); otherwise it is lost.
      * The item is NOT added to the current floor.
      * @param {Item} item - The item that landed on a void tile
+     * @param {number} [fromX] - Tile it fell through (defaults to item.x; thrown items pass their landing tile)
+     * @param {number} [fromY] - Tile it fell through (defaults to item.y)
      * @returns {boolean} True if the item fell to a floor below; false if lost to the void
      */
-    itemFallsToNextFloor(item) {
+    itemFallsToNextFloor(item, fromX = item.x, fromY = item.y) {
         const totalFloors = this.getTotalFloors();
         const hasFloorBelow = totalFloors > 1 && this.currentFloor < totalFloors;
 
@@ -167,6 +223,7 @@ export const DungeonEnginePersistence = {
 
         const targetFloor = this.currentFloor + 1;
         const serialized = item.serialize();
+        serialized._fallOrigin = this.captureFallOrigin({ x: fromX, y: fromY });
         if (!this.pendingFallenItems.has(targetFloor)) {
             this.pendingFallenItems.set(targetFloor, []);
         }
@@ -185,6 +242,8 @@ export const DungeonEnginePersistence = {
         const walkableTiles = this.mapManager.walkableTiles;
 
         for (const data of pending) {
+            const fallOrigin = data._fallOrigin || null;
+            delete data._fallOrigin;
             const itemData = this.currentPrototype?.getItemData(data.type);
             if (!itemData) continue;
 
@@ -195,7 +254,7 @@ export const DungeonEnginePersistence = {
             const pool = available.length > 0 ? available : walkableTiles;
             if (pool.length === 0) continue;
 
-            const tile = pool[Math.floor(ROT.RNG.getUniform() * pool.length)];
+            const tile = this.findFallLandingTile(fallOrigin, pool);
             const item = new Item(tile.x, tile.y, data.type, itemData, this);
             item.deserialize(data);
             item.x = tile.x;

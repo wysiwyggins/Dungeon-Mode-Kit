@@ -134,6 +134,7 @@ function showEmptyHint(show) {
     if (show) {
         document.getElementById('form-sections').replaceChildren();
         document.getElementById('floor-tabs').replaceChildren();
+        document.getElementById('floor-hint').textContent = '';
         document.getElementById('json-output').value = '';
         document.getElementById('output-key').textContent = '';
     }

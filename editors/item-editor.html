@@ -10,7 +10,6 @@
 <script src="scripts/editor-nav.js"></script>
 
 <header>
-    <h1>Item Editor</h1>
     <label>Prototype:
         <select id="prototype-select"></select>
     </label>
@@ -35,10 +34,13 @@
     <button id="btn-save" class="btn-accent">Save to Workspace</button>
 </header>
 
-<div id="workspace" class="workspace">
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open item (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="item-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame">
     <aside id="preview-panel" class="preview-panel">
         <h3>Preview</h3>
-        <canvas id="preview-canvas" class="preview-canvas" width="200" height="200"></canvas>
+        <canvas id="preview-canvas" class="preview-canvas" width="100" height="100"></canvas>
         <div class="preview-label">Tile</div>
         <canvas class="preview-tile" id="preview-tile" width="80" height="60"></canvas>
     </aside>
@@ -508,6 +510,7 @@
             </div>
         </details>
     </div>
+</div><!-- .tab-frame -->
 </div>
 
 <div id="json-output-panel" class="json-output-panel">
@@ -522,6 +525,7 @@
 <!-- The tile-picker overlay is injected by scripts/tile-picker.js on first use. -->
 <script src="scripts/workspace.js"></script>
 <script src="scripts/prototype-source.js"></script>
+<script src="scripts/record-tabs.js"></script>
 <script src="scripts/tile-picker.js"></script>
 <script src="scripts/effect-params.js"></script>
 <script src="scripts/ref-fields.js"></script>
@@ -694,9 +698,8 @@ async function loadPrototype({ keepForm = false } = {}) {
     }
     if (keepForm) return;
     const firstKey = document.getElementById('item-select').value;
-    if (firstKey && state.mergedItems[firstKey]) {
-        populateForm(firstKey, state.mergedItems[firstKey]);
-    }
+    if (firstKey && state.mergedItems[firstKey]) itemTabs.open(firstKey);
+    else itemTabs.openNew(null, null);
 }
 
 // ---- Dropdown ----
@@ -888,6 +891,9 @@ function getActiveTint() {
     return hex;
 }
 
+// The big preview canvas, in px (the panel is sized to fit it in _pages.scss).
+const PREVIEW_SIZE = 100;
+
 function renderPreview() {
     let tint = getActiveTint();
     const tintEffectName = document.getElementById('f-tint_effect').value;
@@ -902,11 +908,13 @@ function renderPreview() {
     const flipV = document.getElementById('f-flipV').checked;
 
     const canvas = document.getElementById('preview-canvas');
-    const tileScaledW = TILE_W * 4, tileScaledH = TILE_H * 4;
-    canvas.width = 200;
-    canvas.height = 200;
-    canvas.style.width = '200px';
-    canvas.style.height = '200px';
+    // Largest whole-number scale that fits (crisp pixels): 2x for 40x30 tiles.
+    const scale = Math.max(1, Math.floor(PREVIEW_SIZE / Math.max(TILE_W, TILE_H)));
+    const tileScaledW = TILE_W * scale, tileScaledH = TILE_H * scale;
+    canvas.width = PREVIEW_SIZE;
+    canvas.height = PREVIEW_SIZE;
+    canvas.style.width = PREVIEW_SIZE + 'px';
+    canvas.style.height = PREVIEW_SIZE + 'px';
 
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
@@ -2274,8 +2282,7 @@ function initItemFilter() {
                 div.className = 'filter-item';
                 div.innerHTML = `<span>${prefix}${k} <span class="muted">(${name || '—'})</span></span><span class="filter-cat">${cat}</span>`;
                 div.addEventListener('click', () => {
-                    document.getElementById('item-select').value = k;
-                    populateForm(k, item);
+                    itemTabs.open(k);
                     input.value = '';
                     results.classList.remove('active');
                 });
@@ -2297,16 +2304,36 @@ function initItemFilter() {
     });
 }
 
+// ---- Item tabs (scripts/record-tabs.js) ----
+
+let itemTabs = null;
+function initItemTabs() {
+    itemTabs = RecordTabs.create({
+        strip: document.getElementById('item-tabs'),
+        form: document.getElementById('form-panel'),
+        readForm,
+        populateForm,
+        clearForm,
+        savedRecord: key => state.mergedItems[key],
+        currentKey: () => document.getElementById('item-key').value,
+        currentName: () => document.getElementById('f-name').value,
+        newLabel: 'new item',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new, unsaved item selects nothing.
+            const sel = document.getElementById('item-select');
+            sel.value = tab.key && state.mergedItems[tab.key] ? tab.key : '';
+            updatePreview();
+        },
+    });
+}
+
 // ---- Duplicate ----
 
 function duplicateCurrentItem() {
     const currentKey = document.getElementById('item-key').value.trim();
     const obj = readForm();
     const newKey = currentKey ? currentKey + '_copy' : 'new_item';
-    populateForm(newKey, obj);
-    document.getElementById('item-key').value = newKey;
-    document.getElementById('f-name').value = (obj.name || '') + ' (copy)';
-    updatePreview();
+    itemTabs.openNew(newKey, { ...obj, name: (obj.name || '') + ' (copy)' });
 }
 
 // ---- Wire up events ----
@@ -2314,25 +2341,27 @@ function duplicateCurrentItem() {
 function initEventListeners() {
     document.getElementById('item-select').addEventListener('change', (e) => {
         const key = e.target.value;
-        if (state.mergedItems[key]) {
-            populateForm(key, state.mergedItems[key]);
-        }
+        if (state.mergedItems[key]) itemTabs.open(key);
     });
 
-    document.getElementById('prototype-select').addEventListener('change', async (e) => {
+    // A different prototype has a different set of items, so the open tabs close
+    // (asking first if any have unsaved edits; cancel keeps the old prototype).
+    const protoSelect = document.getElementById('prototype-select');
+    let currentPrototype = protoSelect.value;
+    protoSelect.addEventListener('change', async (e) => {
+        if (!itemTabs.closeAll()) { e.target.value = currentPrototype; return; }
+        currentPrototype = e.target.value;
         await PrototypeSource.choose(e.target.value);
         await loadPrototype();
     });
 
-    document.getElementById('btn-new').addEventListener('click', () => {
-        clearForm();
-    });
+    document.getElementById('btn-new').addEventListener('click', () => itemTabs.openNew(null, null));
 
     document.getElementById('btn-duplicate').addEventListener('click', duplicateCurrentItem);
 
     document.getElementById('template-select').addEventListener('change', (e) => {
         const type = e.target.value;
-        if (type) populateForm('new_' + type, newItemFromType(type));
+        if (type) itemTabs.openNew('new_' + type, newItemFromType(type));
         e.target.value = '';
     });
 
@@ -2354,6 +2383,7 @@ function initEventListeners() {
         async (key) => {
             await loadPrototype({ keepForm: true });
             document.getElementById('item-select').value = key;
+            itemTabs.markSaved(key);
         });
     // Another tab saved into a file this page reads: refresh the lists, but
     // leave the form alone so unsaved edits survive.
@@ -2381,6 +2411,7 @@ function initEventListeners() {
         const key = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
         document.getElementById('item-key').value = key;
         updatePreview();
+        itemTabs.refreshLabel();
     });
 
     document.querySelectorAll('#form-panel input[type="text"], #form-panel input[type="number"], #form-panel textarea, #form-panel select').forEach(el => {
@@ -2471,6 +2502,7 @@ async function init() {
     // because this page draws its own tile previews from state.spritesheetImg.
     await Promise.all([loadBaseData(), loadSpritesheet(), TilePicker.load()]);
     populateTypeDropdown();   // before loadPrototype, which populates the form
+    initItemTabs();           // loadPrototype opens the first tab
     await loadPrototype();
 
     initItemFilter();

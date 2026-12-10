@@ -691,7 +691,7 @@ export const UIThrowing = {
     placeThrownItem(item, x, y) {
         if (this.isVoidLanding(x, y)) {
             const displayName = item.getDisplayName ? item.getDisplayName() : item.name;
-            const fell = this.engine.itemFallsToNextFloor(item);
+            const fell = this.engine.itemFallsToNextFloor(item, x, y);
             this.engine.playSound('arrow_miss');
             this.engine.inputManager?.showMessage(
                 fell

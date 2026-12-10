@@ -10,7 +10,6 @@
 <script src="scripts/editor-nav.js"></script>
 
 <header>
-    <h1>Actor Editor</h1>
     <label>Prototype:
         <select id="prototype-select"></select>
     </label>
@@ -23,10 +22,13 @@
     <button id="btn-save" class="btn-accent">Save to Workspace</button>
 </header>
 
-<div id="workspace" class="workspace">
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open actor (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="actor-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame">
     <aside id="preview-panel" class="preview-panel">
         <h3>Preview</h3>
-        <canvas id="preview-canvas" class="preview-canvas" width="200" height="200"></canvas>
+        <canvas id="preview-canvas" class="preview-canvas" width="100" height="100"></canvas>
         <div class="preview-label">Base</div>
         <canvas class="preview-tile" id="preview-base" width="80" height="60"></canvas>
         <div class="preview-label">Top</div>
@@ -418,6 +420,7 @@
             </div>
         </details>
     </div>
+</div><!-- .tab-frame -->
 </div>
 
 <div id="json-output-panel" class="json-output-panel">
@@ -432,6 +435,7 @@
 <!-- The tile-picker overlay is injected by scripts/tile-picker.js on first use. -->
 <script src="scripts/workspace.js"></script>
 <script src="scripts/prototype-source.js"></script>
+<script src="scripts/record-tabs.js"></script>
 <script src="scripts/tile-picker.js"></script>
 <script src="scripts/ref-fields.js"></script>
 <script src="scripts/sound-preview.js"></script>
@@ -976,7 +980,9 @@ function renderPreview() {
     const dy = parseInt(document.getElementById('f-sideOffset-dy').value) || 0;
 
     const canvas = document.getElementById('preview-canvas');
-    const tileScaledW = TILE_W * 3, tileScaledH = TILE_H * 3;
+    // Drawn at 2x and shown at half size: about 130x100 on screen for 40x30
+    // tiles, matching the item editor's preview height, crisp on hi-dpi screens.
+    const tileScaledW = TILE_W * 2, tileScaledH = TILE_H * 2;
 
     const pad = 10;
     const canvasW = tileScaledW * 3 + pad * 2;
@@ -2330,34 +2336,67 @@ function initTintSync() {
     });
 }
 
+// ---- Actor tabs (scripts/record-tabs.js) ----
+
+// The New Actor form: blank, with a starting health stat.
+function newActorForm() {
+    clearForm();
+    addStatRow('health', 10);
+    updatePreview();
+}
+
+let actorTabs = null;
+function initActorTabs() {
+    actorTabs = RecordTabs.create({
+        strip: document.getElementById('actor-tabs'),
+        form: document.getElementById('form-panel'),
+        readForm,
+        populateForm,
+        clearForm: newActorForm,
+        savedRecord: key => state.mergedActors[key],
+        currentKey: () => document.getElementById('actor-key').value,
+        currentName: () => document.getElementById('f-name').value,
+        newLabel: 'new actor',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new, unsaved actor selects nothing.
+            const sel = document.getElementById('actor-select');
+            sel.value = tab.key && state.mergedActors[tab.key] ? tab.key : '';
+            updatePreview();
+        },
+    });
+}
+
+// Open `key` (the select's first actor at startup or after a prototype
+// change), or a new actor if the prototype has none.
+function openFirstActor(key) {
+    if (key && state.mergedActors[key]) actorTabs.open(key);
+    else actorTabs.openNew(null, null);
+}
+
 // ---- Wire up events ----
 
 function initEventListeners() {
-    // Prototype change
-    document.getElementById('prototype-select').addEventListener('change', async (e) => {
+    // Prototype change. A different prototype has a different set of actors,
+    // so the open tabs close (asking first if any have unsaved edits; cancel
+    // keeps the old prototype).
+    const protoSelect = document.getElementById('prototype-select');
+    let currentPrototype = protoSelect.value;
+    protoSelect.addEventListener('change', async (e) => {
+        if (!actorTabs.closeAll()) { e.target.value = currentPrototype; return; }
+        currentPrototype = e.target.value;
         await PrototypeSource.choose(e.target.value);
         await loadPrototype();
-        const firstKey = Object.keys(state.mergedActors).sort()[0];
-        if (firstKey) {
-            document.getElementById('actor-select').value = firstKey;
-            populateForm(firstKey, state.mergedActors[firstKey]);
-        }
+        openFirstActor(Object.keys(state.mergedActors).sort()[0]);
     });
 
-    // Actor select
+    // Actor select: switch to its tab, or open one
     document.getElementById('actor-select').addEventListener('change', (e) => {
         const key = e.target.value;
-        if (state.mergedActors[key]) {
-            populateForm(key, state.mergedActors[key]);
-        }
+        if (state.mergedActors[key]) actorTabs.open(key);
     });
 
-    // New actor
-    document.getElementById('btn-new').addEventListener('click', () => {
-        clearForm();
-        addStatRow('health', 10);
-        updatePreview();
-    });
+    // New actor: a new tab with the blank form (newActorForm)
+    document.getElementById('btn-new').addEventListener('click', () => actorTabs.openNew(null, null));
 
     // Randomize appearance
     document.getElementById('f-type').addEventListener('change', updateTypeHint);
@@ -2386,6 +2425,7 @@ function initEventListeners() {
         async (key) => {
             await loadPrototype();
             document.getElementById('actor-select').value = key;
+            actorTabs.markSaved(key);
         });
     // Another tab saved into a file this page reads: refresh the lists, but
     // leave the form alone so unsaved edits survive.
@@ -2407,6 +2447,7 @@ function initEventListeners() {
         const key = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
         document.getElementById('actor-key').value = key;
         updatePreview();
+        actorTabs.refreshLabel();
     });
 
     // All simple form inputs -> updatePreview
@@ -2437,12 +2478,9 @@ async function init() {
     await PrototypeSource.populate(document.getElementById('prototype-select'));
     await loadPrototype();
 
+    initActorTabs();
     initEventListeners();
-
-    const firstKey = document.getElementById('actor-select').value;
-    if (firstKey && state.mergedActors[firstKey]) {
-        populateForm(firstKey, state.mergedActors[firstKey]);
-    }
+    openFirstActor(document.getElementById('actor-select').value);
 }
 
 init();

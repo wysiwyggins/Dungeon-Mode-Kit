@@ -1507,15 +1507,12 @@ export class Actor extends Entity {
             }
         }
 
-        // Drop items (if not already dropped by fall())
-        if (this.inventory.length > 0) {
-            this.dropItems(false);
-        }
-
         // Spawn remains if specified (not when falling into void). Remains name an
         // item id (a skull, which can be picked up and thrown) or an entity id
         // (rubble, blood). Only concrete item ids count, not item types, so a
-        // remains of "weapon" can't quietly roll loot.
+        // remains of "weapon" can't quietly roll loot. Spawned before the held
+        // items drop so dropItems sees the skull's tile as taken and spreads the
+        // carried items onto free neighbors instead of hiding them under it.
         if (spawnRemains) {
             const remains = this.getAttribute('remains');
             if (remains) {
@@ -1526,6 +1523,14 @@ export class Actor extends Entity {
                     em.spawnEntity(remains, this.x, this.y);
                 }
             }
+        }
+
+        // Drop items (if not already dropped by fall())
+        if (this.inventory.length > 0) {
+            this.dropItems(false);
+        }
+
+        if (spawnRemains) {
 
             // Weighted alternatives table (see _rollDrops), independent of `lode`.
             this._rollDrops();

@@ -200,6 +200,7 @@ export const ActorMovement = {
             const serialized = this.serialize();
             const fallDamage = Math.floor((this.stats?.health?.max || 30) * 0.3);
             serialized._fallDamage = fallDamage;
+            serialized._fallOrigin = this.engine.captureFallOrigin(this);
 
             if (!this.engine.pendingFallenActors.has(targetFloor)) {
                 this.engine.pendingFallenActors.set(targetFloor, []);
@@ -249,16 +250,27 @@ export const ActorMovement = {
             return;
         }
 
-        // Find valid floor tiles around the actor (current tile + 8 neighbors)
-        const dropPositions = [];
-        for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-                const tx = this.x + dx;
-                const ty = this.y + dy;
-                if (this.hasFloorAt(tx, ty) || this.hasPlatformAt(tx, ty)) {
-                    dropPositions.push({ x: tx, y: ty });
-                }
-            }
+        // Candidate tiles: the actor's own tile, then cardinals, then diagonals.
+        // Walls are solid actors standing on floor, so a floor check alone would
+        // bury items inside them; skip solid tiles. Only one item shows per tile,
+        // so tiles with nothing on them come first (die() spawns item remains such
+        // as a skull before calling this, so the skull keeps its own tile).
+        const em = this.engine.entityManager;
+        const offsets = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]];
+        const open = [];
+        for (const [dx, dy] of offsets) {
+            const tx = this.x + dx;
+            const ty = this.y + dy;
+            if (!this.hasFloorAt(tx, ty) && !this.hasPlatformAt(tx, ty)) continue;
+            if (em.getSolidActorAt(tx, ty)) continue;
+            open.push({ x: tx, y: ty });
+        }
+        const dropPositions = [
+            ...open.filter(p => !em.getItemAt(p.x, p.y)),
+            ...open.filter(p => em.getItemAt(p.x, p.y))
+        ];
+        if (dropPositions.length === 0 && (this.hasFloorAt(this.x, this.y) || this.hasPlatformAt(this.x, this.y))) {
+            dropPositions.push({ x: this.x, y: this.y });
         }
 
         if (dropPositions.length === 0) {

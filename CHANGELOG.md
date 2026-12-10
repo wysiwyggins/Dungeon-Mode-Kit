@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 These versions are pretty arbitrary, I know. When (if) other folks get involved, I'll formalize it a little.
 
+## [Unreleased]
+
+### Added
+
+- **Tabs in the item and actor editors.** Each item or actor you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
+
+### Changed
+
+- **Editor look.** Editor names are now page tabs that open into a framed page, and the prototype editor's floors and the open items and actors are tabs opening into their own box. Border weight and corner rounding show how deeply a box is nested, and the innermost level uses a fill instead of a border.
+
+- **Falls land beneath where they started.** Actors and items that fall through an abyss or collapsed floor land on the nearest free tile to the matching spot on the floor below, scaled if the floors differ in size, instead of a random tile.
+
+### Fixed
+
+- **Carried items no longer vanish when their owner dies.** Dropped items used to land inside neighboring walls or under the skull left as remains; they now spread onto open, empty tiles around the body, leaving the skull its own tile.
+
 ## [1.23b] 2026-11-15
 
 ### Added

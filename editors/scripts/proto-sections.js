@@ -40,9 +40,13 @@ function render() {
 function renderFloorTabs() {
     const bar = document.getElementById('floor-tabs');
     bar.innerHTML = '';
+    // The hint sits on its own line above the tabs, so the strip holds only
+    // tabs and buttons and the active tab can join the form below.
+    const hint = document.getElementById('floor-hint');
+    hint.textContent = '';
     if (!state.proto) return;
 
-    const protoTab = el('button', { class: 'floor-tab proto-tab' + (state.activeFloor === 'proto' ? ' active' : '') }, 'Prototype defaults');
+    const protoTab = el('button', { class: 'floor-tab tab proto-tab' + (state.activeFloor === 'proto' ? ' active' : '') }, 'Defaults');
     protoTab.addEventListener('click', () => { state.activeFloor = 'proto'; render(); });
     bar.appendChild(protoTab);
 
@@ -50,7 +54,7 @@ function renderFloorTabs() {
     // marked "authored" when a levels override exists for it (biome prototypes
     // otherwise get their content from the biome, so most floors have no override).
     if (!isMultiLevel()) {
-        bar.appendChild(el('span', { class: 'floor-hint' }, 'Single-level prototype. Turn on “Multi-level” to add floors.'));
+        hint.textContent = 'Single-level prototype. Turn on “Multi-level” to add floors.';
         return;
     }
 
@@ -65,7 +69,7 @@ function renderFloorTabs() {
     if (denseArray) {
         for (let f = 1; f <= n; f++) {
             const authored = hasFloorOverride(f);
-            const t = el('button', { class: 'floor-tab' + (state.activeFloor === f ? ' active' : '') + (authored ? ' authored' : '') },
+            const t = el('button', { class: 'floor-tab tab' + (state.activeFloor === f ? ' active' : '') + (authored ? ' authored' : '') },
                 'Floor ' + f + (authored ? ' ✎' : ''));
             t.addEventListener('click', () => { state.activeFloor = f; render(); });
             bar.appendChild(t);
@@ -82,7 +86,7 @@ function renderFloorTabs() {
         const authoredFloors = [];
         for (let f = 1; f <= n; f++) if (hasFloorOverride(f)) authoredFloors.push(f);
         for (const f of authoredFloors) {
-            const t = el('button', { class: 'floor-tab authored' + (state.activeFloor === f ? ' active' : '') }, 'Floor ' + f + ' ✎');
+            const t = el('button', { class: 'floor-tab tab authored' + (state.activeFloor === f ? ' active' : '') }, 'Floor ' + f + ' ✎');
             t.addEventListener('click', () => { state.activeFloor = f; render(); });
             bar.appendChild(t);
         }
@@ -105,11 +109,10 @@ function renderFloorTabs() {
         del.addEventListener('click', () => { clearFloorOverride(state.activeFloor); state.activeFloor = 'proto'; commit(); render(); });
         bar.appendChild(del);
     }
-    bar.appendChild(el('span', { class: 'floor-hint' },
-        isFloor() ? 'This floor’s content comes from its biome unless you override it here.'
-                  : (denseArray
-                      ? n + ' floor(s). Click a floor to hand-author it.'
-                      : n + ' floor(s), biome-driven. Only hand-authored floors show a tab; use “+ override floor” to add one.')));
+    hint.textContent = isFloor() ? 'This floor’s content comes from its biome unless you override it here.'
+        : (denseArray
+            ? n + ' floor(s). Click a floor to hand-author it.'
+            : n + ' floor(s), biome-driven. Only hand-authored floors show a tab; use “+ override floor” to add one.');
 }
 
 // Does floor `f` (1-based) have an explicit override entry?

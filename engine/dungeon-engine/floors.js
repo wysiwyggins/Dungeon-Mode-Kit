@@ -603,10 +603,11 @@ export const DungeonEngineFloors = {
             spawnX = playerState.x;
             spawnY = playerState.y;
         } else if (entryDirection === 'from_fall') {
+            // Land beneath where the player fell (see findFallLandingTile).
             const walkableTiles = this.mapManager.walkableTiles;
             const available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
             const tile = available.length > 0
-                ? available[Math.floor(ROT.RNG.getUniform() * available.length)]
+                ? this.findFallLandingTile(this.pendingFallOrigin, available)
                 : walkableTiles[0];
             spawnX = tile?.x ?? 1;
             spawnY = tile?.y ?? 1;

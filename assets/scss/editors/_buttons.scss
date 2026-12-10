@@ -1,0 +1,71 @@
+// ================================================================
+// Editor buttons: the button() mixin, then every button type built
+// with it. To change how a button looks, change its line here.
+// The settings below default to the shared tokens in _tokens.scss.
+// ================================================================
+
+// ---- Button settings: edit these to restyle every button ----
+$button-border-width: $inner-border-width;
+$button-radius: $inner-radius;
+$button-padding: $space-small $space;
+$button-text: var(--text);             // default button
+$button-border: var(--border-color);
+$button-background: var(--field);
+$button-hover-background: var(--panel);
+$button-accent: var(--accent);         // .btn-accent, add, move
+$button-danger: var(--danger);         // remove, clear
+$button-muted: var(--text-muted);      // capability chips
+$button-hover-text: var(--background); // text on a filled hover (colored buttons)
+
+// Every editor button: text color, border color, resting fill, hover fill and
+// hover text.
+@mixin button($color: $button-text, $border-color: $button-border,
+              $background: $button-background, $hover-background: $button-hover-background,
+              $hover-color: $color) {
+    color: $color;
+    background: $background;
+    border: $button-border-width solid $border-color;
+    border-radius: $button-radius;
+    padding: $button-padding;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+    &:hover { background: $hover-background; color: $hover-color; }
+}
+
+body.editor {
+    // Default: header, toolbars, dialogs, pickers.
+    button { @include button; }
+
+    // Accent: the main action in a bar (Download zip, Create, Save).
+    .btn-accent { @include button($button-accent, $button-accent, $button-background, $button-accent, $button-hover-text); }
+
+    // Outline buttons: no fill until hovered.
+    .add-btn {
+        @include button($button-accent, $button-accent, none, $button-accent, $button-hover-text);
+        margin-top: $space-small;
+    }
+    .move-btn {
+        @include button($button-accent, $button-accent, none, $button-accent, $button-hover-text);
+        font-size: $font-size-small;
+        padding: 0 $space-small;
+    }
+    .remove-btn { @include button($button-danger, $button-danger, none, $button-danger, $button-hover-text); }
+    .clear-btn {   // the "x" in a tile slot
+        @include button($button-danger, $button-danger, none, $button-danger, $button-hover-text);
+        padding: 0 $space-small;
+    }
+    .capability-chip {   // item editor's "+ Launcher" chips
+        @include button($button-muted, $button-muted, none, $button-muted, $button-hover-text);
+        font-size: $font-size-small;
+    }
+
+    // The nav's Playtest link (scripts/editor-nav.js), drawn as an accent button.
+    .editor-nav .editor-nav-playtest {
+        @include button($button-accent, $button-accent, $button-background, $button-accent, $button-hover-text);
+        font-weight: bold;
+        margin-left: $space;
+    }
+
+    :disabled { opacity: 0.4; pointer-events: none; }   // no hover on a dead control
+}

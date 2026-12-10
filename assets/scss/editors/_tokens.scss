@@ -14,16 +14,35 @@ $space-small: 4px;
 $space: 8px;
 $space-large: 16px;
 
-$border: 1px solid var(--border-color);
+// Containership: border weight and corner radius show how deep a box LOOKS,
+// which isn't always how deep it sits in the markup.
+//   outer   the editor tab and the frame it opens into (everything on the
+//           page); dialogs and pickers, which float above it
+//   inner   things in the editor frame: header fields and buttons, sections,
+//           side-panel previews; the prototype editor's floor tabs and the
+//           frame they open into
+//   nested  things inside those: fields, buttons and cards in a section,
+//           and the prototype editor's sections inside a floor. No border:
+//           a fill (--nested, or --field for fields and bars) sets them off.
+// Lines dividing the inside of the frame (side panels, bars) use the inner
+// width, no radius, so they never compete with the frame edge.
+$outer-border-width: 2px;
+$outer-radius: 4px;
+$inner-border-width: 1px;
+$inner-radius: 2px;
+$nested-radius: 0;
+$outer-border: $outer-border-width solid var(--border-color);
+$inner-border: $inner-border-width solid var(--border-color);
 $side-panel-width: 220px;   // left-hand preview / behavior palette
 
 // Colors live in custom properties so a theme is one block.
 // --label-width is the .field-row label column; pages override it (_pages.scss).
 :root {
     --background: #fffdf8;
-    --panel: #c1dcd8;              // header, side panels, section titles, hover
+    --panel: #d8e9e6;              // header, side panels, section titles, hover
     --field: #eeeeee;              // inputs, slider tracks, behind tile canvases
-    --border-color: rgba(34, 17, 60, 0.135);
+    --nested: #ffffff;             // nested boxes: cards in a section, sections in a floor
+    --border-color: rgba(34, 17, 60, 0.24);
     --text: #161616;
     --text-muted: #3c3c3c;
     --accent: #003a4c;
@@ -36,24 +55,6 @@ $side-panel-width: 220px;   // left-hand preview / behavior palette
 // ================================================================
 // Mixins
 // ================================================================
-
-// The shared look of inputs, selects and plain buttons.
-@mixin control {
-    background: var(--field);
-    color: var(--text);
-    border: $border;
-    font-family: inherit;
-    font-size: inherit;
-    &:focus { outline: 1px solid var(--accent); }
-}
-
-// Transparent button with a colored border that fills on hover.
-@mixin outline-button($color) {
-    color: $color;
-    background: none;
-    border: 1px solid $color;
-    &:hover { background: $color; color: var(--background); }
-}
 
 // Secondary text: hints, counts, badges.
 @mixin note($size: $font-size-small, $italic: false) {
@@ -69,9 +70,25 @@ $side-panel-width: 220px;   // left-hand preview / behavior palette
     @if $bold { font-weight: bold; }
 }
 
-// A bordered box: rows, cards, layers.
+// Border and corners for each containership level; pass a color to tint the
+// border. The nested level has no border, only a fill (pass a background).
+@mixin outer-box($color: var(--border-color)) {
+    border: $outer-border-width solid $color;
+    border-radius: $outer-radius;
+}
+@mixin inner-box($color: var(--border-color)) {
+    border: $inner-border-width solid $color;
+    border-radius: $inner-radius;
+}
+@mixin nested-box($background: var(--nested)) {
+    border: none;
+    border-radius: $nested-radius;
+    background: $background;
+}
+
+// A box's fill and padding: rows, cards, layers. Pair it with outer-box or
+// inner-box for the border.
 @mixin card($padding: $space) {
-    border: $border;
     background: var(--background);
     padding: $padding;
     min-width: 0;   // in a grid/flex cell, let long content shrink inside the border
@@ -79,7 +96,7 @@ $side-panel-width: 220px;   // left-hand preview / behavior palette
 
 // A nested group set off by a rule down its left edge.
 @mixin indent-rule {
-    border-left: 2px solid var(--border-color);
+    border-left: $inner-border;
     padding-left: $space;
 }
 
@@ -117,7 +134,7 @@ $side-panel-width: 220px;   // left-hand preview / behavior palette
     width: $side-panel-width;
     min-width: $side-panel-width;
     padding: $space;
-    border-right: $border;
+    border-right: $inner-border;
     overflow-y: auto;
     background: var(--panel);
 }

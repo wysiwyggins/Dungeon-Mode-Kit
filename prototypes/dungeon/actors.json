@@ -150,7 +150,7 @@
   "acid_mound": {
     "name": "acid mound",
     "type": "jelly",
-    "description": "A low heap of corrosive slime, too thin to split.",
+    "description": "A low heap of corrosive slime.",
     "tileIndexBase": "WHITE_LOWER_ONE_HALF",
     "tileIndexTop": "BLANK",
     "tint": "#a8e000",

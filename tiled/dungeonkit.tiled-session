@@ -3,7 +3,7 @@
         "height": 4300,
         "width": 2
     },
-    "activeFile": "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj",
+    "activeFile": "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/2.tmj",
     "expandedProjectPaths": [
     ],
     "file.lastUsedOpenFilter": "All Files (*)",
@@ -12,16 +12,16 @@
             "scale": 1.5346,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 171.38016421217253,
-                "y": 85.03844650071682
+                "x": 171.05434640948783,
+                "y": 85.36426430340154
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj": {
-            "scale": 4.352187499999999,
+            "scale": 2.3825,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 79.9597903353199,
-                "y": 60.084727507718824
+                "x": 64.00839454354671,
+                "y": 86.88352570828961
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/arena/map.tmj": {
@@ -65,26 +65,38 @@
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj": {
             "expandedObjectLayers": [
-                6,
                 8,
-                3
+                3,
+                6
             ],
             "scale": 0.3651,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 1002.4650780608054,
-                "y": 568.3374417967681
+                "x": 1001.0955902492468,
+                "y": 566.9679539852096
+            }
+        },
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/2.tmj": {
+            "expandedObjectLayers": [
+                2
+            ],
+            "scale": 0.43521875,
+            "selectedLayer": 1,
+            "viewCenter": {
+                "x": 789.2582752925972,
+                "y": 505.49292740719477
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj": {
             "expandedObjectLayers": [
-                6
+                6,
+                3
             ],
-            "scale": 1.1268,
+            "scale": 0.4444,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 800.0532481363152,
-                "y": 594.60418885339
+                "x": 799.9549954995499,
+                "y": 587.3087308730874
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/hunger_game/map.tmj": {
@@ -115,8 +127,8 @@
             "scale": 0.3975,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 797.4842767295597,
-                "y": 600
+                "x": 798.74213836478,
+                "y": 598.74213836478
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/mine/map.tmj": {
@@ -200,7 +212,7 @@
             }
         },
         "static-tiles.tsj": {
-            "scaleInDock": 0.8008,
+            "scaleInDock": 0.4395,
             "scaleInEditor": 1
         },
         "tower.tmj": {
@@ -221,24 +233,23 @@
         }
     },
     "last.exportedFilePath": "/Users/wileywiggins/Development/mantic-writer/mantic-writer/assets/tilemaps",
-    "map.height": 4,
+    "map.height": 40,
     "map.lastUsedExportFilter": "JSON map files (*.tmj *.json)",
     "map.lastUsedFormat": "json",
     "map.tileHeight": 30,
     "map.tileWidth": 40,
-    "map.width": 4,
+    "map.width": 40,
     "openFiles": [
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj"
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/2.tmj"
     ],
     "project": "dungeonkit.tiled-project",
     "property.type": "bool",
     "recentFiles": [
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/2.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj",
@@ -247,7 +258,6 @@
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/test/map.tmj",
         "tower.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/morass/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/2.tmj"
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/map.tmj"
     ]
 }

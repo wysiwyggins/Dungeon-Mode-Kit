@@ -1,5 +1,5 @@
 // ================================================================
-// Per-page editor styles: only what one page needs. Label widths are
+// Per-page editor styles. Label widths are
 // set through --label-width (see :root in _tokens.scss).
 // ================================================================
 
@@ -13,10 +13,10 @@ body.editor {
         // Attributes: an always-open core grid, then themed groups.
         .attr-group-core { margin-bottom: $space-small; }
         details.attr-group {
-            border-top: $border;
+            border-top: $inner-border;
             padding: $space-small 0;
             > summary { @include heading; }
-            &:last-of-type { border-bottom: $border; margin-bottom: $space-small; }
+            &:last-of-type { border-bottom: $inner-border; margin-bottom: $space-small; }
         }
         .attr-group-body { padding: $space 0 0 $space; }
         .attr-group-extra { @include indent-rule; margin: $space 0; }
@@ -41,10 +41,10 @@ body.editor {
         --label-width: 150px;
         @include section-wrap;
 
+
         // Capability sections the item doesn't use yet, offered as "+ Launcher"
         // chips (refreshCapabilities in item-editor.html).
         .capability-bar { @include row($space-small); flex-wrap: wrap; margin-bottom: $space; }
-        .capability-chip { @include outline-button(var(--text-muted)); font-size: $font-size-small; }
         #spell-overrides { margin-top: $space; }
 
         // Item search box with a results dropdown.
@@ -61,7 +61,7 @@ body.editor {
             overflow-y: auto;
             font-size: $font-size-small;
             background: var(--background);
-            border: $border;
+            @include inner-box;
             &.active { display: block; }
 
             .filter-item {
@@ -108,7 +108,7 @@ body.editor {
         .behavior-palette-item {
             padding: 2px $space-small;
             cursor: pointer;
-            border: 1px solid transparent;
+            @include inner-box(transparent);
             &:hover { background: var(--background); border-color: var(--accent); }
             &.in-use { @include note($font-size, $italic: true); &::after { content: ' *'; color: var(--accent); } }
         }
@@ -118,8 +118,7 @@ body.editor {
             @include row;
             margin-bottom: $space-small;
             padding: $space-small $space;
-            background: var(--field);
-            border: $border;
+            @include nested-box(var(--field));
             user-select: none;
 
             .drag-handle { color: var(--text-muted); cursor: grab; &:active { cursor: grabbing; } }
@@ -146,7 +145,7 @@ body.editor {
         @include section-wrap;
 
         // vfx-editor.html paints the waveform's dark background itself.
-        .waveform-canvas { display: block; width: 100%; height: 120px; margin-bottom: $space; border: $border; }
+        .waveform-canvas { display: block; width: 100%; height: 120px; margin-bottom: $space; @include nested-box(var(--field)); }
         // The legend colors match the threshold lines drawn on the waveform.
         .timing-readout {
             @include note;
@@ -172,13 +171,13 @@ body.editor {
             .field-row { margin-bottom: $space-small; }
             label { min-width: 20px; font-size: $font-size-small; }
         }
-        .layer-item { @include card; margin-bottom: $space; }
+        .layer-item { @include card; @include nested-box; margin-bottom: $space; }
         .layer-header {
             @include row;
             margin-bottom: $space;
             select { flex: 1; }
         }
-        .layer-params { border-top: $border; padding-top: $space; }
+        .layer-params { padding-top: $space; }
     }
 
     // ---- Prototype & biome editors ----
@@ -209,15 +208,30 @@ body.editor {
     }
 
     &.prototype-editor {
+        // Floors look like a container inside the editor frame: the editor
+        // body takes the header's color, and the floor tabs open into the
+        // floor box (.proto-main.tab-frame) that holds the floor's sections.
+        .editor-body { background: var(--panel); }
+        #floor-hint {
+            @include note($italic: true);
+            padding: $space $space-large 0;
+            &:empty { display: none; }
+        }
+        // Floor tabs and the floor box use the shared .tab-strip / .tab /
+        // .tab-frame (_widgets.scss); the strip just drops .floor-tabs' padding
+        // and border here.
+        .floor-tabs { padding-bottom: 0; border-bottom: none; }
         // Workspace controls (proto-workspace.js): the wrapper span exists for
         // JS; display: contents keeps its children in the header's flex gap.
         .workspace-controls { display: contents; }
+        #storage-meter { margin-left: auto; }   // push it (and Keep storage) to the right of the header row
         .new-ws-hint {
             @include note($font-size);
             min-height: 1.4em;
             &.error { color: var(--danger); }
         }
         .new-ws-buttons { @include row; justify-content: flex-end; margin-top: $space-large; }
+        .new-ws-import { margin-right: auto; }   // a different way in, set apart from Cancel/Create
     }
 
     // ---- Sound player ----
@@ -236,8 +250,7 @@ body.editor {
                 padding: 0 $space-small;
                 font: inherit;
                 background: var(--field);
-                border: $border;
-                border-radius: 2px;
+                @include inner-box;
             }
         }
         // auto-fill keeps chips a readable width when only a few pass the filter.
@@ -248,13 +261,14 @@ body.editor {
         }
         .sound-chip {
             @include card;
+            @include inner-box;
             display: flex;
             align-items: baseline;
             justify-content: space-between;
             gap: $space;
             text-align: left;
             &:hover { background: var(--panel); }
-            &.selected { outline: 1px solid var(--accent); }
+            &.selected { outline: $inner-border-width solid var(--accent); }
             // Flat fill, no fade: the cue has to read within a 200ms sound.
             &.playing {
                 background: var(--accent);

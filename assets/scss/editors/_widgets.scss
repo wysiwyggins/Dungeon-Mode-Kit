@@ -11,9 +11,11 @@ body.editor {
         @include side-panel;
         h3 { @include heading($font-size); margin-bottom: $space; }
     }
+    // Side-panel previews sit in the editor frame (inner); the inline tile
+    // preview sits in a section (nested).
     .preview-canvas,
-    .preview-tile,
-    .tile-preview { display: block; background: var(--field); border: $border; }
+    .preview-tile { display: block; background: var(--field); @include inner-box; }
+    .tile-preview { display: block; @include nested-box(var(--field)); }
     .preview-canvas { margin-bottom: $space; }
     .preview-label { @include note; margin: $space 0 $space-small; }
     .preview-tile { display: inline-block; margin-right: $space-small; }
@@ -23,14 +25,13 @@ body.editor {
         display: inline-flex;
         cursor: pointer;
         padding: $space-small;
-        border: 1px dashed var(--border-color);
+        @include nested-box(var(--field));   // reads as a field: click to pick
         margin-bottom: $space;
         min-height: 38px;
-        &:hover { border-color: var(--accent); }
+        &:hover { background: var(--panel); }
 
         canvas { display: block; background: var(--field); }
         .tile-name { @include ellipsis; @include note; max-width: 180px; }
-        .clear-btn { @include outline-button(var(--danger)); padding: 0 $space-small; }
     }
 
     // Inline tile field (prototype editor's default_floor): a small preview
@@ -57,7 +58,7 @@ body.editor {
         overflow-y: auto;
         padding: $space;
         background: var(--panel);
-        border: 1px solid var(--accent);
+        @include outer-box(var(--accent));
     }
     .tile-picker-header {
         @include row;
@@ -76,7 +77,7 @@ body.editor {
         font-size: $font-size-small;
         color: var(--accent);
         background: var(--background);
-        border: 1px solid var(--accent);
+        @include inner-box(var(--accent));
         pointer-events: none;
     }
 
@@ -93,7 +94,7 @@ body.editor {
     .color-picker-swatch {
         width: 16px;
         height: 16px;
-        border: $border;
+        @include inner-box;
         cursor: pointer;
         outline-offset: 1px;
         &:hover { outline: 1px solid var(--text); }
@@ -103,8 +104,9 @@ body.editor {
 
     // Inline color-name / tile-name fields: a picker button beside the name
     // input, and a warning for a name the data file doesn't know (ref-fields.js).
-    .color-name-swatch,
-    .tile-name-thumb { flex: none; border: $border; cursor: pointer; }
+    // The swatch keeps a border: a pale color would vanish without one.
+    .color-name-swatch { flex: none; @include inner-box; cursor: pointer; }
+    .tile-name-thumb { flex: none; @include nested-box(var(--field)); cursor: pointer; }
     .color-name-swatch {
         width: 24px;
         height: 24px;
@@ -136,7 +138,7 @@ body.editor {
         min-width: 360px;
         color: var(--text);
         background: var(--panel);
-        border: 1px solid var(--accent);
+        @include outer-box(var(--accent));
         &::backdrop { background: var(--overlay); }
 
         h3 { @include heading($font-size-title); margin-bottom: $space; }
@@ -186,6 +188,7 @@ body.editor {
     // Top-of-form cutscene switch: reads as a mode selector, not a field.
     .cutscene-toggle {
         @include card;
+        @include inner-box;
         margin-bottom: $space;
         .toggle-line { margin: 0; font-size: $font-size; }
     }
@@ -197,14 +200,97 @@ body.editor {
         flex-wrap: wrap;
         padding: $space $space-large;
         background: var(--panel);
-        border-bottom: $border;
+        border-bottom: $inner-border;
 
         .add-btn { margin-top: 0; }
         .floor-hint { @include note($italic: true); margin-left: auto; }
     }
-    .floor-tab {
-        &.active { background: var(--accent); color: var(--background); border-color: var(--accent); }
-        &.proto-tab { font-weight: bold; margin-right: $space; }
+    .floor-tab.proto-tab { font-weight: bold; margin-right: $space; }
+
+    // ---- Document tabs (prototype floors, item editor's open items) ----
+    // A strip of tabs (inner level) that open into a bordered frame holding
+    // what the tab names. Things inside the frame are one level deeper, so
+    // its sections are nested. Tabs: scripts/record-tabs.js, or the
+    // prototype editor's renderFloorTabs.
+
+    .tab-strip {
+        @include row($space-small);
+        flex-wrap: wrap;
+        align-items: flex-end;
+        padding: $space $space-large 0;
+        > :not(.tab) { margin-bottom: $space-small; }   // buttons, selects beside the tabs
+    }
+    .tab {
+        @include row($space-small);
+        display: inline-flex;
+        padding: $space-small $space;
+        background: var(--field);
+        color: var(--text);
+        @include inner-box;
+        border-bottom: none;
+        border-radius: $inner-radius $inner-radius 0 0;
+        cursor: pointer;
+        user-select: none;
+        &:hover { background: var(--panel); }
+        &.active,
+        &.active:hover {
+            // Cover the frame's top border so the tab opens into it.
+            position: relative;
+            z-index: 1;
+            margin-bottom: -$inner-border-width;
+            padding-bottom: $space-small + $inner-border-width;
+            background: var(--background);
+            color: var(--accent);
+        }
+        .unsaved { color: var(--accent); font-weight: bold; }
+        .tab-close {
+            padding: 0 $space-small;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            line-height: 1;
+            &:hover { background: none; color: var(--danger); }
+        }
+    }
+    // Record editors (item, actor): open records as tabs (scripts/record-tabs.js)
+    // above a frame holding the preview and the form.
+    .workspace.tabbed {
+        flex-direction: column;
+        background: var(--panel);
+        > .tab-frame {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;   // keep the preview panel inside the rounded corners
+        }
+        // The preview belongs to the record, so it shares the frame's
+        // background instead of reading as a separate side panel.
+        // Narrow: as wide as its small preview canvas.
+        .tab-frame .preview-panel {
+            background: var(--background);
+            width: auto;
+            min-width: 0;
+            flex: none;
+        }
+    }
+    .tab-frame {
+        margin: 0 $space-large $space-large;
+        background: var(--background);
+        @include inner-box;
+        border-top-left-radius: 0;   // the first tab sits on this corner
+
+        details.section,
+        .cutscene-toggle {
+            @include nested-box;
+            > summary { border-radius: 0; }
+        }
+        // Sections here are already white (nested), so cards inside them
+        // swap fills: grey card, white fields.
+        .spawn-row,
+        .pattern-box {
+            @include nested-box(var(--field));
+            input[type="text"], input[type="number"], select, textarea { background: var(--nested); }
+        }
     }
     .design-floors-label {
         @include row;
@@ -258,7 +344,7 @@ body.editor {
             transform: translateY(-50%);
             height: 4px;
         }
-        .track { left: 0; right: 0; background: var(--field); border: $border; }
+        .track { left: 0; right: 0; @include nested-box(var(--field)); }
         .track-fill { background: var(--accent); }
         input[type="range"] {
             position: absolute;
@@ -281,7 +367,7 @@ body.editor {
     // Spawn rows (random_actors / random_items). Flex children must be allowed
     // to shrink (min-width: 0) or long <select> options overflow the card.
     .spawn-row,
-    .pattern-box { @include card; }
+    .pattern-box { @include card; @include nested-box; }
     .pattern-box { margin-bottom: $space; }
     .pattern-grid .pattern-box { margin-bottom: 0; }   // the grid gap spaces them
     .spawn-row {
@@ -322,8 +408,7 @@ body.editor {
             flex: 1;
             min-width: 60px;
             height: 14px;
-            background: var(--field);
-            border: $border;
+            @include nested-box(var(--field));
         }
         .weight-bar-fill { height: 100%; background: var(--accent); }
         .weight-bar-percent {
@@ -338,7 +423,7 @@ body.editor {
     .biome-card {
         @include disclosure;
         @include card(0);
-        border-color: var(--accent);
+        @include inner-box(var(--accent));
         margin: $space 0;
         > summary {
             @include heading($font-size, $bold: true);

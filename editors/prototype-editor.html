@@ -12,22 +12,20 @@
 <script src="scripts/editor-nav.js"></script>
 
 <header>
-    <h1>Prototype Editor</h1>
     <!-- Workspaces live in browser storage (OPFS); see scripts/workspace.js and
          docs/EDITOR_WORKSPACE.md. Server prototypes come from data/prototypes.json. -->
     <span id="workspace-controls" class="workspace-controls">
-        <label>Workspace:
+        <label id="workspace-picker" hidden>Workspace:
             <select id="workspace-select">
                 <option value="" selected>— none —</option>
             </select>
         </label>
         <button id="btn-new-ws" title="Start a new prototype: blank, from a server prototype, or a copy of a workspace">New…</button>
-        <button id="btn-import-zip" title="Open a zip downloaded earlier">Import zip…</button>
         <input type="file" id="zip-input" accept=".zip,application/zip" hidden>
-        <button id="btn-export-zip" class="btn-accent" title="Download this workspace as a zip that unzips into prototypes/" disabled>Download zip</button>
-        <button id="btn-delete-ws" title="Delete this workspace from browser storage" disabled>Delete</button>
+        <button id="btn-export-zip" class="btn-accent" title="Download this workspace as a zip that unzips into prototypes/" disabled hidden>Download zip</button>
+        <button id="btn-delete-ws" title="Delete this workspace from browser storage" disabled hidden>Delete</button>
     </span>
-    <button id="btn-copy" title="Copy prototype.json to the clipboard" disabled>Copy JSON</button>
+    <button id="btn-copy" title="Copy prototype.json to the clipboard" disabled hidden>Copy JSON</button>
     <!-- <button id="btn-toggle-json" title="Show or hide the live JSON output panel">Hide JSON</button> -->
     <span id="load-status" class="status-text"></span>
     <!-- Storage meter (proto-workspace.js updateStorageMeter). -->
@@ -48,6 +46,7 @@
     </label>
     <p id="new-ws-hint" class="new-ws-hint"></p>
     <div class="new-ws-buttons">
+      <button type="button" id="btn-import-zip" class="new-ws-import" title="Open a zip downloaded earlier">Import zip…</button>
       <button type="button" id="new-ws-cancel">Cancel</button>
       <button type="submit" id="new-ws-create" class="btn-accent">Create</button>
     </div>
@@ -56,10 +55,11 @@
 
 <div id="workspace" class="workspace">
   <div id="editor-body" class="editor-body">
-    <div class="floor-tabs" id="floor-tabs"></div>
-    <div id="proto-main" class="proto-main">
+    <p class="floor-hint" id="floor-hint"></p>
+    <div class="floor-tabs tab-strip" id="floor-tabs"></div>
+    <div id="proto-main" class="proto-main tab-frame">
       <div id="form-panel" class="form-panel">
-        <div class="empty-hint" id="empty-hint">Pick a workspace above, or start one with New… (blank, or from an existing prototype) or Import zip. </br> Workspaces are saved in this browser; Downloaded zip files can be expanded and added to your prototypes folder.</div>
+        <div class="empty-hint" id="empty-hint">Start a workspace with New…: blank, from an existing prototype, or from an imported zip. </br> Workspaces are saved in this browser; Downloaded zip files can be expanded and added to your prototypes folder.</div>
         <div id="form-sections" class="hidden form-sections"></div>
       </div>
     </div>

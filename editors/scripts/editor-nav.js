@@ -21,7 +21,7 @@ const EditorNav = (() => {
     'use strict';
 
     const PAGES = [
-        ['prototype-editor.html', 'Prototype'],
+        ['prototype-editor.html', 'Prototypes'],
         ['biome-editor.html', 'Biomes'],
         ['actor-editor.html', 'Actors'],
         ['item-editor.html', 'Items'],
@@ -107,6 +107,7 @@ const EditorNav = (() => {
 
         for (const [file, text] of PAGES) {
             const a = document.createElement('a');
+            a.className = 'editor-nav-page';
             a.textContent = text;
             if (file === here) a.setAttribute('aria-current', 'page');
             links.push([a, file]);

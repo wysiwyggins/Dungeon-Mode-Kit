@@ -102,11 +102,17 @@ async function refreshWorkspaceSelect() {
     return names;
 }
 
+/* With no workspace open the header shows only New… (plus the picker when
+   there are saved workspaces to reopen). */
 function updateWorkspaceButtons() {
     const open = !!state.protoName;
     for (const id of ['btn-export-zip', 'btn-delete-ws', 'btn-copy']) {
-        document.getElementById(id).disabled = !open;
+        const b = document.getElementById(id);
+        b.disabled = !open;
+        b.hidden = !open;
     }
+    const sel = document.getElementById('workspace-select');
+    document.getElementById('workspace-picker').hidden = !open && sel.options.length <= 1;
 }
 
 async function switchWorkspace(name) {
@@ -336,7 +342,7 @@ async function initWorkspaceUI() {
     });
     document.getElementById('new-ws-cancel').addEventListener('click', () => dialog.close());
     const zipInput = document.getElementById('zip-input');
-    document.getElementById('btn-import-zip').addEventListener('click', () => zipInput.click());
+    document.getElementById('btn-import-zip').addEventListener('click', () => { dialog.close(); zipInput.click(); });
     zipInput.addEventListener('change', async () => {
         const file = zipInput.files[0];
         zipInput.value = '';
