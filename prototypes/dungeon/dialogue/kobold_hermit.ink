@@ -50,7 +50,7 @@ Again! I won't watch another human steal from the dead!
 -> END
 
 === advice ===
-There is nothing I can say other than to turn back now.
+To your kind, who have only heard of sorrow and suffering in stories, nothing I say will be heard. Turn back now.
 -> END
 
 // Inky preview fallbacks for the EXTERNALs above.
