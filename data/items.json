@@ -339,7 +339,7 @@
       "collision_effect": {
         "health": -5
       },
-      "collision_sound": "tap2",
+      "collision_sound": "hit",
       "break_chance": 20,
       "description": "An iron spike. Jam it into a door to hold it shut."
     }

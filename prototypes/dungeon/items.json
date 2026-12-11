@@ -1,11 +1,23 @@
 {
-  "scroll_of_protection": {
-    "type": "scroll",
-    "identified_template": "Scroll of Protection",
-    "effect_description": "A protective sheen spreads from the page.",
+  
+  "snickersnee": {
+    "type": "weapon",
+    "name": "snickersnee",
+    "tileIndex": "WHITE_LATIN_SMALL_LETTER_F",
+    "flipV": true,
+    "tint": "#d3e7e4",
+    "identified": false,
     "attributes": {
-      "use_effect": "protect_item",
-      "deferred": true
+      "weapon": true,
+      "description": "[damage] damage. Quick and deadly.",
+      "collision_effect": {
+        "health": -8
+      },
+      "collision_description": "[actor_name] stabs the [attacked_actor_name] with [a-an] [weapon_name]!",
+      "weapon_proc": "critical",
+      "wear_effect": {
+        "accuracy": "{strength}"
+      }
     }
   }
 }

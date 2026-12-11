@@ -31,7 +31,6 @@
       "tile": "OPAQUE_DOTTED_LIGHT_SHADE",
       "tint": "#44CC44"
     },
-    "cast_sound": "magic",
     "effect": {
       "apply_state": "poisoned"
     }
@@ -44,7 +43,6 @@
       "tile": "OPAQUE_WHITE_DIAMOND_SUITE",
       "tint": "#FFDD44"
     },
-    "cast_sound": "magic",
     "effect": {
       "apply_state": "hasted"
     }
@@ -57,7 +55,6 @@
       "tile": "OPAQUE_WHITE_DIAMOND_SUITE",
       "tint": "#CC44AA"
     },
-    "cast_sound": "magic",
     "effect": {
       "apply_state": "discordant"
     }
@@ -70,7 +67,6 @@
       "tile": "OPAQUE_WHITE_DIAMOND_SUITE",
       "tint": "#FF8899"
     },
-    "cast_sound": "magic",
     "effect": {
       "target_effect": {
         "health": 15
@@ -85,10 +81,10 @@
       "tile": "WHITE_BULLET",
       "tint": "#44DD66"
     },
-    "cast_sound": "magic",
     "effect": {
-      "fill": "crystal",
-      "fill_radius": 1.5
+      "summon": "crystal",
+      "summon_all": true,
+      "summon_radius": 1
     }
   },
 
@@ -102,7 +98,6 @@
       "tile": "WHITE_ASTERISK",
       "tint": "#ffb43f"
     },
-    "cast_sound": "magic",
     "effect": {
       "tunnel": 5
     }
@@ -119,7 +114,6 @@
       "tile": "WHITE_KOPPA",
       "tint": "#AADDFF"
     },
-    "cast_sound": "magic",
     "effect": {
       "blink_self": true
     }
@@ -132,7 +126,6 @@
       "tile": "IMPERFECT_DOTTED_WHITE_SHADE",
       "tint": "#8888FF"
     },
-    "cast_sound": "magic",
     "effect": {
       "apply_state": "slowed"
     }
@@ -234,7 +227,8 @@
     "message": "Sacred glyphs spread across the floor around you.",
     "empty_message": "The words fade, but nothing happens.",
     "effect": {
-      "fill": "sacred_glyph"
+      "summon": "sacred_glyph",
+      "summon_all": true
     }
   },
 

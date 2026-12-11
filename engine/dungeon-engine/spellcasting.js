@@ -5,8 +5,8 @@
  * spellFromItem in core/spells.js) and a target tile, then plays the sound, flies
  * the projectile or draws the bolt, and applies the spell's effect. Area spells
  * (`burst`, `sight`, `level`) need no target tile: they apply the effect to
- * every creature getSpellAreaTargets picks, and can also lay an actor on the
- * floor (`fill`), break walls (`shatter`) or call up creatures (`summon`). Nothing here
+ * every creature getSpellAreaTargets picks, and can also break walls
+ * (`shatter`) or summon actors (`summon`). Nothing here
  * assumes the caster is the player or that an item is involved: the player's
  * aiming and charges live in ui/spells.js, a monster's targeting and cooldown in
  * its behavior (behaviors/special.js cast_spell), and both end up here.
@@ -43,7 +43,7 @@ export const DungeonEngineSpellcasting = {
         const path = trace.path;
         if (path.length === 0) return null;
 
-        this.playSound(spell.cast_sound || 'fire');
+        this.playSound(spell.cast_sound || 'magic');
         const effect = spell.effect || {};
         // onComplete first: the player's item is identified there, and the
         // sidebar should show its new name.
@@ -78,7 +78,7 @@ export const DungeonEngineSpellcasting = {
      * creature in the area at once, with one summary message instead of one
      * per creature.
      * @param {Object} options - As castSpell, minus target
-     * @returns {{targets: Actor[], affected: number, filled: number, shattered: number, summoned: number}}
+     * @returns {{targets: Actor[], affected: number, shattered: number, summoned: number}}
      */
     castAreaSpell({ caster, spell, item = null, onComplete }) {
         const targets = this.getSpellAreaTargets(caster, spell);
@@ -87,29 +87,26 @@ export const DungeonEngineSpellcasting = {
         if (spell.vfx) this.renderer?.effectRunner.apply(spell.vfx, caster);
 
         const effect = spell.effect || {};
-        // { "fill": "sacred_glyph" } lays an actor on the floor around the caster
-        // (scroll of sanctuary). It reaches `fill_radius` steps, else the burst radius.
-        const filled = effect.fill
-            ? this.fillAroundCaster(effect.fill, effect.fill_radius ?? spell.radius ?? DEFAULT_BURST_RADIUS, caster)
-            : 0;
         // { "shatter": true } breaks every breakable wall in the area (scroll of shattering).
         const shattered = effect.shatter ? this.shatterInArea(caster, spell) : 0;
-        if (filled > 0) caster.flash?.();
         let affected = 0;
         for (const target of targets) {
             if (this.applyEffectToTarget(caster, effect, target, item, { quiet: true })) affected++;
         }
         // Summoned after the effect, so the newcomers aren't caught in it.
-        const summoned = effect.summon ? this.summonAroundCaster(caster, effect, spell) : 0;
+        const summoned = effect.summon
+            ? this.summonActors(caster, effect, caster,
+                effect.summon_radius ?? (spell.delivery === 'burst' ? spell.radius ?? DEFAULT_BURST_RADIUS : 1))
+            : 0;
 
         // The player hears how it went; a monster's cast is only news if it's seen.
         if (caster.isPlayerControlled?.()) {
             const plural = affected === 1 ? 'creature is' : 'creatures are';
             const fallback = affected > 0 ? `${affected} ${plural} affected!`
                 : shattered > 0 ? 'The walls crack and crumble.'
-                : summoned > 0 ? 'Something answers the call.'
-                : 'Something spreads across the floor.';
-            this.inputManager?.showMessage(affected + filled + shattered + summoned > 0
+                : effect.summon_all ? 'Something spreads across the floor.'
+                : 'Something answers the call.';
+            this.inputManager?.showMessage(affected + shattered + summoned > 0
                 ? this._spellMessage(item, 'effect_message', spell.message || fallback)
                 : this._spellMessage(item, 'fail_message', spell.empty_message || 'Nothing seems to happen.'));
         } else if (this.isTileVisible?.(caster.x, caster.y)) {
@@ -117,7 +114,7 @@ export const DungeonEngineSpellcasting = {
                 { x: caster.x, y: caster.y });
         }
 
-        const result = { targets, affected, filled, shattered, summoned };
+        const result = { targets, affected, shattered, summoned };
         onComplete?.(result);
         this.interfaceManager?.updateSidebar();
         return result;
@@ -154,18 +151,23 @@ export const DungeonEngineSpellcasting = {
     },
 
     /**
-     * Call up creatures on open tiles around the caster.
+     * Summon actors on open tiles within `radius` steps of `origin`: the
+     * caster for an area spell, where a projectile stopped for the rest.
      * `effect.summon`: true for the floor's random_actors, or an actor id or
-     * list of ids. `summon_min` / `summon_max` set how many (default 2-4).
-     * `summon_radius` is how many steps out they can appear (default: the
-     * burst radius, else 1). `summon_allied` makes them fight for the caster
+     * list of ids. `summon_min` / `summon_max` set how many (default 2-4), or
+     * `summon_all` puts one on every open tile, as sanctuary's glyphs and
+     * obstruction's crystal do. `summon_allied` makes them fight for the caster
      * (getLeader in engine/actor/identity.js).
+     * A solid actor only goes on a tile with no solid actor; a non-solid one
+     * (glyphs) also goes under creatures. A tile that already holds a live one
+     * of the same actor is skipped, so recasting doesn't stack them.
      * @param {Actor} caster
      * @param {Object} effect
-     * @param {Object} spell
+     * @param {{x: number, y: number}} origin
+     * @param {number} radius - Steps from the origin, diagonals included
      * @returns {number} How many appeared
      */
-    summonAroundCaster(caster, effect, spell) {
+    summonActors(caster, effect, origin, radius) {
         const entityManager = this.entityManager;
         let pool;
         if (effect.summon === true) {
@@ -177,16 +179,20 @@ export const DungeonEngineSpellcasting = {
         }
         if (!entityManager || pool.length === 0) return 0;
 
-        const min = effect.summon_min ?? 2;
-        const max = Math.max(min, effect.summon_max ?? 4);
-        const count = min + Math.floor(ROT.RNG.getUniform() * (max - min + 1));
-        const radius = effect.summon_radius ?? (spell.delivery === 'burst' ? spell.radius ?? DEFAULT_BURST_RADIUS : 1);
-        const open = this.floodAroundCaster(caster, radius)
-            .filter(({ x, y }) => !entityManager.getSolidActorAt(x, y));
+        let count = Infinity;
+        if (!effect.summon_all) {
+            const min = effect.summon_min ?? 2;
+            const max = Math.max(min, effect.summon_max ?? 4);
+            count = min + Math.floor(ROT.RNG.getUniform() * (max - min + 1));
+        }
+        const isSolid = id => this.currentPrototype?.getActorData(id)?.attributes?.solid !== false;
         let spawned = 0;
-        for (const { x, y } of shuffleArray(open)) {
+        for (const { x, y } of shuffleArray(this.floodAroundCaster(caster, radius, origin))) {
             if (spawned >= count) break;
-            const actor = entityManager.spawnActor(pool[Math.floor(ROT.RNG.getUniform() * pool.length)], x, y);
+            const id = pool[Math.floor(ROT.RNG.getUniform() * pool.length)];
+            if (isSolid(id) && entityManager.getSolidActorAt(x, y)) continue;
+            if (entityManager.getActorsAt(x, y).some(a => a.type === id && !a.isDead)) continue;
+            const actor = entityManager.spawnActor(id, x, y);
             if (!actor) continue;
             if (effect.summon_allied) actor._summoner = caster;
             actor.flash?.();
@@ -197,42 +203,20 @@ export const DungeonEngineSpellcasting = {
     },
 
     /**
-     * Lay `actorId` on every floor tile within `radius` steps of the caster
-     * (floodAroundCaster). A non-solid actor (glyphs) also goes under
-     * creatures, the caster included; a solid one only fills empty tiles.
-     * Tiles that already hold a live `actorId` are skipped.
-     * @param {string} actorId
-     * @param {number} radius - Steps from the caster, diagonals included
-     * @param {Actor} caster
-     * @returns {number} How many actors were placed
-     */
-    fillAroundCaster(actorId, radius, caster) {
-        const entityManager = this.entityManager;
-        const actorData = this.currentPrototype?.getActorData(actorId);
-        if (!entityManager || !actorData) return 0;
-        const underCreatures = actorData.attributes?.solid === false;
-        let placed = 0;
-        for (const { x, y } of this.floodAroundCaster(caster, radius)) {
-            if (entityManager.getSolidActorAt(x, y) && !underCreatures) continue;
-            if (entityManager.getActorsAt(x, y).some(a => a.type === actorId && !a.isDead)) continue;
-            if (entityManager.spawnActor(actorId, x, y)) placed++;
-        }
-        return placed;
-    },
-
-    /**
-     * The floor tiles within `radius` steps of the caster, diagonals included,
-     * flooding outward so the reach doesn't pass through walls. Solid things
-     * that aren't creatures stop the flood; creatures (the caster too) don't.
+     * The floor tiles within `radius` steps of `origin` (the caster unless
+     * given), diagonals included, flooding outward so the reach doesn't pass
+     * through walls. Solid things that aren't creatures stop the flood;
+     * creatures (the caster too) don't.
      * @param {Actor} caster
      * @param {number} radius
-     * @returns {Array<{x: number, y: number}>} Nearest first, the caster's tile included
+     * @param {{x: number, y: number}} [origin]
+     * @returns {Array<{x: number, y: number}>} Nearest first, the origin included
      */
-    floodAroundCaster(caster, radius) {
+    floodAroundCaster(caster, radius, origin = caster) {
         const entityManager = this.entityManager;
         const key = (x, y) => x * 10000 + y;
-        const seen = new Set([key(caster.x, caster.y)]);
-        let frontier = [{ x: caster.x, y: caster.y }];
+        const seen = new Set([key(origin.x, origin.y)]);
+        let frontier = [{ x: origin.x, y: origin.y }];
         const tiles = [];
         for (let step = 0; step <= radius && frontier.length; step++) {
             const next = [];
@@ -392,7 +376,7 @@ export const DungeonEngineSpellcasting = {
     /**
      * Apply a projectile spell's effect where it landed.
      * @param {Actor} caster
-     * @param {Object} effect - The spell's effect: center/radius/outer, fill, tunnel, apply_state, ...
+     * @param {Object} effect - The spell's effect: center/radius/outer, summon, tunnel, apply_state, ...
      * @param {{x: number, y: number}} landingPoint
      * @param {Array} path - The projectile's path, caster excluded
      * @param {Item|null} item
@@ -415,14 +399,18 @@ export const DungeonEngineSpellcasting = {
             }
         }
 
-        // Fill the open ground where the projectile stopped with an actor:
-        // { "fill": "crystal", "fill_radius": 2 } (staff of obstruction).
-        if (effect.fill) this.fillOpenGround(effect.fill, effect.fill_radius ?? 1, caster, path);
-
         // The creature on the landing tile, for the single-target effects.
         const struck = entityManager.getSolidActorAt(x, y);
         const target = struck && struck !== caster && !struck.isDead ? struck : null;
         if (target) this.applyEffectToTarget(caster, effect, target, item);
+
+        // Summon around the last open tile on the path, after the strike so the
+        // newcomers aren't caught in it (staff of obstruction's crystal).
+        if (effect.summon) {
+            const open = [...path].reverse().find(p =>
+                caster.hasFloorAt(p.x, p.y) && !entityManager.getSolidActorAt(p.x, p.y));
+            if (open) this.summonActors(caster, effect, open, effect.summon_radius ?? 1);
+        }
 
         if (effect.tunnel) this.tunnelAlong(caster, landingPoint, effect.tunnel, item);
 
@@ -641,47 +629,5 @@ export const DungeonEngineSpellcasting = {
         }
         entityManager.revealDugArea(cleared);
         this.renderer?.effectRunner?.apply('shatter', caster);
-    },
-
-    /**
-     * Spawn `actorId` over the open ground where a projectile stopped: a flood
-     * from the last tile on the path with no solid actor, out to `radius`,
-     * through floor tiles no solid actor holds. Walls and creatures stop the
-     * flood rather than being filled over.
-     * @param {string} actorId - Actor to spawn on each tile
-     * @param {number} radius - Euclidean reach from the center
-     * @param {Actor} caster - Never filled over
-     * @param {Array<{x: number, y: number}>} path - The projectile's path, caster excluded
-     */
-    fillOpenGround(actorId, radius, caster, path) {
-        const entityManager = this.entityManager;
-        const floorMap = this.mapManager?.floorMap;
-        const isOpen = (x, y) => {
-            if (x === caster.x && y === caster.y) return false;
-            const tile = floorMap?.[y]?.[x];
-            return !!tile && tile.tileId > 0 && !entityManager.getSolidActorAt(x, y);
-        };
-
-        let center = null;
-        for (let i = path.length - 1; i >= 0 && !center; i--) {
-            if (isOpen(path[i].x, path[i].y)) center = path[i];
-        }
-        if (!center) return;
-
-        const seen = new Set([`${center.x},${center.y}`]);
-        const queue = [center];
-        while (queue.length > 0) {
-            const { x, y } = queue.shift();
-            entityManager.spawnActor(actorId, x, y);
-            for (const dir of ALL_DIRS) {
-                const nx = x + dir.dx;
-                const ny = y + dir.dy;
-                const key = `${nx},${ny}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                if (Math.hypot(nx - center.x, ny - center.y) > radius || !isOpen(nx, ny)) continue;
-                queue.push({ x: nx, y: ny });
-            }
-        }
     },
 };

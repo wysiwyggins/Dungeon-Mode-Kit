@@ -398,7 +398,6 @@
     "unidentified_template": "[color] wand",
     "attributes": {
       "magic_polarity": "good",
-      "cast_sound": "magic",
       "charge_stat": "pow",
       "deferred": true,
       "description": "A slender wand.",

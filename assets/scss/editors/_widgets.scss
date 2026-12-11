@@ -279,8 +279,8 @@ body.editor {
         }
         // The preview belongs to the record, so it shares the frame's
         // background instead of reading as a separate side panel.
-        // Narrow: as wide as its small preview canvas, but text (the spell
-        // editor's "Used by" list) wraps at the old side-panel width.
+        // Narrow: as wide as its small preview canvas, but any text wraps at
+        // the old side-panel width.
         .tab-frame .preview-panel {
             background: var(--background);
             width: auto;

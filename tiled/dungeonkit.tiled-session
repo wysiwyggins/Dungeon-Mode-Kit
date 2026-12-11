@@ -65,14 +65,14 @@
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj": {
             "expandedObjectLayers": [
-                8,
+                6,
                 3,
-                6
+                8
             ],
             "scale": 0.3651,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 1001.0955902492468,
+                "x": 1002.4650780608052,
                 "y": 566.9679539852096
             }
         },
@@ -80,11 +80,11 @@
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 0.43521875,
+            "scale": 0.2891,
             "selectedLayer": 1,
             "viewCenter": {
-                "x": 789.2582752925972,
-                "y": 505.49292740719477
+                "x": 754.0643375994466,
+                "y": 913.1788308543755
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj": {
@@ -95,8 +95,8 @@
             "scale": 0.4444,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 799.9549954995499,
-                "y": 587.3087308730874
+                "x": 794.3294329432944,
+                "y": 558.0558055805582
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/hunger_game/map.tmj": {
@@ -127,7 +127,7 @@
             "scale": 0.3975,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 798.74213836478,
+                "x": 797.4842767295597,
                 "y": 598.74213836478
             }
         },
@@ -247,10 +247,10 @@
     "project": "dungeonkit.tiled-project",
     "property.type": "bool",
     "recentFiles": [
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/2.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/default/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/book_page_button_left.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/sewer/map.tmj",

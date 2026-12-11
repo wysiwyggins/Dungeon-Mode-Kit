@@ -448,10 +448,10 @@ export const UIThrowing = {
         // Only breakable explosives (e.g. potions) detonate on throw; non-breakable ones (e.g. powder kegs) require fire
         if (isExplosive && item.hasAttribute('breakable')) {
             // Play break sound (e.g. glass shattering)
-            const breakSound = item.getAttribute('break_sound');
+            const breakSound = this.thrownSound(item, 'break_sound', 'hit');
             if (breakSound) this.engine.playSound(breakSound);
             // Play explode sound (e.g. gas cloud puff) — fire explosions play their own sound in createFireExplosion
-            const explodeSound = item.getAttribute('explode_sound');
+            const explodeSound = this.thrownSound(item, 'explode_sound', 'glass');
             if (explodeSound) this.engine.playSound(explodeSound);
 
             this.createExplosiveCloud(item, landingPoint.x, landingPoint.y);
@@ -510,7 +510,7 @@ export const UIThrowing = {
 
                     if (item.hasAttribute('breakable')) {
                         // Breakable item shatters on miss
-                        const breakSound = item.getAttribute('break_sound');
+                        const breakSound = this.thrownSound(item, 'break_sound', 'hit');
                         if (breakSound) this.engine.playSound(breakSound);
                         this.engine.inputManager?.showMessage(`The ${displayName} shatters! Its contents leak out harmlessly on the ground.`);
                     } else {
@@ -586,7 +586,7 @@ export const UIThrowing = {
                         : item.getAttribute('breakable_on_throw') !== false;
                     if (breaks) {
                         // Play break sound (e.g. glass shattering)
-                        const breakSound = item.getAttribute('break_sound');
+                        const breakSound = this.thrownSound(item, 'break_sound', 'hit');
                         if (breakSound) this.engine.playSound(breakSound);
 
                         // Item is destroyed on impact
@@ -612,7 +612,7 @@ export const UIThrowing = {
             // No hit - item lands at target
             if (item.hasAttribute('breakable')) {
                 // Breakable item shatters on landing
-                const breakSound = item.getAttribute('break_sound');
+                const breakSound = this.thrownSound(item, 'break_sound', 'hit');
                 if (breakSound) this.engine.playSound(breakSound);
                 const displayName = item.getDisplayName ? item.getDisplayName() : item.name;
                 this.engine.inputManager?.showMessage(`You throw the ${displayName}. It shatters! Its contents leak out harmlessly on the ground.`);
@@ -677,6 +677,15 @@ export const UIThrowing = {
         const hasPlatform = this.engine.entityManager?.getActorsAt(x, y)
             .some(a => !a.isDead && a.hasAttribute('platform') && a.hasAttribute('visible'));
         return !hasPlatform;
+    },
+
+    /**
+     * Sound named by a thrown item's attribute, or the fallback when the item
+     * doesn't set it. An explicit null stays silent.
+     */
+    thrownSound(item, key, fallback) {
+        const sound = item.getAttribute(key);
+        return sound === undefined ? fallback : sound;
     },
 
     /**

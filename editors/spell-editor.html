@@ -30,14 +30,6 @@
     <!-- One tab per open spell (scripts/record-tabs.js); the tab opens into the frame. -->
     <div id="spell-tabs" class="tab-strip" role="tablist"></div>
     <div class="tab-frame">
-    <aside id="preview-panel" class="preview-panel">
-        <h3>Projectile</h3>
-        <canvas id="preview-tile" class="preview-tile" width="120" height="90"></canvas>
-        <div class="preview-label" id="preview-note"></div>
-        <h3 class="space-above">Used by</h3>
-        <div id="used-by" class="hint"></div>
-    </aside>
-
     <div id="form-panel" class="form-panel">
         <details class="section" open>
             <summary>Identity</summary>
@@ -49,6 +41,10 @@
                 <div class="field-row">
                     <label>Name</label>
                     <input type="text" id="f-name" placeholder="Fireball" title="Shown in cast messages (&quot;You cast Fireball!&quot;).">
+                </div>
+                <div class="field-row">
+                    <label>Used by</label>
+                    <span id="used-by" class="hint"></span>
                 </div>
             </div>
         </details>
@@ -104,17 +100,6 @@
                     <label>Cast Sound</label>
                     <input type="text" id="f-cast_sound">
                 </div>
-                <div id="projectile-fields">
-                    <div class="sub-section-title space-above">Projectile</div>
-                    <div class="field-row"><label>Tile</label>
-                        <div class="tile-slot" data-target="projectile_tile"><canvas width="40" height="30"></canvas><span class="tile-name">—</span><button class="clear-btn" title="Clear">x</button></div>
-                    </div>
-                    <div class="field-row">
-                        <label>Tint</label>
-                        <input type="color" id="f-tint" value="#ffffff">
-                        <input class="width-medium" type="text" id="f-tint-hex" value="" placeholder="item tint">
-                    </div>
-                </div>
                 <div id="bolt-fields">
                     <div class="field-row">
                         <label id="vfx-label">Bolt VFX</label>
@@ -125,10 +110,25 @@
             </div>
         </details>
 
+        <details class="section" id="projectile-fields" open>
+            <summary>Projectile</summary>
+            <div class="section-body">
+                <div class="field-row"><label>Tile</label>
+                    <div class="tile-slot" data-target="projectile_tile" title="Pick the tile shown in flight"><canvas width="40" height="30"></canvas><span class="tile-name">Pick a tile…</span><button class="clear-btn" title="Clear">x</button></div>
+                </div>
+                <div class="inherit-note" id="projectile-tile-note"></div>
+                <div class="field-row">
+                    <label>Tint</label>
+                    <input type="color" id="f-tint" value="#ffffff">
+                    <input class="width-medium" type="text" id="f-tint-hex" value="" placeholder="item tint">
+                </div>
+            </div>
+        </details>
+
         <details class="section" open>
             <summary>Effect</summary>
             <div class="section-body">
-                <div class="hint">What happens where the spell lands. Fill in any combination; blank fields are left out.</div>
+                <div class="hint">What the spell does. Fill in any combination; blank fields are left out.</div>
 
                 <div id="bolt-payload">
                     <div class="field-row">
@@ -138,48 +138,63 @@
                 </div>
 
                 <div id="projectile-payload">
-                    <div id="spawn-payload">
-                    <div class="sub-section-title">Spawn</div>
-                    <div class="field-row landing-only">
-                        <label>Center</label>
-                        <input type="text" id="p-center" title="Actor spawned on the landing tile.">
-                    </div>
-                    <div class="field-row landing-only">
-                        <label>Radius</label>
-                        <input type="number" id="p-radius" min="0" title="Spawn the outer actor on every tile within this radius.">
-                    </div>
-                    <div class="field-row landing-only">
-                        <label>Outer</label>
-                        <input type="text" id="p-outer" title="Actor spawned in the radius. Blank: same as center.">
-                    </div>
-                    <div class="field-row">
-                        <label>Fill</label>
-                        <input type="text" id="p-fill" title="Actor flooded over open ground where the projectile stopped (walls contain it).">
-                    </div>
-                    <div class="field-row">
-                        <label>Fill Radius</label>
-                        <input type="number" id="p-fill_radius" min="0" step="0.5" placeholder="1">
-                    </div>
-                    <div class="hint" id="fill-hint"></div>
-                    <div class="field-row area-only">
-                        <label>Summon</label>
-                        <input type="text" id="p-summon" placeholder="none" title="Creatures called up next to the caster: true for the floor's random actors, an actor id, or a JSON list of ids.">
-                    </div>
-                    <div class="field-row area-only">
-                        <label>Summon Count</label>
-                        <input class="width-small" type="number" id="p-summon_min" min="1" placeholder="2" title="Fewest creatures summoned.">
-                        <input class="width-small" type="number" id="p-summon_max" min="1" placeholder="4" title="Most creatures summoned.">
-                    </div>
-                    <div class="field-row area-only">
-                        <label>Summon Radius</label>
-                        <input type="number" id="p-summon_radius" min="1" placeholder="burst radius, else 1" title="Steps from the caster the summons can appear. Walls contain it.">
-                    </div>
-                    <div class="checkbox-grid area-only space-below" id="area-flags"></div>
-                    <div class="field-row landing-only">
-                        <label>Tunnel</label>
-                        <input type="number" id="p-tunnel" min="1" title="Bore through up to this many breakable wall tiles.">
+                    <div class="landing-only">
+                        <div class="sub-section-title">Where it lands</div>
+                        <div class="field-row">
+                            <label>Center</label>
+                            <input type="text" id="p-center" title="Actor spawned on the landing tile.">
+                        </div>
+                        <div class="field-row">
+                            <label>Outer</label>
+                            <input type="text" id="p-outer" title="Actor spawned around the landing tile. Blank: same as center.">
+                        </div>
+                        <div class="field-row">
+                            <label>Spread Radius</label>
+                            <input type="number" id="p-radius" min="0" title="Spawn the outer actor on every tile within this radius of the landing tile.">
+                        </div>
+                        <div class="field-row">
+                            <label>Tunnel</label>
+                            <input type="number" id="p-tunnel" min="1" title="Bore through up to this many breakable wall tiles.">
+                        </div>
+                        <div class="checkbox-grid space-below" id="landing-flags"></div>
                     </div>
 
+                    <div class="area-only">
+                        <div class="sub-section-title">Around the caster</div>
+                        <div class="checkbox-grid space-below" id="area-flags"></div>
+                    </div>
+
+                    <div class="sub-section-title">Summon</div>
+                    <div class="field-row">
+                        <label>Summon</label>
+                        <select id="p-summon_mode">
+                            <option value="">nothing</option>
+                            <option value="random">the floor's random monsters</option>
+                            <option value="actors">these actors</option>
+                        </select>
+                    </div>
+                    <div id="summon-fields">
+                        <div id="summon-actor-fields">
+                            <div id="summon-actor-list" class="dynamic-list"></div>
+                            <button class="add-btn" id="btn-add-summon-actor">+ Add Actor</button>
+                        </div>
+                        <div class="field-row space-above">
+                            <label>Count</label>
+                            <input class="width-small" type="number" id="p-summon_min" min="1" placeholder="2" title="Fewest actors summoned.">
+                            <input class="width-small" type="number" id="p-summon_max" min="1" placeholder="4" title="Most actors summoned.">
+                        </div>
+                        <div class="field-row">
+                            <label>Radius</label>
+                            <input type="number" id="p-summon_radius" min="0" placeholder="1">
+                        </div>
+                        <div class="field-row">
+                            <label></label>
+                            <span class="checkbox-row">
+                                <label class="label-auto" title="summon_all"><input type="checkbox" id="p-summon_all"> Every open tile</label>
+                                <label class="label-auto" title="summon_allied"><input type="checkbox" id="p-summon_allied"> Side with the caster</label>
+                            </span>
+                        </div>
+                        <div class="hint" id="summon-hint"></div>
                     </div>
 
                     <div class="sub-section-title space-above" id="creature-payload-title">Struck creature</div>
@@ -237,15 +252,18 @@ const PAYLOAD_FLAGS = {
     alert_target: 'Alert (hunt the caster)',
     dominate_target: 'Dominate (join the caster)',
     beckon_target: 'Beckon (pull closer)',
-    blink_self: 'Blink caster to landing',
     clone_target: 'Clone target',
     polymorph_target: 'Polymorph'
 };
 
+// Projectile-only boolean effect keys, about the landing tile rather than a creature.
+const LANDING_FLAGS = {
+    blink_self: 'Blink caster to landing'
+};
+
 // Area-only boolean effect keys (castAreaSpell in engine/dungeon-engine/spellcasting.js).
 const AREA_FLAGS = {
-    shatter: 'Shatter breakable walls',
-    summon_allied: 'Summons side with the caster'
+    shatter: 'Shatter breakable walls'
 };
 
 // Deliveries with no aim (core/spells.js AREA_DELIVERIES).
@@ -253,9 +271,10 @@ const isArea = delivery => delivery === 'burst' || delivery === 'sight' || deliv
 
 // Effect keys that have their own field; anything else round-trips through
 // "Other effect keys" so nothing the engine learns later is dropped here.
-const TYPED_PAYLOAD = ['bolt_damage', 'center', 'radius', 'outer', 'fill', 'fill_radius',
+const TYPED_PAYLOAD = ['bolt_damage', 'center', 'radius', 'outer',
     'tunnel', 'apply_state', 'target_effect', 'summon', 'summon_min', 'summon_max', 'summon_radius',
-    ...Object.keys(PAYLOAD_FLAGS), ...Object.keys(AREA_FLAGS)];
+    'summon_all', 'summon_allied',
+    ...Object.keys(PAYLOAD_FLAGS), ...Object.keys(LANDING_FLAGS), ...Object.keys(AREA_FLAGS)];
 
 const state = {
     spells: {}, protoSpells: {}, mergedSpells: {},
@@ -376,6 +395,19 @@ function addKVRow(containerId, key, val) {
     document.getElementById(containerId).appendChild(row);
 }
 
+/** One actor in the summon list: an actor ref input and a remove button. */
+function addSummonActorRow(id) {
+    const row = document.createElement('div');
+    row.className = 'list-item';
+    row.innerHTML = '<input type="text"><button class="remove-btn">x</button>';
+    const inp = row.querySelector('input');
+    inp.value = id ?? '';
+    row.querySelector('button').addEventListener('click', () => { row.remove(); update(); });
+    document.getElementById('summon-actor-list').appendChild(row);
+    RefFields.attach(inp, 'actor');
+    return inp;
+}
+
 function parseValue(str) {
     if (str === 'true') return true;
     if (str === 'false') return false;
@@ -418,7 +450,7 @@ function populateForm(key, spell = {}) {
     setVal('f-tint', spell.projectile?.tint || '#ffffff');
 
     const p = spell.effect || {};
-    for (const k of ['bolt_damage', 'center', 'radius', 'outer', 'fill', 'fill_radius', 'tunnel']) {
+    for (const k of ['bolt_damage', 'center', 'radius', 'outer', 'tunnel']) {
         setVal('p-' + k, p[k]);
     }
     // apply_state is a state name, or { state, duration }.
@@ -427,11 +459,16 @@ function populateForm(key, spell = {}) {
     setVal('p-apply_duration', typeof applied === 'object' && applied ? applied.duration : undefined);
     document.getElementById('target-effect-list').innerHTML = '';
     for (const [k, v] of Object.entries(p.target_effect || {})) addKVRow('target-effect-list', k, v);
-    for (const cb of document.querySelectorAll('#payload-flags input, #area-flags input')) cb.checked = !!p[cb.value];
-    setVal('p-summon', p.summon === undefined ? '' : typeof p.summon === 'string' ? p.summon : JSON.stringify(p.summon));
+    for (const cb of document.querySelectorAll('#payload-flags input, #landing-flags input, #area-flags input')) cb.checked = !!p[cb.value];
+    // summon: true (the floor's random monsters), an actor id, or a list of ids.
+    setVal('p-summon_mode', p.summon === true ? 'random' : p.summon ? 'actors' : '');
+    document.getElementById('summon-actor-list').innerHTML = '';
+    if (p.summon && p.summon !== true) for (const id of [].concat(p.summon)) addSummonActorRow(id);
     setVal('p-summon_min', p.summon_min ?? '');
     setVal('p-summon_max', p.summon_max ?? '');
     setVal('p-summon_radius', p.summon_radius ?? '');
+    document.getElementById('p-summon_all').checked = !!p.summon_all;
+    document.getElementById('p-summon_allied').checked = !!p.summon_allied;
     // A pool is an actor id or type, a list of them, or { floors } (docs/ITEMS.md).
     const pool = p.polymorph_target;
     setVal('p-polymorph_pool', pool === true || pool === undefined ? '' : typeof pool === 'string' ? pool : JSON.stringify(pool));
@@ -471,22 +508,26 @@ function readForm() {
 
     // Only the fields for the chosen delivery are read: a bolt ignores the
     // projectile effect (strikeAlongBolt) and vice versa, and an area spell
-    // only reads fill and the per-creature effects (applyEffectToTarget).
+    // reads summon, shatter and the per-creature effects (applyEffectToTarget).
     const effect = {};
     if (delivery === 'bolt') {
         if (num('p-bolt_damage') !== undefined) effect.bolt_damage = num('p-bolt_damage');
     } else {
         if (area) {
-            if (val('p-fill')) effect.fill = val('p-fill');
-            if (num('p-fill_radius') !== undefined) effect.fill_radius = num('p-fill_radius');
             for (const cb of document.querySelectorAll('#area-flags input:checked')) effect[cb.value] = true;
-            if (val('p-summon')) {
-                effect.summon = parseValue(val('p-summon'));
-                for (const k of ['summon_min', 'summon_max', 'summon_radius']) if (num('p-' + k) !== undefined) effect[k] = num('p-' + k);
-            }
         } else {
-            for (const k of ['center', 'outer', 'fill']) if (val('p-' + k)) effect[k] = val('p-' + k);
-            for (const k of ['radius', 'fill_radius', 'tunnel']) if (num('p-' + k) !== undefined) effect[k] = num('p-' + k);
+            for (const k of ['center', 'outer']) if (val('p-' + k)) effect[k] = val('p-' + k);
+            for (const k of ['radius', 'tunnel']) if (num('p-' + k) !== undefined) effect[k] = num('p-' + k);
+            for (const cb of document.querySelectorAll('#landing-flags input:checked')) effect[cb.value] = true;
+        }
+        const summon = readSummon();
+        if (summon !== undefined) {
+            effect.summon = summon;
+            const all = document.getElementById('p-summon_all').checked;
+            if (all) effect.summon_all = true;
+            const counts = all ? ['summon_radius'] : ['summon_min', 'summon_max', 'summon_radius'];
+            for (const k of counts) if (num('p-' + k) !== undefined) effect[k] = num('p-' + k);
+            if (document.getElementById('p-summon_allied').checked) effect.summon_allied = true;
         }
         if (val('p-apply_state')) {
             const duration = num('p-apply_duration');
@@ -500,6 +541,15 @@ function readForm() {
     Object.assign(effect, readKVList('other-payload-list') || {});
     spell.effect = effect;
     return spell;
+}
+
+/** The summon value the form describes: true, one actor id, a list of them, or undefined for none. */
+function readSummon() {
+    const mode = val('p-summon_mode');
+    if (mode === 'random') return true;
+    if (mode !== 'actors') return undefined;
+    const ids = [...document.querySelectorAll('#summon-actor-list input')].map(i => i.value.trim()).filter(Boolean);
+    return ids.length === 0 ? undefined : ids.length === 1 ? ids[0] : ids;
 }
 
 // ---- Derived views ----
@@ -530,28 +580,17 @@ function tileCoords(ref) {
 
 const tileLabel = ref => ref && typeof ref === 'object' ? `${ref.x},${ref.y}` : ref;
 
-function drawProjectile() {
-    const canvas = document.getElementById('preview-tile');
+/** Draw a tile ref onto a canvas, multiplied by `tint` (as the projectile flies). */
+function drawTintedTile(canvas, ref, tint) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const note = document.getElementById('preview-note');
-    if (val('f-delivery') === 'bolt') {
-        note.textContent = val('f-vfx') ? `Bolt: plays ${val('f-vfx')}.` : 'Bolt: no vfx set.';
-        return;
-    }
-    if (isArea(val('f-delivery'))) {
-        note.textContent = val('f-vfx') ? `Area: plays ${val('f-vfx')} on the caster.` : 'Area: no projectile.';
-        return;
-    }
-    const coords = tileCoords(state.projectileTile);
-    note.textContent = state.projectileTile ? tileLabel(state.projectileTile) : 'No tile: inherits the item type\'s projectile_tile, else the item\'s own tile.';
+    const coords = tileCoords(ref);
     if (!coords || !state.spritesheetImg) return;
     const off = document.createElement('canvas');
     off.width = TILE_W; off.height = TILE_H;
     const octx = off.getContext('2d');
     const src = [state.spritesheetImg, coords[0] * TILE_W, coords[1] * TILE_H, TILE_W, TILE_H, 0, 0, TILE_W, TILE_H];
     octx.drawImage(...src);
-    const tint = val('f-tint-hex');
     if (tint) {
         octx.globalCompositeOperation = 'multiply';
         octx.fillStyle = tint;
@@ -574,31 +613,31 @@ function renderUsedBy() {
         .map(([id]) => id).sort();
     const el = document.getElementById('used-by');
     el.innerHTML = '';
-    if (!items.length && !personalities.length) { el.textContent = 'Nothing references this spell.'; return; }
-    for (const id of items) {
-        const a = document.createElement('a');
-        a.href = `item-editor.html?item=${encodeURIComponent(id)}`;
-        a.textContent = id;
-        el.appendChild(a);
-        el.appendChild(document.createElement('br'));
-    }
-    for (const id of personalities) {
-        el.appendChild(document.createTextNode(`${id} (personality)`));
-        el.appendChild(document.createElement('br'));
-    }
+    if (!items.length && !personalities.length) { el.textContent = 'nothing yet'; return; }
+    const parts = [
+        ...items.map(id => {
+            const a = document.createElement('a');
+            a.href = `item-editor.html?item=${encodeURIComponent(id)}`;
+            a.textContent = id;
+            return a;
+        }),
+        ...personalities.map(id => document.createTextNode(`${id} (personality)`)),
+    ];
+    parts.forEach((node, i) => {
+        if (i > 0) el.appendChild(document.createTextNode(', '));
+        el.appendChild(node);
+    });
 }
 
+/** The projectile tile slot doubles as its preview: the tile, tinted as it flies. */
 function updateTileSlot() {
     const slot = document.querySelector('.tile-slot[data-target="projectile_tile"]');
-    const canvas = slot.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    slot.querySelector('.tile-name').textContent = tileLabel(state.projectileTile) || '—';
-    const coords = tileCoords(state.projectileTile);
-    if (coords && state.spritesheetImg) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(state.spritesheetImg, coords[0] * TILE_W, coords[1] * TILE_H, TILE_W, TILE_H, 0, 0, canvas.width, canvas.height);
-    }
+    drawTintedTile(slot.querySelector('canvas'), state.projectileTile, val('f-tint-hex'));
+    slot.querySelector('.tile-name').textContent = tileLabel(state.projectileTile) || 'Pick a tile…';
+    slot.querySelector('.clear-btn').style.display = state.projectileTile ? '' : 'none';
+    // The fallbacks in animateSpellProjectile (engine/dungeon-engine/spellcasting.js).
+    document.getElementById('projectile-tile-note').textContent = state.projectileTile ? ''
+        : "None: the item's projectile_tile, else the item's own tile.";
 }
 
 function update() {
@@ -610,11 +649,21 @@ function update() {
     show('projectile-payload', !bolt);
     document.querySelectorAll('.landing-only').forEach(el => { el.style.display = area ? 'none' : ''; });
     document.querySelectorAll('.area-only').forEach(el => { el.style.display = area ? '' : 'none'; });
-    document.getElementById('p-fill').title = area
-        ? 'Actor laid on the floor around the caster (walls contain it). Non-solid actors also go under creatures.'
-        : 'Actor flooded over open ground where the projectile stopped (walls contain it).';
-    document.getElementById('p-fill_radius').placeholder = area ? (delivery === 'burst' ? 'radius' : '5') : '1';
-    document.getElementById('fill-hint').textContent = area ? 'Steps from the caster. Blank: the burst radius.' : '';
+    const summonMode = val('p-summon_mode');
+    show('summon-fields', !!summonMode);
+    show('summon-actor-fields', summonMode === 'actors');
+    if (summonMode === 'actors' && !document.querySelector('#summon-actor-list .list-item')) addSummonActorRow('');
+    // Aimed spells fall back to 'magic' (castSpell); area spells play nothing,
+    // since reading the scroll already made a sound.
+    document.getElementById('f-cast_sound').placeholder = area ? 'none (the scroll already made one)' : 'magic';
+    const summonAll = document.getElementById('p-summon_all').checked;
+    document.getElementById('p-summon_min').disabled = summonAll;
+    document.getElementById('p-summon_max').disabled = summonAll;
+    document.getElementById('p-summon_radius').placeholder = delivery === 'burst' ? 'radius' : '1';
+    document.getElementById('summon-hint').textContent = (area
+        ? 'Steps from the caster. Blank: the burst radius, else 1.'
+        : 'Steps from where the projectile stopped. Blank: 1.')
+        + ' Walls contain it. Non-solid actors also go under creatures.';
     show('bolt-fields', bolt || area);
     show('bolt-payload', bolt);
     show('aim-fields', !area);
@@ -628,7 +677,6 @@ function update() {
         : delivery === 'level' ? 'Unused: a level spell reaches the whole level.'
         : '';
     updateTileSlot();
-    drawProjectile();
     updateVfxHint();
     renderUsedBy();
     const key = val('spell-key') || 'new_spell';
@@ -646,7 +694,7 @@ function initStaticControls() {
         label.innerHTML = `<input type="checkbox" value="${token}"> ${token}`;
         filter.appendChild(label);
     }
-    for (const [gridId, flagMap] of [['payload-flags', PAYLOAD_FLAGS], ['area-flags', AREA_FLAGS]]) {
+    for (const [gridId, flagMap] of [['payload-flags', PAYLOAD_FLAGS], ['landing-flags', LANDING_FLAGS], ['area-flags', AREA_FLAGS]]) {
         const grid = document.getElementById(gridId);
         for (const [key, text] of Object.entries(flagMap)) {
             const label = document.createElement('label');
@@ -667,7 +715,7 @@ function initRefFields() {
     // Path-drawing effects are labelled so they stand out in the dropdown.
     RefFields.define('vfx', { file: 'vfx.json', names: () => keysOf(state.effects),
         label: k => drawsAlongPath(k) ? `${k} (draws along path)` : k });
-    const refs = { 'p-center': 'actor', 'p-outer': 'actor', 'p-fill': 'actor',
+    const refs = { 'p-center': 'actor', 'p-outer': 'actor',
         'p-apply_state': 'state', 'f-cast_sound': 'sound', 'f-vfx': 'vfx' };
     for (const [id, src] of Object.entries(refs)) RefFields.attach(document.getElementById(id), src);
 }
@@ -702,11 +750,16 @@ function initEventListeners() {
     document.getElementById('f-tint').addEventListener('input', e => setVal('f-tint-hex', e.target.value));
 
     const slot = document.querySelector('.tile-slot[data-target="projectile_tile"]');
-    slot.querySelector('canvas').addEventListener('click', () => TilePicker.open({
+    slot.addEventListener('click', () => TilePicker.open({
         current: state.projectileTile, label: 'projectile tile',
         onPick: tile => { state.projectileTile = tile; update(); }
     }));
-    slot.querySelector('.clear-btn').addEventListener('click', () => { state.projectileTile = null; update(); });
+    slot.querySelector('.clear-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        state.projectileTile = null;
+        update();
+    });
+    document.getElementById('btn-add-summon-actor').addEventListener('click', () => { addSummonActorRow('').focus(); update(); });
 
     document.getElementById('btn-copy').addEventListener('click', () => {
         const key = val('spell-key') || 'new_spell';

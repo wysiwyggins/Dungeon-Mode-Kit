@@ -106,7 +106,7 @@ Sounds are primarily wired through JSON data files. The engine reads these attri
 | `break_sound` | Breakable item shatters on throw impact | none | `"glass"` |
 | `explode_sound` | Explosive+breakable item detonates into a cloud on throw (non-fire) | none | `"gas"` |
 | `use_sound` | Player uses/consumes the item | `"tone1"` | `"heal"`, `"swallow"`, `"magic"` |
-| `cast_sound` | Spell item is cast (targeted spells) | `"fireball"` | `"fireball"` |
+| `cast_sound` | Spell item is cast (targeted spells) | `"magic"` | `"fireball"` |
 | `pickup_sound` | Item is picked up from the ground | none | `"pickup"` |
 
 ```json

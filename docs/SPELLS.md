@@ -1,6 +1,6 @@
 # Spells
 
-A spell is an entry in `data/spells.json` that describes a chain of effects an actor can trigger, usually via an item verb. Each spell says how it travels (`delivery`), what it looks and sounds like (`projectile`, `vfx`, `cast_sound`), and what it does when it hits (`effect`). A projectile stops at the first thing in its path, while a bolt passes through everything in a line. A projectile shows its `projectile` tile in flight. A bolt draws its `vfx` along the line, and an area spell plays its `vfx` once on the caster. Some spells affect an area where they land, set by their `effect`. Fireball uses `radius` to spread fire around the tile it hits, and Obstruction uses `fill_radius` to fill nearby tiles with crystal. Three more deliveries need no aim at all. A `burst` hits every creature within its `radius` of the caster, a `sight` spell hits every creature the caster can see, and a `level` spell hits every creature on the level. `affects` can narrow any of them to the caster's enemies or allies. Area spells can also lay actors on the floor, break walls or summon creatures. Staffs, wands, scrolls and some monster personalities use a spell by naming it, as in `"spell": "fireball"`, so several items can share one spell without copying its details. The engine turns the spell into regular item attributes such as `spell_effect` and `projectile_tile`. An item's own attributes win over its spell's, so you can change one part of a spell for a single item and leave the rest alone. In this file `effect` means what the spell does in the game. Purely visual effects live in `data/vfx.json`.
+A spell is an entry in `data/spells.json` that describes a chain of effects an actor can trigger, usually via an item verb. Each spell says how it travels (`delivery`), what it looks and sounds like (`projectile`, `vfx`, `cast_sound`), and what it does when it hits (`effect`). A projectile stops at the first thing in its path, while a bolt passes through everything in a line. A projectile shows its `projectile` tile in flight. A bolt draws its `vfx` along the line, and an area spell plays its `vfx` once on the caster. Some spells affect an area where they land, set by their `effect`. Fireball uses `radius` to spread fire around the tile it hits, and Obstruction summons crystal onto every open tile nearby. Three more deliveries need no aim at all. A `burst` hits every creature within its `radius` of the caster, a `sight` spell hits every creature the caster can see, and a `level` spell hits every creature on the level. `affects` can narrow any of them to the caster's enemies or allies. Area spells can also break walls, and any spell that isn't a bolt can summon actors. Staffs, wands, scrolls and some monster personalities use a spell by naming it, as in `"spell": "fireball"`, so several items can share one spell without copying its details. The engine turns the spell into regular item attributes such as `spell_effect` and `projectile_tile`. An item's own attributes win over its spell's, so you can change one part of a spell for a single item and leave the rest alone. In this file `effect` means what the spell does in the game. Purely visual effects live in `data/vfx.json`.
 
 ```json
 "fireball": {
@@ -58,7 +58,7 @@ A spell is an entry in `data/spells.json` that describes a chain of effects an a
 | `target_filter` | What aiming cycles through (see [Aiming in ITEMS.md](ITEMS.md#aiming)) |
 | `projectile` | The tile and tint a projectile flies as |
 | `vfx` | Drawn along a bolt, or played once on the caster of an area spell |
-| `cast_sound` | Played when cast. Area spells play none unless it's set, since reading a scroll already makes a sound |
+| `cast_sound` | Played when cast. Aimed spells default to `magic`. Area spells play none unless it's set, since reading a scroll already makes a sound |
 | `effect` | What the spell does (below) |
 
 ## Effects
@@ -67,7 +67,6 @@ A spell's `effect` combines any of these.
 
 **Where a projectile lands:**
 - `center`, `outer` and `radius` spawn actors around the landing tile, like fireball's flames.
-- `fill` and `fill_radius` flood an actor over the open ground there, like obstruction's crystal.
 - `tunnel` bores through breakable walls toward the aim point.
 - `blink_self` moves the caster to the landing tile.
 
@@ -81,9 +80,13 @@ A spell's `effect` combines any of these.
 A projectile applies these to the creature it hits. An area spell applies them to every creature it reaches.
 
 **Around the caster (area spells):**
-- `fill` lays an actor on the floor nearby, like sanctuary's glyphs. A non-solid actor can go under creatures.
 - `shatter` breaks every breakable wall in the area.
-- `summon` calls up creatures. Set it to `true` for the floor's random monsters, or name actors. `summon_min`, `summon_max` and `summon_radius` set how many and how far. `summon_allied` makes them fight for the caster, as the scroll of swarming's insects do.
+
+**Summoning (area spells and projectiles):**
+- `summon` puts actors on open tiles around the caster, or around where a projectile stopped. Set it to `true` for the floor's random monsters, or name one actor or a list of them.
+- `summon_min` and `summon_max` set how many appear (default 2–4). `summon_all` puts one on every open tile instead, like sanctuary's glyphs and obstruction's crystal. `summon_radius` sets how far out they can appear.
+- Walls contain the spread. A non-solid actor can also go under creatures, and a tile that already holds the same actor is skipped.
+- `summon_allied` makes them fight for the caster, as the scroll of swarming's insects do.
 
 **Along a bolt:** `bolt_damage` hurts every creature on the line.
 

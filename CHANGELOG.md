@@ -15,6 +15,13 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **Spell editor streamlined.** The preview pane is gone, the projectile's tile and tint have their own section with a tinted tile slot, and "Used by" sits under the name. Effect fields are grouped by where they act, and summon picks actors from a list.
+- **Spells default to the magic sound.** An aimed spell with no `cast_sound` now plays `magic` instead of `fire`, so spells and the wand type no longer restate it.
+- **`fill` is now part of `summon`.** A spell's `summon` now works for projectiles as well as area spells, and `summon_all` puts one actor on every open tile, which replaces `fill` and `fill_radius`. Sanctuary and obstruction use it, and the spell editor shows one set of summon fields.
+- **Thrown spikes sound like a hit.** A spike that hits an actor now plays `hit` instead of the faint `tap2`.
+
+- **Default sounds for thrown items that break.** A thrown item with no `break_sound` now plays `hit` when it breaks, and a breakable explosive with no `explode_sound` plays `glass` when it bursts. Setting either to null keeps it silent.
+
 - **Type looks in the editors.** The actor and item editors show the tiles, tint and flips a record inherits from its type, marked as inherited, in the tile slots and previews. Picking a different one saves an override, and saving never copies the type's values onto the record.
 - **Editor look.** Editor names are now page tabs that open into a framed page, and the prototype editor's floors and each editor's open records are tabs opening into their own box. Border weight and corner rounding show how deeply a box is nested, and the innermost level uses a fill instead of a border.
 - **Falls land beneath where they started.** Actors and items that fall through an abyss or collapsed floor land on the nearest free tile to the matching spot on the floor below, scaled if the floors differ in size, instead of a random tile.
