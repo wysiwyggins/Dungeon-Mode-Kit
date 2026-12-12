@@ -1338,7 +1338,8 @@
     "attributes": {
       "display_inventory": true,
       "paint_tile": "WHITE_DOOR_TOP",
-      "container": true
+      "container": true,
+      "opaque": false
     },
     "default_items": [
       "key"
