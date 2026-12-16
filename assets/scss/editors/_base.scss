@@ -99,15 +99,11 @@ body.editor {
         .editor-nav-workspace {
             margin-left: auto;
             color: var(--text-muted);
-            // Same box as the Playtest button beside it (vertical padding plus
-            // an invisible border), so their text shares a baseline.
             padding: $space-small 0;
             border: $inner-border-width solid transparent;
-            // font-family: the game's global strong rule (main.scss) is a serif.
             strong { color: var(--accent); font-weight: normal; font-family: inherit; }
             strong.none { color: var(--text-muted); font-style: italic; }
         }
-        // Playtest is styled as a button in _buttons.scss.
     }
 
     // ---- Header bar ----
