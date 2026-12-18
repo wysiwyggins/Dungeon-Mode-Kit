@@ -329,7 +329,9 @@ You can also compare a stat:
 
 `actor` is `"player"` or an actor id. `op` can be `>`, `>=`, `<`, `<=`, `==` or `!=`. Instead of `stat` you can use `treasure` with a treasure name, or a list of names to add together, like `["gold nugget", "thaler coin"]`.
 
-`win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory. Without `via`, the run is won as soon as the conditions are met, unless the prototype has a `next_level` and the floor has a down stairway or portal to reach it.
+`win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory. With `"via": "exit"`, the last floor (the only floor of a single-level prototype) gets a down stairway, and taking it wins. Its `conditions` are optional: if there are any, they must all hold first, or the player is told they can't leave yet (`locked_message` changes the text). A prototype with a `next_level` leads there instead and never wins this way. Without `via`, the run is won as soon as the conditions are met, unless the prototype has a `next_level` and the floor has a down stairway or portal to reach it.
+
+A level you win by walking out of it, with no goal item, is `"goal_item": null, "win_state": { "via": "exit" }`.
 
 ### Default goal
 

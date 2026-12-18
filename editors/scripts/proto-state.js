@@ -4,7 +4,7 @@
    Extracted from prototype-editor.html. These files are plain <script> src
    includes (no bundler) and share one global scope; load order matters:
    editor-constants -> workspace -> proto-state -> proto-widgets ->
-   biome-sections -> proto-sections -> proto-workspace -> proto-render. The final file calls init(). Do not wrap in
+   biome-sections -> proto-sections -> proto-guided -> proto-workspace -> proto-render. The final file calls init(). Do not wrap in
    IIFEs — cross-file references rely on the shared top-level scope.
 
    Shared engine vocabulary (CATEGORY_KEYS, GEN_TYPES, DECORATION_PATTERNS)

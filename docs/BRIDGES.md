@@ -11,7 +11,7 @@ Bridge generation lives entirely in the Architect (`generateBridges` in `archite
 A rope bridge is a straight line of walkable tiles that spans an **abyss** from one solid shore to the opposite shore — `walkable floor → bridge tiles → walkable floor`. A single abyss can carry two crossings on opposite axes that meet in a `+` **intersection** (see [Intersecting crossings](#intersecting-crossings)). Each bridge tile becomes a `rope_bridge` actor (see `data/actors.json`), which is:
 
 | Attribute | Value | Meaning |
-|-----------|-------|---------|
+| ----------- | ------- | --------- |
 | `solid` | `false` | actors can enter the tile |
 | `platform` | `true` | provides footing over a void (no floor beneath) |
 | `flammable` | `true` | can burn (fire destroys the crossing) |
@@ -32,10 +32,7 @@ All abyss cells are flood-filled (4-directional) into connected components. Each
 
 ### 2. Find full-cross-section crossings
 
-For each blob, candidate crossings are found by scanning within its bounding box:
-
-- **Horizontal:** for each row, the abyss run must equal the blob's **full horizontal cross-section on that row** (`startX === rowMinX && endX === rowMaxX`, one solid band).
-- **Vertical:** symmetric, per column.
+For each blob, candidate crossings are found by scanning within its bounding box. For each row, the abyss run must equal the blob's full horizontal cross-section on that row (`startX === rowMinX && endX === rowMaxX`, one solid band). Vertical: symmetric, per column.
 
 A minimum length of `max(2, ceil(blobWidth * 0.4))` rejects thin corner rows.
 

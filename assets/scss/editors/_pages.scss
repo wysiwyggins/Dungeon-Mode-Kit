@@ -239,6 +239,39 @@ body.editor {
         }
         .new-ws-buttons { @include row; justify-content: flex-end; margin-top: $space-large; }
         .new-ws-import { margin-right: auto; }   // a different way in, set apart from Cancel/Create
+
+        // Guided mode (proto-guided.js): one column of question cards, each
+        // answered card followed by the sections its answer revealed.
+        .form-sections.guided { column-width: auto; max-width: 520px; }
+        .guided-progress { @include note($italic: true); margin-bottom: $space; }
+        .guided-step {
+            @include card;
+            @include inner-box;
+            margin-bottom: $space;
+            &.open { border-color: var(--accent); }
+        }
+        .guided-step-head { @include row; }
+        .guided-step-number { @include heading($font-size, $bold: true); }
+        .guided-step-question { font-weight: bold; }
+        .guided-step.done .guided-step-question { font-weight: normal; color: var(--text-muted); }
+        .guided-step-summary { margin-left: auto; }
+        .guided-step-body { margin-top: $space; }
+        .guided-step-actions { @include row; justify-content: flex-end; margin-top: $space; }
+        .guided-choices {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: $space;
+            margin-top: $space;
+        }
+        .guided-choice {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: $space-small;
+            text-align: left;
+            &.selected { border-color: var(--accent); }
+        }
+        .guided-choice-hint { @include note; }
     }
 
     // ---- Sound player ----

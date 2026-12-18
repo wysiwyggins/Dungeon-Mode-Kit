@@ -45,6 +45,9 @@ function renderFloorTabs() {
     const hint = document.getElementById('floor-hint');
     hint.textContent = '';
     if (!state.proto) return;
+    // Guided mode (proto-guided.js) works on the prototype as a whole; per-floor
+    // maps are uploaded from its Maps section, so there are no floor tabs.
+    if (isGuided()) { state.activeFloor = 'proto'; return; }
 
     const protoTab = el('button', { class: 'floor-tab tab proto-tab' + (state.activeFloor === 'proto' ? ' active' : '') }, 'Defaults');
     protoTab.addEventListener('click', () => { state.activeFloor = 'proto'; render(); });
@@ -138,7 +141,10 @@ function clearFloorOverride(f) {
 function renderForm() {
     const root = document.getElementById('form-sections');
     root.innerHTML = '';
+    // One column of question cards in guided mode (see _pages.scss).
+    root.classList.toggle('guided', isGuided());
     if (!state.proto) return;
+    if (isGuided()) { renderGuidedForm(root); return; }
     const onProto = !isFloor();
 
     if (onProto) {
@@ -260,10 +266,18 @@ function sectionWinState() {
     if (p.win_state) {
         const ws = p.win_state;
         body.appendChild(fieldGrid(
-            selectRow('via', ws, 'via', ['escape'], { blankLabel: '— reach exit (default) —', rerender: true,
-                tip: '“escape” = win by reaching a specific exit_floor with the conditions met. Blank = win on reaching any level exit.' }),
+            selectRow('via', ws, 'via', [
+                { value: 'escape', label: 'escape (carry it out)' },
+                { value: 'exit', label: 'exit (go down and out)' },
+            ], { blankLabel: '— conditions met —', rerender: true,
+                tip: 'Blank = win as soon as the conditions are met. “escape” = win by bumping the up-stairway exit on exit_floor with the conditions met. “exit” = win by taking the last floor’s down-stairway; conditions, if any, must hold first.' }),
             (ws.via === 'escape' ? fieldRow('exit_floor', ws, 'exit_floor', { type: 'number', min: 1, tip: 'Floor number whose exit triggers the escape victory. Floors are 1-based.' }) : null),
+            (ws.via === 'exit' ? fieldRow('locked_message', ws, 'locked_message', { placeholder: 'You can’t leave yet.', tip: 'Shown when the player takes the exit before the conditions are met.' }) : null),
         ));
+        if (ws.via === 'exit' && p.next_level) {
+            body.appendChild(el('div', { class: 'hint-inline warning' },
+                'This prototype continues into next_level, so its last floor leads there and the exit never wins.'));
+        }
         body.appendChild(fieldRow('message', ws, 'message', { tip: 'Victory text shown to the player when the win_state is satisfied.' }));
         body.appendChild(subTitle('conditions', 'All of these must be true to win. e.g. holding:amulet, killed:minotaur, collected:pellet, or a stat comparison.'));
         body.appendChild(winConditionsEditor(ws, 'conditions'));

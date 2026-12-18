@@ -95,7 +95,10 @@ export const DungeonEngineProgression = {
         // An escape-style win is triggered deliberately by using the exit (see the
         // locked-stairway bump path), not the instant the condition becomes true —
         // otherwise picking up the amulet would win before the player climbs back out.
-        if (this.currentPrototype?.config?.win_state?.via === 'escape') return;
+        // An exit-style win is the same: taking the last floor's down-stairway wins
+        // (see useExitWin), and its conditions only gate that stairway.
+        const via = this.currentPrototype?.config?.win_state?.via;
+        if (via === 'escape' || via === 'exit') return;
         if (!this.checkPrototypeWinConditions()) return;
         this.triggerGameWin();
     },
@@ -138,6 +141,32 @@ export const DungeonEngineProgression = {
     isEscapeExitFloor(floor) {
         const ws = this.currentPrototype?.config?.win_state;
         return ws?.via === 'escape' && floor === (ws.exit_floor ?? 1);
+    },
+
+    /**
+     * True on the floor whose down-stairway wins the game under `"via": "exit"`:
+     * the last floor (the only floor of a single-level prototype). A prototype that
+     * continues into next_level never wins this way; its last floor leads on instead.
+     */
+    isExitWinFloor(floor) {
+        const cfg = this.currentPrototype?.config;
+        return cfg?.win_state?.via === 'exit' && !cfg.next_level && floor === this.getTotalFloors();
+    },
+
+    /**
+     * The player took the exit under `"via": "exit"`. With no conditions that's a win;
+     * with conditions, they must all hold, or the player is told they can't leave yet
+     * (win_state.locked_message overrides the text).
+     */
+    useExitWin() {
+        const ws = this.currentPrototype.config.win_state;
+        const conditions = ws.conditions;
+        if (Array.isArray(conditions) && conditions.length > 0 && !this.checkPrototypeWinConditions()) {
+            this.playSound?.('plunk3');
+            this.inputManager?.showMessage(ws.locked_message || 'You can’t leave yet.');
+            return;
+        }
+        this.triggerGameWin();
     },
 
     /** True if `actor` is the up-stairway escape exit on the current escape-exit floor. */

@@ -11,6 +11,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Guided new prototypes.** A blank prototype now opens in guided mode: the prototype editor asks one question at a time (what you're making, floors, maps, player, light, how it's won, creatures, treasure, hazards, finishing touches) and shows each section once its answer is in. Show all settings or Finish leaves guided mode for good; see `docs/GUIDED_PROTOTYPE.md`.
+- **Win by reaching the exit.** A `win_state` with `"via": "exit"` gives the last floor a down stairway, and taking it wins the game; any `conditions` must hold first. The prototype editor's Win state section and guided mode both offer it.
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 - **Multiple playable actors take turns.** When a level has more than one `controlled` actor, each one gets its own turn: input, camera and sidebar follow the active one, and a "[name] turn-" message announces it. If one dies the others keep playing. Floor changes and saves still carry only the active actor.
 - **Behaviors can describe themselves in the info panel.** A `behaviors` block in `data/attribute-info.json` maps a behavior name to a trait phrase, so every personality using it gets the line (rats now "prefer to attack in groups" via `swarm_attack`).

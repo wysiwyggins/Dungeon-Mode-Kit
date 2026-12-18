@@ -141,6 +141,8 @@ export const DungeonEngineStairways = {
                 console.log(`Using stairway ${direction} to ${targetLevel}`);
                 const entryDirection = direction === 'down' ? 'from_above' : 'from_below';
                 await this.transitionToPrototype(targetLevel, true, entryDirection);
+            } else if (direction === 'down' && this.isExitWinFloor(this.currentFloor)) {
+                this.useExitWin();
             } else if (direction === 'up' && config.win_state) {
                 // Dead-end up-stairway on a single-level prototype IS the exit. It only
                 // became walkable because unlockWinConditionStairways() opened it, which
@@ -158,6 +160,8 @@ export const DungeonEngineStairways = {
         if (direction === 'down' && this.currentFloor < totalFloors) {
             this.gatherStairFollowers(this.currentFloor + 1);
             await this.transitionToFloor(this.currentFloor + 1, 'from_above');
+        } else if (direction === 'down' && this.isExitWinFloor(this.currentFloor)) {
+            this.useExitWin();
         } else if (direction === 'up') {
             if (this.currentFloor > 1) {
                 this.gatherStairFollowers(this.currentFloor - 1);
@@ -311,7 +315,16 @@ export const DungeonEngineStairways = {
 
         if (entryDirection === 'from_fall' || entryDirection === null) {
             const walkableTiles = this.mapManager.walkableTiles;
-            const available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
+            let available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
+            // On an exit-win floor, don't start the player beside the exit: keep the
+            // farther half of the tiles.
+            const exit = this.isExitWinFloor(this.currentFloor) &&
+                this.entityManager.findActorByAttribute('stairway', 'down');
+            if (exit && available.length > 1) {
+                const dist = t => getChebyshevDistance(t.x, t.y, exit.x, exit.y);
+                available = [...available].sort((a, b) => dist(b) - dist(a))
+                    .slice(0, Math.ceil(available.length / 2));
+            }
             if (available.length > 0) {
                 const tile = available[Math.floor(ROT.RNG.getUniform() * available.length)];
                 console.log(`Spawning player at random tile (${tile.x}, ${tile.y}) — entry: ${entryDirection}`);

@@ -111,6 +111,7 @@ function updateWorkspaceButtons() {
         b.disabled = !open;
         b.hidden = !open;
     }
+    document.getElementById('btn-show-all').hidden = !isGuided();
     const sel = document.getElementById('workspace-select');
     document.getElementById('workspace-picker').hidden = !open && sel.options.length <= 1;
 }
@@ -216,9 +217,11 @@ async function createFromDialog() {
     create.disabled = true;
     document.getElementById('new-ws-hint').textContent = 'creating…';
     await saveNow();
+    Guided.end(name);   // clear any guided state left from an older workspace of this name
     try {
         if (source === 'blank') {
             await Workspace.create(name, { 'prototype.json': { ...blankPrototype(), name: titleFromName(name) } });
+            Guided.start(name);   // only a blank prototype is guided (proto-guided.js)
         } else if (source.startsWith('server:')) {
             await Workspace.copyFromServer(from, name);
         } else {
@@ -256,6 +259,7 @@ async function importZipFile(file) {
         if (!name) return;
     }
     await saveNow();
+    Guided.end(name);
     try { await Workspace.create(name, zip.files); }
     catch (e) { console.error(e); setStatus('import failed: ' + e.message); return; }
     await switchWorkspace(name);
@@ -279,6 +283,7 @@ async function deleteWorkspace() {
     saveTimer = null;
     try { await Workspace.remove(name); }
     catch (e) { console.error(e); setStatus('delete failed: ' + e.message); return; }
+    Guided.end(name);
     await loadWorkspace('');
     await refreshWorkspaceSelect();
     setStatus('deleted ' + name);
@@ -351,6 +356,7 @@ async function initWorkspaceUI() {
     document.getElementById('btn-export-zip').addEventListener('click', exportWorkspaceZip);
     document.getElementById('btn-delete-ws').addEventListener('click', deleteWorkspace);
     document.getElementById('btn-keep-storage').addEventListener('click', keepStorage);
+    document.getElementById('btn-show-all').addEventListener('click', () => endGuided(true));
 
     Workspace.onChange(onWorkspaceChange);
     // Flush the debounce when the tab is hidden or closed.
