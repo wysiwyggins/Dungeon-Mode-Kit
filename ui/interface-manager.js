@@ -53,7 +53,7 @@ export class InterfaceManager {
         this.optionHighlightColor = 0xF5D77A;   // Behind the choice the arrow keys or pointer are on
         this.inactiveTintColor = 0x999999;
         this.inactiveTintAlpha = 0.35;
-        this.listStripeColor = 0xF0F0F0; // Subtle light gray for zebra-striping list rows
+        this.listStripeColor = 0xE5E5E5; // Subtle light gray for zebra-striping list rows
         this.statAccentColor = 0xC77A1F; // Amber accent for item stat sub-lines (charges, fuel, etc.)
         this.cursedColor = 0xA0408C; // Reddish-purple for the word "Cursed" on item names
         this.typeOnCharDelay = 22; // ms per character for type-on text (0 = instant)

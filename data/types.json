@@ -321,7 +321,7 @@
     "description": "Rechargeable casting implements. Recover charge over time.",
     "identified": false,
     "random_material": true,
-    "tileIndex": "SOLIDUS",
+    "tileIndex": "WHITE_TOP_HALF_INTEGRAL",
     "unidentified_template": "[material] staff",
     "attributes": {
       "magic_polarity": "good",
@@ -387,6 +387,7 @@
     "description": "Limited-charge casting implements. No recharge.",
     "identified": false,
     "random_color": true,
+    "flipV": true,
     "stats": {
       "pow": {
         "max": 300,
@@ -394,7 +395,7 @@
         "per_turn": 0
       }
     },
-    "tileIndex": "WHITE_EXCLAMATION_MARK",
+    "tileIndex": "BOX_VERTICAL_WHITE_TOP",
     "unidentified_template": "[color] wand",
     "attributes": {
       "magic_polarity": "good",
