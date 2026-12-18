@@ -630,6 +630,9 @@ export const DungeonEngineFloors = {
         player.x = spawnX;
         player.y = spawnY;
         this.entityManager.addEntity(player);
+        // The carried-over actor is the active one, even if the map spawned other
+        // controlled actors that addEntity would otherwise have kept.
+        this.entityManager.player = player;
     },
     
     /**

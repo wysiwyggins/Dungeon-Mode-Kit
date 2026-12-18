@@ -2567,16 +2567,17 @@ export class InputManager {
         }
 
         this.passiveSearch(player);
-        this.engine.entityManager?.tickTemporaryHoles();
+        // Once per round: with several controlled actors only the first ticks holes.
+        const em = this.engine.entityManager;
+        const controlled = em?.getControlledActors() ?? [];
+        if (controlled.length <= 1 || player === controlled[0]) {
+            em?.tickTemporaryHoles();
+        }
 
         // Called after player takes an action - defer AI turns to next animation frame
         // so PIXI renders the player's move (with updated FOV) before enemies respond
         if (this.engine.turnEngine && this.engine.turnEngine._lock) {
-            requestAnimationFrame(() => {
-                if (this.engine.turnEngine?._lock) {
-                    this.engine.turnEngine.unlock();
-                }
-            });
+            this.engine.unlockAfterControlledTurn();
         }
     }
 

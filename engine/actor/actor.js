@@ -961,8 +961,9 @@ export class Actor extends Entity {
         // with a personality (or the player) are scheduled, so a state applied to
         // inert terrain — a pushable wall left superheated by lava — would otherwise
         // never decrement and never expire. Piggyback on the controlled actor's turn
-        // so the sweep happens exactly once per round.
-        if (this.isPlayerControlled()) {
+        // so the sweep happens exactly once per round. With several controlled
+        // actors only the first in turn order runs it.
+        if (this.isPlayerControlled() && this === this.engine.entityManager.getControlledActors()[0]) {
             this.engine.entityManager.processUnscheduledStates();
             // Same once-per-round sweep for burning items on the floor (a dropped
             // lit torch or incense), which have no owner to tick them.
@@ -993,6 +994,9 @@ export class Actor extends Entity {
         if (this.isPlayerControlled()) {
             // Grant extra actions from haste (set once per act() call)
             this._extraActions = this.getExtraTurns().count;
+
+            // Route input/camera/UI to this actor (matters with several controlled actors)
+            this.engine.beginControlledTurn(this);
 
             this.engine.turnEngine.lock();
 
@@ -1582,9 +1586,10 @@ export class Actor extends Entity {
             this.engine.scheduler.remove(this);
         }
 
-        // If this was the controlled actor, transition to observer mode
+        // If this was the last controlled actor, transition to observer mode;
+        // otherwise the surviving controlled actors keep taking turns.
         if (this.isPlayerControlled()) {
-            this.engine.onControlledActorDied();
+            this.engine.onControlledActorDeath(this);
         }
 
         // Check if this death triggers win conditions

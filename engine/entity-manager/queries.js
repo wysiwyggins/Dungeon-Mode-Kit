@@ -373,6 +373,15 @@ export const EntityManagerQueries = {
     },
 
     /**
+     * Live player-controlled actors, in actor order (which is also their turn order
+     * in the Simple scheduler). More than one means a party that takes turns.
+     * @returns {Array<Actor>}
+     */
+    getControlledActors() {
+        return this.actors.filter(a => a.hasAttribute('controlled') && !a.isDead);
+    },
+
+    /**
      * The single actor the camera should follow / center on: the controlled player
      * if present, else the first live `pov` actor, else null.
      * @returns {Actor|null}

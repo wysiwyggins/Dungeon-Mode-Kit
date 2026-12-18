@@ -471,7 +471,89 @@ export class DungeonEngine {
     }
 
     /**
-     * Called when a controlled actor dies - transition to observer mode
+     * Start a controlled actor's turn. `entityManager.player` always means the
+     * actor whose turn it is, so input, sidebar, camera, aiming and hover info
+     * all follow it. With several live controlled actors, also announce whose
+     * turn it is; a single-player level never shows that message.
+     * @param {Actor} actor - The controlled actor about to wait for input
+     */
+    beginControlledTurn(actor) {
+        const em = this.entityManager;
+        if (!em) return;
+
+        // Bumped every controlled turn so deferred unlocks (unlockAfterControlledTurn)
+        // can tell whether the turn they were scheduled for is still the one waiting.
+        this.controlledTurnSeq = (this.controlledTurnSeq ?? 0) + 1;
+        this._controlledTurnActor = actor;
+
+        if (em.player !== actor) {
+            em.player = actor;
+            // A click-walk or explore started by the previous actor must not
+            // keep driving this one.
+            this.inputManager?.cancelAutoWalk();
+            // The info box shows the previous actor's stats/inventory.
+            if (this.interfaceManager?.boxes?.has('player_info')) {
+                this.interfaceManager.hidePlayerInfo();
+            }
+            if (this.viewportEnabled && this.snapViewportToTile(actor.x, actor.y)) {
+                this.onSectionChange();
+            }
+            this.interfaceManager?.updateSidebar();
+        }
+
+        if (em.getControlledActors().length > 1) {
+            this.inputManager?.showMessage(`${actor.getDisplayName?.() ?? actor.name} turn-`);
+        }
+    }
+
+    /**
+     * A controlled actor died. If it was the last one, go to observer mode;
+     * otherwise hand the active-player role to a survivor and, if the death
+     * happened during its own turn, let the rotation continue.
+     * @param {Actor} actor - The controlled actor that died
+     */
+    onControlledActorDeath(actor) {
+        const survivors = this.entityManager?.getControlledActors() ?? [];
+        if (survivors.length === 0) {
+            this.onControlledActorDied();
+            return;
+        }
+
+        if (this.entityManager.player === actor) {
+            this.entityManager.player = survivors[0];
+            this.inputManager?.cancelAutoWalk();
+            if (this.interfaceManager?.boxes?.has('player_info')) {
+                this.interfaceManager.hidePlayerInfo();
+            }
+            this.interfaceManager?.updateSidebar();
+        }
+
+        // Died on its own turn (engine locked waiting for its input): release the
+        // lock so the next actor in the rotation gets to act. If it died on
+        // another controlled actor's turn, that actor's turn must not be skipped.
+        if (this._controlledTurnActor === actor) {
+            this.unlockAfterControlledTurn();
+        }
+    }
+
+    /**
+     * End the current controlled turn: unlock the engine on the next animation
+     * frame (so PIXI renders the move before the AI responds). Several paths can
+     * request this for the same turn (the action itself, a death during it); the
+     * sequence check makes it fire at most once, so a later controlled actor's
+     * freshly locked turn is never unlocked by a stale request.
+     */
+    unlockAfterControlledTurn() {
+        const seq = this.controlledTurnSeq;
+        requestAnimationFrame(() => {
+            if (this.turnEngine?._lock && this.controlledTurnSeq === seq) {
+                this.turnEngine.unlock();
+            }
+        });
+    }
+
+    /**
+     * Called when the last controlled actor dies - transition to observer mode
      */
     onControlledActorDied() {
         console.log('Controlled actor died - transitioning to observer mode');

@@ -219,8 +219,10 @@ export class EntityManager {
             entity._posSeq = this._nextPosSeq = (this._nextPosSeq ?? 0) + 1;
             this.actors.push(entity);
             this._posCacheInsert(entity);
-            // Track player if this actor has the controlled attribute
-            if (entity.hasAttribute('controlled')) {
+            // Track player if this actor has the controlled attribute. With several
+            // controlled actors keep the first (it moves first); each controlled
+            // actor's turn re-points this via engine.beginControlledTurn.
+            if (entity.hasAttribute('controlled') && (!this.player || this.player.isDead)) {
                 this.player = entity;
                 console.log(`Player set: ${entity.name} at (${entity.x}, ${entity.y})`);
             }
@@ -251,6 +253,9 @@ export class EntityManager {
         this.entities = this.entities.filter(e => e !== entity);
         if (entity instanceof Actor) {
             this.actors = this.actors.filter(a => a !== entity);
+            // Don't leave `player` pointing at a removed actor; fall back to another
+            // live controlled actor (multi-actor parties) or nothing.
+            if (entity === this.player) this.player = this.getControlledActors()[0] ?? null;
         } else if (entity instanceof Item) {
             this.items = this.items.filter(i => i !== entity);
         }
