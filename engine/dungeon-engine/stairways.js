@@ -3,7 +3,7 @@
  * visibility queries, searching, and placing stairways, escape exits and portals.
  */
 
-import { getChebyshevDistance, hasLineOfSight } from '../../core/pathfinding.js';
+import { getChebyshevDistance, getLinePath, hasLineOfSight } from '../../core/pathfinding.js';
 import {
     ALLY_FOLLOW_RANGE,
     MAX_STAIR_FOLLOWERS,
@@ -252,6 +252,7 @@ export const DungeonEngineStairways = {
             // hasLineOfSight skips both endpoints, so the target's own tile — and
             // the wall it may be embedded in — never blocks the path to itself.
             if (!hasLineOfSight(actor.x, actor.y, other.x, other.y, isBlocked)) continue;
+            if (this._lineSqueezesThroughCorner(actor.x, actor.y, other.x, other.y, isBlocked)) continue;
 
             let percent = strength - distance * 10;
             if (other.hasAttribute('solid')) {
@@ -265,6 +266,25 @@ export const DungeonEngineStairways = {
         }
 
         return foundSomething;
+    },
+
+    /**
+     * Whether a straight line slips diagonally between two blockers that only
+     * touch at their corners. Bresenham steps diagonally freely, so a wall that
+     * runs in a staircase (common in caves) or a corner the searcher stands at
+     * would let a search reach the room on the other side. Includes the first and
+     * last steps, so a diagonal neighbour behind a corner is out of reach too.
+     */
+    _lineSqueezesThroughCorner(x0, y0, x1, y1, isBlocked) {
+        const path = getLinePath(x0, y0, x1, y1);
+        for (let i = 1; i < path.length; i++) {
+            const a = path[i - 1];
+            const b = path[i];
+            if (a.x !== b.x && a.y !== b.y && isBlocked(b.x, a.y) && isBlocked(a.x, b.y)) {
+                return true;
+            }
+        }
+        return false;
     },
 
     /**

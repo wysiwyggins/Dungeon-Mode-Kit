@@ -308,13 +308,16 @@
       "dy": 0
     },
     "personality": "hunter_melee",
+    "collision_effect": {
+      "health": -8
+    },
     "attributes": {
-      "strength": 7,
+      "strength": 8,
       "inventory": 1,
       "hunts": "prey"
     },
     "stats": {
-      "health": 10
+      "health": 40
     }
   },
   "chicken": {
@@ -1024,10 +1027,10 @@
     }
   },
   "statue": {
-    "name": "statue",
     "type": "terrain",
+    "name": "statue",
     "tileIndexBase": "CANDLE_STICK",
-    "tileIndexTop": "FULL_MOON",
+    "tileIndexTop": "BULLET",
     "attributes": {
       "opaque": false
     }

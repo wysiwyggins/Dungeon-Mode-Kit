@@ -185,14 +185,14 @@
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/test/map.tmj": {
             "expandedObjectLayers": [
-                6,
-                3
+                3,
+                6
             ],
             "scale": 0.5141,
             "selectedLayer": 4,
             "viewCenter": {
-                "x": 834.4680023341762,
-                "y": 612.7212604551643
+                "x": 958.9574012837969,
+                "y": 634.1178758996305
             }
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/underworld/map.tmj": {

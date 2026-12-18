@@ -32,6 +32,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Fixed
 
 - **Trap vents stay in the plate's room.** A vent could be placed behind a wall from its pressure plate, leaving whoever stepped on the plate untouched. Vents now stay on the plate's side of any wall with a clear line to it, and sit 1–4 tiles away, usually close (adjacent is allowed).
+- **Searching no longer finds things through wall corners.** The search's line of sight could slip diagonally between two walls touching only at their corners, uncovering plates and vents in the next room. It now treats such a corner as closed.
 - **Pedestals show their item under their own top tile.** A displayed item now gets its own sprite, lit like the top tile but keeping its own colour and flips, instead of replacing the pedestal's top tile (the bell jar).
 - **Rope bridges keep their shape after loading.** Saves now record tiles an actor changed from its definition, so vertical bridges, corners and junctions no longer come back as horizontal rope after resuming or returning to a floor.
 - **Actor editor shows a prototype override's full actor.** A prototype entry that changes only some fields of a base actor now opens merged with it, as the engine merges them, so it keeps the base actor's type and other fields instead of appearing without them.

@@ -126,6 +126,35 @@
         "tint": "#007d75"
       }
     },
+    "2": {
+      "win_conditions": [],
+      "random_actors": {
+        "grave": {
+          "chance": 100,
+          "min": 1,
+          "max": 10
+        },
+        "kobold": {
+          "chance": 100
+        }
+      },
+      "random_items": {},
+      "map_generator": {
+        "type": "dungeon",
+        "options": {
+          "collapsing_floors": {
+            "max": 4,
+            "minSize": 2,
+            "maxSize": 4
+          }
+        }
+      },
+      "fungus": {
+        "min": 0,
+        "max": 0,
+        "tall_chance": 0
+      }
+    },
     "6": {
       "win_conditions": [
         "killed:ghast"
