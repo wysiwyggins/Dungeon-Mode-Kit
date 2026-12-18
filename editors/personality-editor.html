@@ -238,7 +238,7 @@ const BEHAVIOR_PARAMS = {
     emit_cloud: ['emit_from_type', 'emit_type', 'emit_chance', 'emit_cap', 'cloud_lifetime'],
     blink_away: ['blink_range', 'blink_cooldown', 'preferred_distance', 'blink_spawn', 'blink_sound', 'blink_vfx'],
     bolt_attack: ['spell', 'attack_range', 'bolt_cooldown', 'bolt_damage', 'bolt_sound', 'bolt_vfx'],
-    cast_spell: ['spell', 'spell_range', 'spell_cooldown'],
+    cast_spell: ['spells', 'spell', 'spell_range', 'spell_cooldown'],
     spray_web: ['spray_range', 'spray_cooldown', 'spray_arc', 'spray_min_distance', 'web_type', 'spray_sound'],
     ranged_attack: ['attack_range', 'ranged_cooldown', 'hit_sound', 'miss_sound'],
     shoot_at_target: ['attack_range', 'hit_sound', 'miss_sound'],
@@ -270,8 +270,9 @@ const PARAM_DEFS = [
     { key: 'ranged_cooldown', type: 'number', label: 'Ranged Cooldown', hint: 'Turns between ranged attacks' },
     { key: 'bolt_cooldown', type: 'number', label: 'Bolt Cooldown', hint: 'Turns between bolt attacks' },
     { key: 'spell', type: 'text', ref: 'spell', label: 'Spell', hint: 'A spell from spells.json. bolt_attack takes bolt spells only, and its bolt fields override the spell.' },
+    { key: 'spells', type: 'spell-list', label: 'Spells', hint: 'cast_spell: several spells, in priority order. Each turn it casts the first that\'s off cooldown and would do something. Range and cooldown are optional per spell. Overrides Spell.' },
     { key: 'spell_range', type: 'number', label: 'Spell Range', hint: 'cast_spell: max distance to a target. Default: the spell\'s range, else attack_range, else 8' },
-    { key: 'spell_cooldown', type: 'number', label: 'Spell Cooldown', hint: 'cast_spell: turns between casts. Default: 4' },
+    { key: 'spell_cooldown', type: 'number', label: 'Spell Cooldown', hint: 'cast_spell: turns between casts of each spell. Default: 4' },
     { key: 'bolt_damage', type: 'number', label: 'Bolt Damage', hint: 'Damage dealt by bolt (negative = harm). Overrides the spell\'s.' },
     { key: 'blink_range', type: 'number', label: 'Blink Range', hint: 'Max teleport distance' },
     { key: 'blink_cooldown', type: 'number', label: 'Blink Cooldown', hint: 'Turns between blinks' },
@@ -446,6 +447,7 @@ function clearParams() {
         const el = document.getElementById('param-' + pd.key);
         if (!el) continue;
         if (pd.type === 'boolean') el.checked = false;
+        else if (pd.type === 'spell-list') el.querySelector('.dynamic-list').innerHTML = '';
         else el.value = '';
     }
 }
@@ -473,6 +475,7 @@ function populateForm(key, data) {
             const el = document.getElementById('param-' + pd.key);
             if (!el) continue;
             if (pd.type === 'boolean') el.checked = !!data[pd.key];
+            else if (pd.type === 'spell-list') setSpellList(el, data[pd.key]);
             else el.value = data[pd.key];
         }
     }
@@ -499,6 +502,61 @@ function addPositionRow(value) {
     row.querySelector('.remove-btn').addEventListener('click', () => { row.remove(); updateJSONOutput(); });
     row.querySelector('input').addEventListener('input', updateJSONOutput);
     list.appendChild(row);
+}
+
+// ---- Spell list (cast_spell's `spells`) ----
+
+/** A list of spell rows plus an add button; rows read back via readSpellList. */
+function buildSpellListField(id) {
+    const field = document.createElement('div');
+    field.id = id;
+    field.className = 'spell-list-field';
+    field.style.flex = '1';
+    field.innerHTML = `<div class="dynamic-list"></div>
+        <button class="add-btn" type="button">+ Add Spell</button>`;
+    field.querySelector('.add-btn').addEventListener('click', () => {
+        addSpellRow(field, {});
+        updateJSONOutput();
+    });
+    return field;
+}
+
+/** One row: spell name (offers spells.json keys), optional range and cooldown. */
+function addSpellRow(field, { spell = '', range, cooldown }) {
+    const row = document.createElement('div');
+    row.className = 'list-item';
+    row.innerHTML = `<input type="text" class="spell-id" value="${escapeHTML(spell)}">
+        <input type="number" class="spell-range" placeholder="range" title="Range for this spell (blank: Spell Range)" style="max-width:70px" value="${range ?? ''}">
+        <input type="number" class="spell-cooldown" placeholder="cooldown" title="Turns between casts of this spell (blank: Spell Cooldown)" style="max-width:80px" value="${cooldown ?? ''}">
+        <button class="remove-btn" title="Remove">x</button>`;
+    row.querySelector('.remove-btn').addEventListener('click', () => { row.remove(); updateJSONOutput(); });
+    row.querySelectorAll('input').forEach(i => i.addEventListener('input', updateJSONOutput));
+    field.querySelector('.dynamic-list').appendChild(row);
+    RefFields.attach(row.querySelector('.spell-id'), 'spell');
+}
+
+function setSpellList(field, list) {
+    field.querySelector('.dynamic-list').innerHTML = '';
+    for (const entry of Array.isArray(list) ? list : []) {
+        addSpellRow(field, typeof entry === 'string' ? { spell: entry } : (entry || {}));
+    }
+}
+
+/** Plain ids stay strings; a row with a range or cooldown becomes an object. */
+function readSpellList(field) {
+    const list = [];
+    for (const row of field.querySelectorAll('.list-item')) {
+        const spell = row.querySelector('.spell-id').value.trim();
+        if (!spell) continue;
+        const range = parseFloat(row.querySelector('.spell-range').value);
+        const cooldown = parseFloat(row.querySelector('.spell-cooldown').value);
+        if (isNaN(range) && isNaN(cooldown)) { list.push(spell); continue; }
+        const entry = { spell };
+        if (!isNaN(range)) entry.range = range;
+        if (!isNaN(cooldown)) entry.cooldown = cooldown;
+        list.push(entry);
+    }
+    return list;
 }
 
 // ---- Custom parameters ----
@@ -718,6 +776,8 @@ function buildParamRows() {
             input.id = 'param-' + pd.key;
             input.innerHTML = '<option value="">(none)</option>';
             input.addEventListener('change', updateJSONOutput);
+        } else if (pd.type === 'spell-list') {
+            input = buildSpellListField('param-' + pd.key);
         } else {
             input = document.createElement('input');
             input.type = 'text';
@@ -861,6 +921,9 @@ function readForm() {
         } else if (pd.type === 'number') {
             const v = parseFloat(el.value);
             if (!isNaN(v)) obj[pd.key] = v;
+        } else if (pd.type === 'spell-list') {
+            const list = readSpellList(el);
+            if (list.length) obj[pd.key] = list;
         } else {
             const v = el.value.trim();
             if (v) obj[pd.key] = v;

@@ -244,7 +244,7 @@ const GUIDED_STEPS = [
             const m = state.proto.mechanics || (state.proto.mechanics = {});
             if (v === 'scroll') {
                 if (m.viewport_width == null) m.viewport_width = 40;
-                if (m.viewport_height == null) m.viewport_height = 24;
+                if (m.viewport_height == null) m.viewport_height = 40;
             } else {
                 delete m.viewport_width; delete m.viewport_height;
             }

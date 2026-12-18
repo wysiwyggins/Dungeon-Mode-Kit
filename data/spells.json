@@ -131,6 +131,21 @@
     }
   },
 
+  "paralysis": {
+    "name": "Paralysis",
+    "delivery": "projectile",
+    "projectile": {
+      "tile": "IMPERFECT_DOTTED_WHITE_SHADE",
+      "tint": "#ccaaff"
+    },
+    "effect": {
+      "apply_state": {
+        "state": "paralyzed",
+        "duration": 4
+      }
+    }
+  },
+
   "negation": {
     "name": "Negation",
     "delivery": "projectile",

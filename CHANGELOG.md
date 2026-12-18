@@ -11,6 +11,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Monsters can know several spells.** A personality's `spells` list gives `cast_spell` several spells in priority order, each with its own cooldown; the personality editor has a Spells list for it. A new `paralysis` spell holds its target for 4 turns.
 - **Guided new prototypes.** A blank prototype now opens in guided mode: the prototype editor asks one question at a time (what you're making, floors, maps, player, light, how it's won, creatures, treasure, hazards, finishing touches) and shows each section once its answer is in. Show all settings or Finish leaves guided mode for good; see `docs/GUIDED_PROTOTYPE.md`.
 - **Win by reaching the exit.** With `"win_state": { "via": "exit" }`, taking the last floor's exit (a dead-end stairway, or a down stairway placed for it) wins the game, once any `conditions` hold. It's now the default win for a prototype with `"goal_item": null`; `"win_state": null` still means no win.
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
@@ -34,6 +35,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Basilisks cast real spells.** Their old ranged attack drew no projectile and nearly always missed. Now they paralyze you for a few turns, then hurl fireballs, and bite when you're adjacent.
 - **Trap vents stay in the plate's room.** A vent could be placed behind a wall from its pressure plate, leaving whoever stepped on the plate untouched. Vents now stay on the plate's side of any wall with a clear line to it, and sit 1–4 tiles away, usually close (adjacent is allowed).
 - **Searching no longer finds things through wall corners.** The search's line of sight could slip diagonally between two walls touching only at their corners, uncovering plates and vents in the next room. It now treats such a corner as closed.
 - **Paired traits can read as one phrase.** A `combined` list in `data/attribute-info.json` swaps in one phrase when several attribute states hold together, so a statue "does not burn but can be broken apart."

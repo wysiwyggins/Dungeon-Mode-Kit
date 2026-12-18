@@ -160,6 +160,24 @@
     ]
   },
   
+  "basilisk": {
+    "name": "Basilisk",
+    "hostile": true,
+    "preferred_distance": 5,
+    "spell_range": 7,
+    "spells": [
+      { "spell": "paralysis", "cooldown": 10 },
+      { "spell": "fireball", "cooldown": 4 }
+    ],
+    "behaviors": [
+      "attack_adjacent",
+      "cast_spell",
+      "maintain_distance",
+      "pursue_target",
+      "random_walk"
+    ]
+  },
+
   "guard": {
     "name": "Guard",
     "controlled": false,

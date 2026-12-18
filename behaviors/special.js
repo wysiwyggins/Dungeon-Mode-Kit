@@ -44,20 +44,43 @@ function boltSpellFor(actor, data) {
 }
 
 /**
- * Cast `spell` at the nearest enemy `actor` can see within `range`, once its
- * cooldown has run. The cooldown counts this actor's turns under `counterKey`
- * and resets only when a cast goes off, so a caster with no target fires as
- * soon as one appears. Enemies are creatures isEnemyOf names: the player for an
- * unfactioned monster, rival factions, anyone at all while discordant.
+ * Count one of this actor's turns toward a cooldown stored under `counterKey`.
+ * @returns {boolean} True once the cooldown has run (the counter resets only
+ *   when a cast goes off, so a caster with no target fires as soon as one appears)
+ */
+function cooldownReady(actor, counterKey, cooldown) {
+    actor[counterKey] = (actor[counterKey] || 0) + 1;
+    return actor[counterKey] >= cooldown;
+}
+
+/**
+ * Would `spell` do anything new to `target`? Not if all it does is apply a state
+ * the target already has: no point paralyzing someone who's still paralyzed.
+ * @param {Object} spell
+ * @param {Actor} target
+ * @returns {boolean}
+ */
+function spellWorthCastingOn(spell, target) {
+    const effect = spell.effect || {};
+    if (!effect.apply_state) return true;
+    const { name } = target.constructor.parseApplyState(effect.apply_state);
+    if (!name || !target.hasState?.(name)) return true;
+    // A state spell that also does something else is still worth it.
+    const others = Object.keys(effect).filter(key => key !== 'apply_state');
+    return others.length > 0;
+}
+
+/**
+ * Cast `spell` at the nearest enemy `actor` can see within `range` that the spell
+ * would still do something to (see spellWorthCastingOn). Enemies are creatures
+ * isEnemyOf names: the player for an unfactioned monster, rival factions, anyone
+ * at all while discordant. No cooldown here; callers keep their own.
  * @param {Actor} actor
  * @param {Object} spell - A spells.json-shaped spell
- * @param {{range: number, cooldown: number, counterKey: string}} options
+ * @param {number} range
  * @returns {boolean} True if a spell was cast
  */
-function castAtNearestEnemy(actor, spell, { range, cooldown, counterKey }) {
-    actor[counterKey] = (actor[counterKey] || 0) + 1;
-    if (actor[counterKey] < cooldown) return false;
-
+function tryCastAtNearestEnemy(actor, spell, range) {
     const entityManager = actor.engine.entityManager;
     let target = null;
     let nearestDist = Infinity;
@@ -67,6 +90,7 @@ function castAtNearestEnemy(actor, spell, { range, cooldown, counterKey }) {
         if (!other.isPlayerControlled() && !other.hasAttribute('sentient')) continue;
         const dist = Math.hypot(other.x - actor.x, other.y - actor.y);
         if (dist > range || dist >= nearestDist) continue;
+        if (!spellWorthCastingOn(spell, other)) continue;
         const isBlocked = (x, y) => {
             const actorAt = entityManager.getSolidActorAt(x, y);
             return actorAt && actorAt !== actor && actorAt !== other;
@@ -78,30 +102,40 @@ function castAtNearestEnemy(actor, spell, { range, cooldown, counterKey }) {
     }
     if (!target) return false;
 
-    if (!actor.engine.castSpell({ caster: actor, spell, target: { x: target.x, y: target.y } })) return false;
+    return !!actor.engine.castSpell({ caster: actor, spell, target: { x: target.x, y: target.y } });
+}
+
+/**
+ * Cast `spell` at the nearest enemy once its cooldown has run (see
+ * tryCastAtNearestEnemy). The cooldown counts this actor's turns under `counterKey`.
+ * @param {Actor} actor
+ * @param {Object} spell - A spells.json-shaped spell
+ * @param {{range: number, cooldown: number, counterKey: string}} options
+ * @returns {boolean} True if a spell was cast
+ */
+function castAtNearestEnemy(actor, spell, { range, cooldown, counterKey }) {
+    if (!cooldownReady(actor, counterKey, cooldown)) return false;
+    if (!tryCastAtNearestEnemy(actor, spell, range)) return false;
     actor[counterKey] = 0;
     return true;
 }
 
 /**
- * Cast an area spell (burst or sight) once its cooldown has run and casting
- * would do something: an enemy is among the creatures it reaches, or for an
- * `affects: "allies"` spell, an ally is in reach and an enemy is in sight
- * within `range`. A sight spell reaches `range` too. Cooldown counts as in
- * castAtNearestEnemy.
+ * Cast an area spell (burst or sight) if it would do something: an enemy the
+ * spell would still affect is among the creatures it reaches, or for an
+ * `affects: "allies"` spell, such an ally is in reach and an enemy is in sight
+ * within `range`. A sight spell reaches `range` too. No cooldown here.
  * @param {Actor} actor
  * @param {Object} spell - A spells.json-shaped area spell
- * @param {{range: number, cooldown: number, counterKey: string}} options
+ * @param {number} range
  * @returns {boolean} True if a spell was cast
  */
-function castAreaWhenUseful(actor, spell, { range, cooldown, counterKey }) {
-    actor[counterKey] = (actor[counterKey] || 0) + 1;
-    if (actor[counterKey] < cooldown) return false;
-
+function tryCastArea(actor, spell, range) {
     const engine = actor.engine;
     // A monster's sight reaches as far as its spell range.
     if (spell.delivery === 'sight') spell = { ...spell, range };
-    const targets = engine.getSpellAreaTargets(actor, spell);
+    const targets = engine.getSpellAreaTargets(actor, spell)
+        .filter(other => spellWorthCastingOn(spell, other));
     const enemyInSight = () => engine.getSpellAreaTargets(actor, { delivery: 'sight', range })
         .some(other => actor.isAtOddsWith(other));
     // Summoning or shattering changes the ground, not who's in reach:
@@ -113,8 +147,21 @@ function castAreaWhenUseful(actor, spell, { range, cooldown, counterKey }) {
     if (!useful) return false;
 
     engine.castSpell({ caster: actor, spell });
-    actor[counterKey] = 0;
     return true;
+}
+
+/**
+ * The spells a cast_spell personality knows, in priority order: its `spells`
+ * list, else its single `spell`. A list entry is a spell id, or
+ * { spell, range, cooldown } to override that spell's range and cooldown.
+ * @param {Object} data - Personality data
+ * @returns {Array<{id: string, range?: number, cooldown?: number}>}
+ */
+function knownSpells(data) {
+    const list = Array.isArray(data?.spells) ? data.spells : (data?.spell ? [data.spell] : []);
+    return list
+        .map(entry => (typeof entry === 'string' ? { id: entry } : { ...entry, id: entry?.spell }))
+        .filter(entry => entry.id);
 }
 
 export const BehaviorsSpecial = {
@@ -566,29 +613,50 @@ export const BehaviorsSpecial = {
     },
 
     /**
-     * Cast any spell from spells.json at the nearest enemy in range and in sight:
+     * Cast a spell from spells.json at the nearest enemy in range and in sight:
      * a projectile lands its effect on them (fireball, poison, slowness...), a
      * bolt strikes along the line. Spells that act on the caster still aim at the
      * enemy, so blinking blinks toward them. Area spells (burst, sight, level) go off
      * when an enemy is in reach, or in sight if they summon or shatter
-     * (see castAreaWhenUseful).
-     * Personality data: spell (required),
-     * spell_range (default: the spell's range, else attack_range, else 8),
-     * spell_cooldown (turns between casts, default 4).
+     * (see tryCastArea). A spell that only applies a state skips anyone who
+     * already has it.
+     *
+     * A caster can know several spells: `spells` lists them in priority order,
+     * each with its own cooldown, and each turn it casts the first one that's
+     * ready and would do something. So a basilisk listing paralysis then
+     * fireball paralyzes you, then fireballs you while you're held.
+     *
+     * Personality data: spells (list of spell ids or { spell, range, cooldown }),
+     * or spell (a single id); spell_range (default for every spell: the spell's
+     * range, else attack_range, else 8); spell_cooldown (turns between casts of
+     * each spell, default 4).
      */
     cast_spell: (actor, data) => {
-        const spell = actor.engine.currentPrototype?.spells?.[data?.spell];
-        if (!spell) {
-            warnOnce(`cast_spell:${data?.spell}`, `cast_spell: unknown or missing spell '${data?.spell}'`);
+        const entries = knownSpells(data);
+        if (entries.length === 0) {
+            warnOnce(`cast_spell:${actor.name}`, `cast_spell: ${actor.name}'s personality names no spell or spells`);
             return false;
         }
-        const options = {
-            range: data.spell_range ?? spell.range ?? data.attack_range ?? 8,
-            cooldown: data.spell_cooldown ?? 4,
-            counterKey: '_spellCooldownCounter'
-        };
-        if (isAreaSpell(spell)) return castAreaWhenUseful(actor, spell, options);
-        return castAtNearestEnemy(actor, spell, options);
+        const spells = actor.engine.currentPrototype?.spells;
+
+        // Every spell's cooldown counts this turn, cast or not.
+        const ready = entries.filter(entry => cooldownReady(actor, `_spellCooldown:${entry.id}`,
+            entry.cooldown ?? data.spell_cooldown ?? 4));
+
+        for (const entry of ready) {
+            const spell = spells?.[entry.id];
+            if (!spell) {
+                warnOnce(`cast_spell:${entry.id}`, `cast_spell: unknown spell '${entry.id}'`);
+                continue;
+            }
+            const range = entry.range ?? data.spell_range ?? spell.range ?? data.attack_range ?? 8;
+            const cast = isAreaSpell(spell) ? tryCastArea(actor, spell, range) : tryCastAtNearestEnemy(actor, spell, range);
+            if (cast) {
+                actor[`_spellCooldown:${entry.id}`] = 0;
+                return true;
+            }
+        }
+        return false;
     },
 
     /**

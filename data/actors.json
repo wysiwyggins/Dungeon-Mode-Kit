@@ -178,7 +178,7 @@
       "dy": 0
     },
     "tint": "#e32400",
-    "personality": "ranged_attacker",
+    "personality": "basilisk",
     "collision_effect": {
       "health": -8
     },
