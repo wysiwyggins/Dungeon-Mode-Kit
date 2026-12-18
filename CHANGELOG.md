@@ -13,6 +13,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 - **Multiple playable actors take turns.** When a level has more than one `controlled` actor, each one gets its own turn: input, camera and sidebar follow the active one, and a "[name] turn-" message announces it. If one dies the others keep playing. Floor changes and saves still carry only the active actor.
+- **Behaviors can describe themselves in the info panel.** A `behaviors` block in `data/attribute-info.json` maps a behavior name to a trait phrase, so every personality using it gets the line (rats now "prefer to attack in groups" via `swarm_attack`).
 
 ### Changed
 

@@ -23,5 +23,9 @@
   "crushable": "can be crushed",
 
   "light_source": "gives off light",
-  "invisible": "is invisible"
+  "invisible": "is invisible",
+
+  "behaviors": {
+    "swarm_attack": "prefers to attack in groups"
+  }
 }

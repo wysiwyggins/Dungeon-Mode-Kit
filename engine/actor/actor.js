@@ -344,6 +344,7 @@ export class Actor extends Entity {
         const phrases = [];
         for (const [attr, entry] of Object.entries(info)) {
             if (attr.startsWith('_')) continue;   // _comment and friends
+            if (attr === 'behaviors') continue;   // keyed by behavior, handled below
             const on = !!this.getAttribute(attr);
             // "Acts on instinct alone" only means something for an actor that acts.
             // Something with no personality, like a grave, doesn't, so leave it out.
@@ -354,6 +355,16 @@ export class Actor extends Entity {
                 ? (on ? entry : null)
                 : (entry && typeof entry === 'object' ? entry[on ? 'true' : 'false'] : null);
             if (phrase) phrases.push(phrase);
+        }
+        // Tendencies from the personality: the "behaviors" block maps a behavior name
+        // to a phrase, so every personality using that behavior is described alike.
+        // Unlisted behaviors stay invisible, same as unlisted attributes.
+        const behaviorInfo = info.behaviors;
+        if (behaviorInfo && this.personality?.behaviors) {
+            for (const name of this.personality.behaviors) {
+                const phrase = behaviorInfo[name];
+                if (typeof phrase === 'string' && !phrases.includes(phrase)) phrases.push(phrase);
+            }
         }
         return phrases;
     }

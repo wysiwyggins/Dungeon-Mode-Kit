@@ -1004,7 +1004,9 @@ export const UIPanels = {
 
         if (yours) {
             if (yours.immune) {
-                push(`You cannot harm it.`);
+                // Walking into a crushable actor destroys it, so "cannot harm" would
+                // contradict the "can be crushed" trait line. Let crushing speak for it.
+                if (!actor.hasAttribute('crushable')) push(`You cannot harm it.`);
             } else if (yours.noDamage) {
                 push(`You deal it no direct damage.`);
             } else {
