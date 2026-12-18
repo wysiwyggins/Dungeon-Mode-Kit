@@ -55,14 +55,6 @@ export function anyNeighbor8(pred, x, y) {
     return false;
 }
 
-/** How many of the 8 neighbours of (x, y) satisfy `pred`. */
-function countNeighbors8(pred, x, y) {
-    let n = 0;
-    for (const [dx, dy] of TP_DIRS8) {
-        if (pred(x + dx, y + dy)) n++;
-    }
-    return n;
-}
 export class Architect {
     constructor(options = {}) {
         this.width = options.width || 30;

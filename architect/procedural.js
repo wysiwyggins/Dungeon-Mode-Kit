@@ -488,7 +488,6 @@ export const ArchitectProcedural = {
                 const rooms = generator.getRooms();
                 this.diggerRooms = rooms;
                 this.publishRoomRegions(rooms, diggerFloorTiles);
-                const wallPositions = new Set(this.pendingWallSpawns.map(p => `${p.x},${p.y}`));
 
                 for (const room of rooms) {
                     room.getDoors((x, y) => {
@@ -562,10 +561,6 @@ export const ArchitectProcedural = {
         const secretDoorsFromDeadEnds = this.pendingSecretDoorSpawns.length;
 
         if (this.pendingWallSpawns.length > 0) {
-            const hasFloor = (x, y) => {
-                if (x < 0 || x >= this.width || y < 0 || y >= this.height) return false;
-                return this.floorMap[y][x] !== null;
-            };
             const wallSet = new Set(this.pendingWallSpawns.map(p => `${p.x},${p.y}`));
             const converted = [];
             let secretConverted = 0;

@@ -259,12 +259,12 @@ function renderEnfilade(res, w, h) {
     out.log('\n--- enfilade: rows with an unbroken run through 3+ rooms ---');
     for (let y = 0; y < h; y++) {
         const row = g[y];
-        let run = 0, best = 0, gaps = 0;
+        let run = 0, best = 0;
         for (let x = 0; x < w; x++) {
             const c = row[x];
             if (c === '.' || c === '+') { run++; best = Math.max(best, run); }
             else if (c === 'W' || c === 'I') { run++; }        // see-through
-            else { if (run > 0) gaps++; run = 0; }
+            else { run = 0; }
         }
         if (best >= Math.floor(w * 0.45)) out.log(`y=${String(y).padStart(3)} ${row.join('')}`);
     }

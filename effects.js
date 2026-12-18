@@ -8,21 +8,6 @@ import { TILE_HEIGHT, TILE_WIDTH, randomElement } from './core/util.js';
 
 const HALLUCINATION_TINTS = [0xFFFF4F, 0xEE4266, 0x540D6E, 0x3BCEFF, 0x0EAD69];
 
-function generateColorVariation(baseColor, variation = 0x101008) {
-    const r = (baseColor >> 16) & 0xFF;
-    const g = (baseColor >> 8) & 0xFF;
-    const b = baseColor & 0xFF;
-
-    const vr = (variation >> 16) & 0xFF;
-    const vg = (variation >> 8) & 0xFF;
-    const vb = variation & 0xFF;
-
-    return {
-        lighter: ((Math.min(255, r + vr) << 16) | (Math.min(255, g + vg) << 8) | Math.min(255, b + vb)),
-        darker: ((Math.max(0, r - vr) << 16) | (Math.max(0, g - vg) << 8) | Math.max(0, b - vb * 0.5))
-    };
-}
-
 /**
  * Convert HSV (all components 0..1) to a packed 0xRRGGBB integer for use as a PIXI tint.
  * Used by the hue_cycle primitive; standalone so it stays self-contained in effects.js.

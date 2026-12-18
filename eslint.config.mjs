@@ -28,7 +28,7 @@ export default [
 
     {
         rules: {
-            'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+            'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
         },
     },
 
@@ -60,7 +60,7 @@ export default [
         },
         rules: {
             'no-undef': 'off',
-            'no-unused-vars': ['warn', { vars: 'local', args: 'none', caughtErrors: 'none' }],
+            'no-unused-vars': ['warn', { vars: 'local', args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
         },
     },
 

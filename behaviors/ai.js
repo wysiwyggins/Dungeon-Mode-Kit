@@ -532,8 +532,6 @@ export const BehaviorsAI = {
         const dist = getChebyshevDistance(actor.x, actor.y, target.x, target.y);
 
         if (dist < preferredDist) {
-            const dx = actor.x - target.x;
-            const dy = actor.y - target.y;
             const dirs = shuffleArray([...CARDINAL_DIRS]);
             dirs.sort((a, b) => {
                 const distA = Math.abs(actor.x + a.dx - target.x) + Math.abs(actor.y + a.dy - target.y);

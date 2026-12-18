@@ -75,28 +75,6 @@ export function hasLineOfSight(x0, y0, x1, y1, isBlocked, includeEndpoints = fal
 }
 
 /**
- * Get the first blocking point along a line (for projectile impacts, etc.)
- * @param {number} x0 - Starting X coordinate
- * @param {number} y0 - Starting Y coordinate
- * @param {number} x1 - Ending X coordinate
- * @param {number} y1 - Ending Y coordinate
- * @param {function(number, number): boolean} isBlocked - Callback that returns true if a tile blocks
- * @param {boolean} skipStart - Whether to skip the starting point (default: true)
- * @returns {{x: number, y: number}|null} First blocking point, or null if path is clear
- */
-function getFirstBlockingPoint(x0, y0, x1, y1, isBlocked, skipStart = true) {
-    const path = getLinePath(x0, y0, x1, y1);
-
-    for (let i = skipStart ? 1 : 0; i < path.length; i++) {
-        if (isBlocked(path[i].x, path[i].y)) {
-            return path[i];
-        }
-    }
-
-    return null;
-}
-
-/**
  * Trace a bolt from (x0, y0) toward (x1, y1), passing through conductive actors,
  * stopping at non-conductive ones and bouncing off `reflective` ones.
  *
@@ -312,47 +290,6 @@ export function findPathAStar(fromX, fromY, toX, toY, isPassable, options = {}) 
 }
 
 /**
- * Compute a path using Dijkstra's algorithm via ROT.js
- * @param {number} fromX
- * @param {number} fromY
- * @param {number} toX
- * @param {number} toY
- * @param {function(number, number): boolean} isPassable
- * @param {object} options
- * @param {number} options.topology - Movement topology: 4 (cardinal), 6 (hex), or 8 (including diagonals). Default: 8
- * @returns {Array<{x: number, y: number}>} Array of points from start to end (includes both), or empty array if no path
- */
-function findPathDijkstra(fromX, fromY, toX, toY, isPassable, options = {}) {
-    const topology = options.topology ?? 8;
-    const path = [];
-
-    const dijkstra = new ROT.Path.Dijkstra(toX, toY, isPassable, { topology });
-
-    dijkstra.compute(fromX, fromY, (x, y) => {
-        path.push({ x, y });
-    });
-
-    return path;
-}
-
-/**
- * Check if a path exists between two points (without computing the full path)
- * Uses A* for efficiency
- * @param {number} fromX
- * @param {number} fromY
- * @param {number} toX
- * @param {number} toY
- * @param {function(number, number): boolean} isPassable
- * @param {object} options
- * @param {number} options.topology - Movement topology: 4, 6, or 8. Default: 8
- * @returns {boolean} True if a path exists
- */
-function pathExists(fromX, fromY, toX, toY, isPassable, options = {}) {
-    const path = findPathAStar(fromX, fromY, toX, toY, isPassable, options);
-    return path.length > 0;
-}
-
-/**
  * Get the next step along a path from one point to another
  * Useful for AI movement - returns just the next tile to move to
  * @param {number} fromX
@@ -551,18 +488,6 @@ export function computeExploreTarget(engine, actor, opts = {}) {
     if (bestF) return { x: bestF.x, y: bestF.y, kind: 'frontier' };
 
     return null;
-}
-
-/**
- * Calculate Manhattan distance between two points
- * @param {number} x0
- * @param {number} y0
- * @param {number} x1
- * @param {number} y1
- * @returns {number} Manhattan distance
- */
-function getManhattanDistance(x0, y0, x1, y1) {
-    return Math.abs(x1 - x0) + Math.abs(y1 - y0);
 }
 
 /**

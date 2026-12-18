@@ -50,16 +50,6 @@ export function parseTint(value, defaultValue = 0xFFFFFF) {
     return defaultValue;
 }
 
-function generateLightnessVariation(baseColor, delta = 0x10) {
-    const r = (baseColor >> 16) & 0xFF;
-    const g = (baseColor >> 8) & 0xFF;
-    const b = baseColor & 0xFF;
-    return {
-        lighter: ((Math.min(255, r + delta) << 16) | (Math.min(255, g + delta) << 8) | Math.min(255, b + delta)),
-        darker:  ((Math.max(0, r - delta) << 16)   | (Math.max(0, g - delta) << 8)   | Math.max(0, b - delta))
-    };
-}
-
 export function extractRGB(color) {
     return {
         r: (color >> 16) & 0xFF,

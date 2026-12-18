@@ -83,8 +83,6 @@ export const UIDialogue = {
         const width = Math.max(16, Math.min(DIALOGUE_TEXT_WIDTH, visibleWidth));
         const choiceWidth = Math.max(width, visibleWidth);
         const lines = [];
-        let textStart = -1;   // range of lines[] holding the node text (typed on)
-        let textEnd = -1;
         if (speaker) {
             lines.push(this.truncateText(speaker, width));
             lines.push('');
@@ -94,7 +92,8 @@ export const UIDialogue = {
         // marked with '~' (truncateText's marker) so it's clear there's more in
         // the sidebar.
         const wrapped = line.text ? this.wrapText(line.text, width) : [];
-        textStart = lines.length;
+        // Range of lines[] holding the node text (typed on).
+        const textStart = lines.length;
         if (wrapped.length > DIALOGUE_MAX_TEXT_LINES) {
             const kept = wrapped.slice(0, DIALOGUE_MAX_TEXT_LINES);
             const last = kept[kept.length - 1];
@@ -103,7 +102,7 @@ export const UIDialogue = {
         } else {
             lines.push(...wrapped);
         }
-        textEnd = lines.length;
+        const textEnd = lines.length;
         if (wrapped.length) lines.push('');
 
         const choiceLines = [];
