@@ -324,6 +324,10 @@ body.editor * {
 body.editor a {
   color: var(--accent);
 }
+body.editor strong {
+  font-family: inherit;
+  font-weight: bold;
+}
 body.editor input, body.editor select, body.editor textarea {
   background: var(--field);
   color: var(--text);
@@ -2036,6 +2040,78 @@ body.editor.prototype-editor .new-ws-buttons {
 }
 body.editor.prototype-editor .new-ws-import {
   margin-right: auto;
+}
+body.editor.prototype-editor .form-sections.guided {
+  -moz-column-width: auto;
+       column-width: auto;
+  max-width: 520px;
+}
+body.editor.prototype-editor .guided-progress {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-bottom: 8px;
+}
+body.editor.prototype-editor .guided-step {
+  background: var(--background);
+  padding: 8px;
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  margin-bottom: 8px;
+}
+body.editor.prototype-editor .guided-step.open {
+  border-color: var(--accent);
+}
+body.editor.prototype-editor .guided-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body.editor.prototype-editor .guided-step-number {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: bold;
+}
+body.editor.prototype-editor .guided-step-question {
+  font-weight: bold;
+}
+body.editor.prototype-editor .guided-step.done .guided-step-question {
+  font-weight: normal;
+  color: var(--text-muted);
+}
+body.editor.prototype-editor .guided-step-summary {
+  margin-left: auto;
+}
+body.editor.prototype-editor .guided-step-body {
+  margin-top: 8px;
+}
+body.editor.prototype-editor .guided-step-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+body.editor.prototype-editor .guided-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+body.editor.prototype-editor .guided-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+body.editor.prototype-editor .guided-choice.selected {
+  border-color: var(--accent);
+}
+body.editor.prototype-editor .guided-choice-hint {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 body.editor.sound-player .workspace {
   overflow-y: auto;

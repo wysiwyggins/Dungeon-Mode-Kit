@@ -17,6 +17,9 @@ body.editor {
 
     * { margin: 0; padding: 0; }
     a { color: var(--accent); }
+    // main.scss gives every <strong> the game's serif bold face; editors keep
+    // their own font and use plain bold.
+    strong { font-family: inherit; font-weight: bold; }
 
     // ---- Fields ----
     // Buttons are in _buttons.scss.
