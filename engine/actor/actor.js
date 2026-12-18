@@ -342,9 +342,10 @@ export class Actor extends Entity {
         if (!info) return [];
 
         const phrases = [];
+        const phraseByAttr = {};
         for (const [attr, entry] of Object.entries(info)) {
             if (attr.startsWith('_')) continue;   // _comment and friends
-            if (attr === 'behaviors') continue;   // keyed by behavior, handled below
+            if (attr === 'behaviors' || attr === 'combined') continue;   // handled below
             const on = !!this.getAttribute(attr);
             // "Acts on instinct alone" only means something for an actor that acts.
             // Something with no personality, like a grave, doesn't, so leave it out.
@@ -354,7 +355,26 @@ export class Actor extends Entity {
             const phrase = typeof entry === 'string'
                 ? (on ? entry : null)
                 : (entry && typeof entry === 'object' ? entry[on ? 'true' : 'false'] : null);
-            if (phrase) phrases.push(phrase);
+            if (phrase) {
+                phraseByAttr[attr] = phrase;
+                phrases.push(phrase);
+            }
+        }
+        // Pairs that read better as one phrase: each "combined" entry lists attribute
+        // states under "when" and a phrase that stands in for theirs when all hold —
+        // "does not burn but can be broken apart" rather than "... and ...". The
+        // phrase takes the place of the first trait it replaces.
+        for (const combo of Array.isArray(info.combined) ? info.combined : []) {
+            const conditions = Object.entries(combo?.when || {});
+            if (!conditions.length || typeof combo.phrase !== 'string') continue;
+            const holds = conditions.every(([attr, wanted]) =>
+                phraseByAttr[attr] && !!this.getAttribute(attr) === !!wanted);
+            if (!holds) continue;
+            const replaced = new Set(conditions.map(([attr]) => phraseByAttr[attr]));
+            const at = phrases.findIndex(p => replaced.has(p));
+            const kept = phrases.filter(p => !replaced.has(p));
+            kept.splice(at, 0, combo.phrase);
+            phrases.splice(0, phrases.length, ...kept);
         }
         // Tendencies from the personality: the "behaviors" block maps a behavior name
         // to a phrase, so every personality using that behavior is described alike.

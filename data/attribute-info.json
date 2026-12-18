@@ -25,6 +25,10 @@
   "light_source": "gives off light",
   "invisible": "is invisible",
 
+  "combined": [
+    { "when": { "flammable": false, "breakable": true }, "phrase": "does not burn but can be broken apart" }
+  ],
+
   "behaviors": {
     "swarm_attack": "prefers to attack in groups"
   }

@@ -1029,6 +1029,7 @@
   "statue": {
     "type": "terrain",
     "name": "statue",
+    "description": "A sculpture of [nouns.figures] in [substances.substances].",
     "tileIndexBase": "CANDLE_STICK",
     "tileIndexTop": "BULLET",
     "attributes": {
