@@ -138,7 +138,13 @@
           "chance": 100
         }
       },
-      "random_items": {},
+      "random_items": {
+        "skull": {
+          "chance": 100,
+          "min": 1,
+          "max": 10
+        }
+      },
       "map_generator": {
         "type": "dungeon",
         "options": {
