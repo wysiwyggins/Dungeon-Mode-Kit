@@ -17,6 +17,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **Teleporters use `collision_sound`.** The teleporter's sound is now set with the general `collision_sound` field (editable in the actor editor) instead of its own `teleport_sound` attribute.
 - **Spell editor streamlined.** The preview pane is gone, the projectile's tile and tint have their own section with a tinted tile slot, and "Used by" sits under the name. Effect fields are grouped by where they act, and summon picks actors from a list.
 - **Spells default to the magic sound.** An aimed spell with no `cast_sound` now plays `magic` instead of `fire`, so spells and the wand type no longer restate it.
 - **`fill` is now part of `summon`.** A spell's `summon` now works for projectiles as well as area spells, and `summon_all` puts one actor on every open tile, which replaces `fill` and `fill_radius`. Sanctuary and obstruction use it, and the spell editor shows one set of summon fields.
@@ -30,6 +31,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Trap vents stay in the plate's room.** A vent could be placed behind a wall from its pressure plate, leaving whoever stepped on the plate untouched. Vents now stay on the plate's side of any wall with a clear line to it, and sit 1–4 tiles away, usually close (adjacent is allowed).
 - **Pedestals show their item under their own top tile.** A displayed item now gets its own sprite, lit like the top tile but keeping its own colour and flips, instead of replacing the pedestal's top tile (the bell jar).
 - **Rope bridges keep their shape after loading.** Saves now record tiles an actor changed from its definition, so vertical bridges, corners and junctions no longer come back as horizontal rope after resuming or returning to a floor.
 - **Actor editor shows a prototype override's full actor.** A prototype entry that changes only some fields of a base actor now opens merged with it, as the engine merges them, so it keeps the base actor's type and other fields instead of appearing without them.

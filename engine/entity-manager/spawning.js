@@ -4,7 +4,7 @@
  * chain creatures and Tiled object layers.
  */
 
-import { spawnChainSegments } from '../../core/pathfinding.js';
+import { hasLineOfSight, spawnChainSegments } from '../../core/pathfinding.js';
 import {
     ALL_DIRS,
     CARDINAL_DIRS,
@@ -531,22 +531,33 @@ export const EntityManagerSpawning = {
      * Pick a plate tile and a vent tile in the same room. Maps carry no reliable
      * room metadata (Tiled maps and caves have no diggerRooms), so "the same room"
      * is found geometrically: flood out from the plate over walkable tiles, stopping at
-     * entryways (doors and corridor pinches — see isEntrywayTile) and at
-     * `ROOM_REACH` tiles out. The vent goes 2-5 tiles from the plate, far enough that
-     * the gas isn't simply underfoot, close enough to catch whoever stepped there.
+     * walls, entryways (doors and corridor pinches — see isEntrywayTile) and at
+     * `ROOM_REACH` tiles out. The vent goes 1-4 tiles from the plate (adjacent is
+     * fine) with a clear line to it, favouring the nearest tiles so the trap catches
+     * whoever stepped on the plate.
+     *
+     * Walls are checked as actors, not through walkableTiles/floorMap: wall actors
+     * stand on floor tiles, and some wall passes never remove their cells from
+     * walkableTiles, so those alone let the flood run through a wall and put the
+     * vent in the next room. The line-of-sight check catches a flood that wraps
+     * around the end of a wall into a side space.
      *
      * @param {Array<{x:number,y:number}>} available - Unoccupied candidate tiles
      * @returns {{plate:{x,y}, vent:{x,y}}|null}
      */
     _findTrapPairTiles(available) {
         const ROOM_REACH = 6;
-        const VENT_MIN = 2;
-        const VENT_MAX = 5;
+        const VENT_MIN = 1;
+        const VENT_MAX = 4;
         const ATTEMPTS = 12;
 
         const free = new Set(available.map(t => `${t.x},${t.y}`));
         const plates = available.filter(t => !this.isEntrywayTile(t.x, t.y));
         const walkable = new Set((this.engine.mapManager.walkableTiles || []).map(t => `${t.x},${t.y}`));
+        // Terrain only: walls, closed doors, columns. Creatures are skipped because
+        // random actors spawn before traps and shouldn't shape the room.
+        const isWall = (x, y) => this.getActorsAt(x, y)
+            .some(a => a.hasAttribute('solid') && !a.hasAttribute('sentient'));
 
         for (let attempt = 0; attempt < ATTEMPTS && plates.length > 0; attempt++) {
             const plate = plates.splice(Math.floor(ROT.RNG.getUniform() * plates.length), 1)[0];
@@ -564,14 +575,30 @@ export const EntityManagerSpawning = {
                     seen.add(key);
                     const reach = Math.max(Math.abs(nx - plate.x), Math.abs(ny - plate.y));
                     if (reach > ROOM_REACH) continue;
-                    if (!walkable.has(key) || this.isEntrywayTile(nx, ny)) continue;
+                    if (!walkable.has(key) || isWall(nx, ny) || this.isEntrywayTile(nx, ny)) continue;
                     queue.push({ x: nx, y: ny });
-                    if (reach >= VENT_MIN && reach <= VENT_MAX && free.has(key)) vents.push({ x: nx, y: ny });
+                    if (reach >= VENT_MIN && reach <= VENT_MAX && free.has(key)
+                        && hasLineOfSight(plate.x, plate.y, nx, ny, isWall)) {
+                        vents.push({ x: nx, y: ny, reach });
+                    }
                 }
             }
 
             if (vents.length > 0) {
-                return { plate, vent: vents[Math.floor(ROT.RNG.getUniform() * vents.length)] };
+                // Pick a distance first, then a tile at it. Picking a tile outright
+                // would favour the far rings, which hold more tiles. Each step out
+                // halves the odds: about 53/27/13/7% for 1-4 when all are open.
+                const rings = [...new Set(vents.map(v => v.reach))];
+                const weight = r => 2 ** (VENT_MAX - r);
+                let roll = ROT.RNG.getUniform() * rings.reduce((sum, r) => sum + weight(r), 0);
+                let ring = rings[rings.length - 1];
+                for (const r of rings) {
+                    roll -= weight(r);
+                    if (roll < 0) { ring = r; break; }
+                }
+                const atRing = vents.filter(v => v.reach === ring);
+                const { x, y } = atRing[Math.floor(ROT.RNG.getUniform() * atRing.length)];
+                return { plate, vent: { x, y } };
             }
         }
         return null;

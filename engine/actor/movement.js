@@ -1023,7 +1023,7 @@ export const ActorMovement = {
         const seenArriving = !isPlayer && this.engine.isTileVisible?.(dest.x, dest.y);
 
         if (isPlayer || seenLeaving || seenArriving) {
-            this.engine.playSound(pad.getAttribute('teleport_sound') || 'magic');
+            this.engine.playSound(pad.getAttribute('collision_sound') || 'magic');
         }
         if (isPlayer) {
             this.engine.renderer?.centerViewportOnPlayer?.();

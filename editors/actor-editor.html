@@ -115,7 +115,7 @@
                 </div>
                 <div class="field-row">
                     <label>Light Radius</label>
-                    <input type="number" id="f-lightRadius" min="0" value="" title="Saved as the light_source value. Needs light_source checked; empty uses the default radius of 5.">
+                    <input type="number" id="f-lightRadius" min="0" value="" title="Saved as the light_source value. Entering a radius makes the actor a light; empty uses the default radius of 5.">
                 </div>
                 <div class="field-row">
                     <label>Facing</label>
@@ -2548,6 +2548,18 @@ function initEventListeners() {
     });
     document.querySelectorAll('#form-panel input[type="checkbox"], #form-panel input[type="radio"]').forEach(el => {
         el.addEventListener('change', updatePreview);
+    });
+
+    // A radius is saved as the light_source value, so entering one makes the actor
+    // a light (as in the item editor) rather than being silently dropped.
+    // Registered after the generic listeners above, so re-run the preview here.
+    document.getElementById('f-lightRadius').addEventListener('input', (e) => {
+        const lightCb = document.getElementById('attr-light_source');
+        if (parseInt(e.target.value) > 0 && !lightCb.checked) {
+            lightCb.checked = true;
+            updateConditionalSections();
+            updatePreview();
+        }
     });
 }
 
