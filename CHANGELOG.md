@@ -12,13 +12,14 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Added
 
 - **Guided new prototypes.** A blank prototype now opens in guided mode: the prototype editor asks one question at a time (what you're making, floors, maps, player, light, how it's won, creatures, treasure, hazards, finishing touches) and shows each section once its answer is in. Show all settings or Finish leaves guided mode for good; see `docs/GUIDED_PROTOTYPE.md`.
-- **Win by reaching the exit.** A `win_state` with `"via": "exit"` gives the last floor a down stairway, and taking it wins the game; any `conditions` must hold first. The prototype editor's Win state section and guided mode both offer it.
+- **Win by reaching the exit.** With `"win_state": { "via": "exit" }`, taking the last floor's exit (a dead-end stairway, or a down stairway placed for it) wins the game, once any `conditions` hold. It's now the default win for a prototype with `"goal_item": null`; `"win_state": null` still means no win.
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 - **Multiple playable actors take turns.** When a level has more than one `controlled` actor, each one gets its own turn: input, camera and sidebar follow the active one, and a "[name] turn-" message announces it. If one dies the others keep playing. Floor changes and saves still carry only the active actor.
 - **Behaviors can describe themselves in the info panel.** A `behaviors` block in `data/attribute-info.json` maps a behavior name to a trait phrase, so every personality using it gets the line (rats now "prefer to attack in groups" via `swarm_attack`).
 
 ### Changed
 
+- **The Cretan Labyrinth can be won.** With the new exit default, slaying the minotaur unseals its stairs, and climbing them wins. Plate Puzzle now sets `"win_state": null` so it keeps having no win.
 - **Teleporters use `collision_sound`.** The teleporter's sound is now set with the general `collision_sound` field (editable in the actor editor) instead of its own `teleport_sound` attribute.
 - **Spell editor streamlined.** The preview pane is gone, the projectile's tile and tint have their own section with a tinted tile slot, and "Used by" sits under the name. Effect fields are grouped by where they act, and summon picks actors from a list.
 - **Spells default to the magic sound.** An aimed spell with no `cast_sound` now plays `magic` instead of `fire`, so spells and the wand type no longer restate it.

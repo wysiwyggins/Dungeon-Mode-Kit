@@ -211,9 +211,10 @@ function sectionWinState() {
     const p = state.proto;
     // Engine defaults (engine/prototype.js applyPrototypeDefaults): an absent
     // goal_item means the amulet, and an absent win_state means "holding the goal
-    // item". null opts out of either, so "off" here writes null rather than deleting.
+    // item", or "reach the exit" with no goal item. null opts out of either, so
+    // "off" here writes null rather than deleting.
     const goal = 'goal_item' in p ? p.goal_item : 'amulet';
-    const winIsDefault = !('win_state' in p) && !!goal;
+    const winIsDefault = !('win_state' in p);
     const hasWin = Array.isArray(p.win_conditions) || p.win_state != null || winIsDefault || goal != null;
     const { det, body, active } = section('Win state / conditions', {
         optional: {
@@ -237,7 +238,7 @@ function sectionWinState() {
     body.appendChild(toggleLine('no goal item', goal === null, (on) => {
         if (on) p.goal_item = null; else delete p.goal_item;
         commit(); render();
-    }, 'Turn off the default goal item. With no goal item and no win_state, the prototype has no game-win.'));
+    }, 'Turn off the default goal item. With no goal item and no win_state, the run is won by reaching the exit.'));
     if (goal !== null) {
         body.appendChild(fieldRow('goal_item', p, 'goal_item', { ref: 'item', placeholder: 'amulet (default)',
             tip: 'Item id to place on the final floor. Leave blank for the Amulet of Yendor.' }));
@@ -245,7 +246,7 @@ function sectionWinState() {
 
     body.appendChild(subTitle('win_state (escape-style victory)', 'Optional overall victory condition for the whole prototype, separate from per-floor win_conditions.'));
     const enable = toggleLine('enable win_state', p.win_state != null || winIsDefault, (on) => {
-        if (on) p.win_state = { conditions: goal ? [`holding:${goal}`] : [], message: '' };
+        if (on) p.win_state = goal ? { conditions: [`holding:${goal}`], message: '' } : { via: 'exit' };
         else p.win_state = null;
         commit(); render();
     }, 'When enabled, the run is won once these conditions are met (optionally only at a specific exit floor).');
@@ -254,12 +255,18 @@ function sectionWinState() {
         // Mirrors applyPrototypeDefaults: escape-style once there's more than one floor.
         const totalFloors = p.floors ?? (Array.isArray(p.levels) ? p.levels.length : 1);
         const escape = totalFloors > 1;
-        body.appendChild(el('div', { class: 'hint-inline' }, escape
-            ? `Default: carry ${goal} back up and out through floor 1's exit.`
-            : `Default: the run is won by picking up ${goal}.`));
+        body.appendChild(el('div', { class: 'hint-inline' }, !goal
+            ? (escape ? 'Default: the run is won by taking the stairway down from the last floor.'
+                : 'Default: the run is won by leaving through the exit.')
+            : escape
+                ? `Default: carry ${goal} back up and out through floor 1's exit.`
+                : `Default: the run is won by picking up ${goal}.`));
         body.appendChild(el('button', { type: 'button', onclick: () => {
-            p.win_state = { conditions: [`holding:${goal}`], message: '' };
-            if (escape) p.win_state.via = 'escape';
+            if (!goal) p.win_state = { via: 'exit', message: '' };
+            else {
+                p.win_state = { conditions: [`holding:${goal}`], message: '' };
+                if (escape) p.win_state.via = 'escape';
+            }
             commit(); render();
         } }, 'Customize'));
     }

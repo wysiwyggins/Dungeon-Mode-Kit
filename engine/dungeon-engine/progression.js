@@ -154,6 +154,19 @@ export const DungeonEngineProgression = {
     },
 
     /**
+     * The stairway that is the exit on the exit-win floor, or null: a dead-end
+     * up-stairway (floor 1 with no previous_level, e.g. one drawn on the map) if
+     * there is one, else the down-stairway.
+     */
+    exitWinStairway() {
+        const em = this.entityManager;
+        if (!em) return null;
+        const deadEndUp = this.currentFloor === 1 && !this.currentPrototype?.config?.previous_level;
+        return (deadEndUp && em.findActorByAttribute('stairway', 'up'))
+            || em.findActorByAttribute('stairway', 'down') || null;
+    },
+
+    /**
      * The player took the exit under `"via": "exit"`. With no conditions that's a win;
      * with conditions, they must all hold, or the player is told they can't leave yet
      * (win_state.locked_message overrides the text).

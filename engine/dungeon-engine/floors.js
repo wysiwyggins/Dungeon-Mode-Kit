@@ -166,9 +166,11 @@ export const DungeonEngineFloors = {
 
             this.ensureUpStairway();
 
-            // An exit-style win_state also gives the last floor a down-stairway:
+            // An exit-style win_state also gives the last floor a down-stairway,
+            // unless it already has a stairway that leads nowhere (exitWinStairway);
             // taking it wins (useExitWin).
-            if ((multiFloor && floor < totalFloors) || this.isExitWinFloor(floor)) {
+            if ((multiFloor && floor < totalFloors) ||
+                (this.isExitWinFloor(floor) && !this.exitWinStairway())) {
                 this.ensureDownStairway();
             }
 

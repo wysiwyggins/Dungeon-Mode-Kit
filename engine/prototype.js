@@ -13,7 +13,7 @@ import { spellAttributes } from '../core/spells.js';
  * Fill in the defaults a bare prototype gets: a dark level holding the Amulet of
  * Yendor, won by picking it up. Only fills gaps; an authored value always wins.
  * Opt out with `"mechanics": { "darkness": false }`, `"goal_item": null` (which
- * also drops the default win_state) or `"win_state": null`.
+ * makes the default win reaching the exit instead) or `"win_state": null` (no win).
  */
 export function applyPrototypeDefaults(config) {
     const out = { ...(config || {}) };
@@ -27,6 +27,9 @@ export function applyPrototypeDefaults(config) {
         // stairway to climb, so picking the goal up wins outright.
         const totalFloors = out.floors ?? (Array.isArray(out.levels) ? out.levels.length : 1);
         if (totalFloors > 1) out.win_state.via = 'escape';
+    } else if (!('win_state' in out)) {
+        // No goal item: the run is won by leaving through the exit (useExitWin).
+        out.win_state = { via: 'exit' };
     }
     return out;
 }

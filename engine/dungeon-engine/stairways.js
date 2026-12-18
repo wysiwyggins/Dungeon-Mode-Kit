@@ -148,7 +148,9 @@ export const DungeonEngineStairways = {
                 // became walkable because unlockWinConditionStairways() opened it, which
                 // only happens once the win condition held (and unequipping re-seals it),
                 // so reaching it is proof of victory — no need to re-check conditions.
-                this.triggerGameWin();
+                // An exit-style win_state checks its own conditions (useExitWin).
+                if (config.win_state.via !== 'exit') this.triggerGameWin();
+                else if (this.isExitWinFloor(this.currentFloor)) this.useExitWin();
             } else {
                 console.log(`No ${direction === 'down' ? 'next' : 'previous'} level configured`);
             }
@@ -168,6 +170,10 @@ export const DungeonEngineStairways = {
                 await this.transitionToFloor(this.currentFloor - 1, 'from_below');
             } else if (config.previous_level) {
                 await this.transitionToPrototype(config.previous_level, true, 'from_below');
+            } else if (config.win_state?.via === 'exit') {
+                // Exit-style: floor 1's dead-end stairway is only the exit when floor 1
+                // is also the last floor; otherwise the exit is at the bottom.
+                if (this.isExitWinFloor(this.currentFloor)) this.useExitWin();
             } else if (config.win_state) {
                 // Top floor with nowhere above and a win_state: the up-stairway is the
                 // exit. Entering it wins (same rationale as the single-level branch — the
@@ -318,8 +324,7 @@ export const DungeonEngineStairways = {
             let available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
             // On an exit-win floor, don't start the player beside the exit: keep the
             // farther half of the tiles.
-            const exit = this.isExitWinFloor(this.currentFloor) &&
-                this.entityManager.findActorByAttribute('stairway', 'down');
+            const exit = this.isExitWinFloor(this.currentFloor) && this.exitWinStairway();
             if (exit && available.length > 1) {
                 const dist = t => getChebyshevDistance(t.x, t.y, exit.x, exit.y);
                 available = [...available].sort((a, b) => dist(b) - dist(a))
