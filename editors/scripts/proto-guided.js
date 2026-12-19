@@ -200,8 +200,8 @@ const GUIDED_STEPS = [
         question: 'What can the player see?',
         choices: () => [
             { value: 'lit', label: 'The level is lit', hint: 'The player can see everything in view.' },
-            { value: 'dark', label: 'Dark, with a light', hint: 'The player carries a light. Torches and glowing things light the rest.' },
-            { value: 'pitch', label: 'Pitch dark', hint: 'Only torches and glowing things give light. The player needs a light source.' },
+            { value: 'dark', label: 'Autolight', hint: 'The player automatically illuminates its surroundings without holding torches or other light sources.' },
+            { value: 'pitch', label: 'Light source items', hint: 'Only torches and glowing things give light.' },
         ],
         current() {
             const m = state.proto.mechanics || {};
