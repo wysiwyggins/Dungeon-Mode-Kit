@@ -1,0 +1,28 @@
+{
+  "player": {
+    "name": "Rodney",
+    "description": "It's you!",
+    "tileIndexBase": "LEG",
+    "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
+    "personality": "hero",
+    "vision_range": 20,
+    "death_sound": "ouch",
+    "attributes": {
+      "sentient": true,
+      "controlled": false,
+      "pov": true,
+      "flammable": true,
+      "accuracy": 10,
+      "defense": 10,
+      "strength": 10,
+      "inventory": 1
+    },
+    "stats": {
+      "health": 10
+    },
+    "default_items": [
+      "sword",
+      "torch"
+    ]
+  }
+}

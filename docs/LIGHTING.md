@@ -77,8 +77,8 @@ A white texture with `PIXI.BLEND_MODES.MULTIPLY` blend mode. When tinted with a 
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `darkness` | `false` | Enable lighting system |
-| `fog_of_war` | `false` | Remember explored tiles |
+| `darkness` | `true` | Enable lighting system. `false` shows the whole level |
+| `fog_of_war` | `false` | Keep explored tiles on screen, dimmed, once out of sight. Off, they go black again. Does nothing when `darkness` is `false` |
 | `ambient_light` | `0.0` | Minimum light level (0-1) |
 | `player_auto_light` | `true` | Controlled (and `pov`) actors emit light automatically. Set `false` to make the player rely on a carried light source (torch, glowing ring) |
 | `player_light_radius` | `6` | Light radius for controlled actors, when `player_auto_light` is on |

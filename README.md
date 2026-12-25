@@ -35,6 +35,7 @@ Dungeon Mode Kit has a default /data/ folder that contains actors, items, and re
 
 ## Reference Docs
 
+- [GUIDED_PROTOTYPE.md](docs/GUIDED_PROTOTYPE.md) — The step-by-step setup for a new prototype
 - [PROTOTYPE.md](docs/PROTOTYPE.md) — Full prototype config reference, map generation, item catalogs
 - [MAP.md](docs/MAP.md) — Designer's guide to making maps in Tiled
 - [TILES.pdf](docs/TILES.pdf) — Visual index of all tile names

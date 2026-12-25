@@ -126,9 +126,11 @@ export class LightingManager {
         }
 
         // The cache already excludes see-through actors, so opacity isn't re-tested here.
+        // Viewpoint actors (controlled or `pov`) never block sight: FOV is cast from
+        // their own tile, and rot.js stops there if that tile blocks.
         const actorAtTile = this._sightBlockerCache?.get(x * 10000 + y);
         if (actorAtTile
-                && !actorAtTile.hasAttribute('controlled')
+                && !actorAtTile.isViewpoint?.()
                 && !actorAtTile.hasStateProperty?.('invisible')) {
             return false;
         }

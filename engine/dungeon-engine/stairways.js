@@ -307,6 +307,12 @@ export const DungeonEngineStairways = {
             console.log('Player already exists from map, skipping stairway spawn');
             return;
         }
+        // entityManager.player only tracks controlled actors; a map can also place
+        // an AI-run `player` (controlled: false).
+        if (this.entityManager.actors.some(a => a.type === 'player' && !a.isDead)) {
+            console.log('Uncontrolled player already placed by the map, skipping stairway spawn');
+            return;
+        }
 
         // Determine which stairway to spawn at
         // from_above (descended) = spawn at up_stairway (the stairs leading back up)

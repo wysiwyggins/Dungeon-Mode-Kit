@@ -178,6 +178,26 @@ function biomeSource(name) {
     return null;
 }
 
+/* A biome's creatures as random_actors entries. A biome makes a few weighted picks
+   a floor where random_actors rolls every row, so each row's chance is its share
+   of the expected picks. Floor ranges have no counterpart here and are dropped, as
+   are ids this prototype has no actor for. */
+function biomeSpawnTable(biome, knownIds) {
+    const rows = (biome?.actors || []).filter(row => knownIds.includes(row.id));
+    const budget = biome?.actor_budget || {};
+    const expectedPicks = (budget.base || 0) + (budget.max_extra || 0) * (budget.extra_chance || 0) / 100;
+    const totalFreq = rows.reduce((sum, row) => sum + (row.freq ?? 1), 0) || 1;
+    const table = {};
+    for (const row of rows) {
+        if (table[row.id]) continue;
+        const percent = expectedPicks * (row.freq ?? 1) / totalFreq * 100;
+        const chance = Math.min(100, Math.max(5, Math.round(percent / 5) * 5));
+        const [min, max = min] = Array.isArray(row.count) ? row.count : [1];
+        table[row.id] = { chance, min, max };
+    }
+    return table;
+}
+
 /* ---- Actor attribute introspection (for the switch-puzzle UI) ---- */
 // Attributes live under def.attributes in actors.json, plus any inherited from its type.
 function actorAttrs(id) {
@@ -185,6 +205,22 @@ function actorAttrs(id) {
 }
 function actorHasAttr(id, attr) {
     return !!actorAttrs(id)[attr];
+}
+// Actor ids that are creatures: anything sentient but the player.
+function creatureActorIds() {
+    return state.mergedActorIds.filter(id => id !== 'player' && actorHasAttr(id, 'sentient'));
+}
+// Creatures worth rolling at random: not a chain's body segment (its head spawns
+// it) nor something short-lived that another creature summons.
+function randomCreatureIds() {
+    const segments = new Set(state.mergedActorIds.map(id => actorAttrs(id).chain_segment_type));
+    return creatureActorIds().filter(id =>
+        !segments.has(id) && !state.mergedActors[id].lifetime && !actorHasAttr(id, 'controlled'));
+}
+// Items worth rolling at random: actual items of the usual treasure categories.
+function randomItemIds() {
+    return Object.entries({ ...state.baseItems, ...state.protoItems })
+        .filter(([, def]) => CATEGORY_KEYS.includes(def?.type)).map(([id]) => id);
 }
 // Actor ids that can act as a switch (the thing the player interacts with).
 function switchActorIds() {

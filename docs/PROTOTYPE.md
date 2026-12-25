@@ -46,7 +46,9 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 
 ### Lighting and Visibility
 
-`fog_of_war` remembers explored tiles and hides unexplored ones. `darkness` turns on dynamic lighting and is on by default; set it to `false` to light the whole map. `ambient_light` is the minimum light level from 0 (pitch black away from light sources) to 1 (fully lit). `player_auto_light` makes the player glow on their own and is on by default; turn it off to make the player carry a torch or lantern. `player_light_radius` sets the size of that glow in tiles (default 6). `tint` is a hex color laid over the whole level.
+`darkness` turns on dynamic lighting and line of sight, and is on by default; set it to `false` to show the whole map. `fog_of_war` keeps explored tiles on screen, dimmed, once they're out of sight. Without it they go black again, and it does nothing when `darkness` is `false`. `ambient_light` is the minimum light level from 0 (pitch black away from light sources) to 1 (fully lit). `player_auto_light` makes the player glow on their own and is on by default; turn it off to make the player carry a torch or lantern. `player_light_radius` sets the size of that glow in tiles (default 6). `tint` is a hex color laid over the whole level.
+
+The prototype editor sets these together as one choice, "The player sees". For a fully lit level that still hides what's behind walls, use `darkness: true` with `ambient_light: 1`.
 
 See [LIGHTING.md](LIGHTING.md) for more.
 

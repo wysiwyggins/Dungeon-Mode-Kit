@@ -114,8 +114,9 @@
                     <select id="f-animationSide" data-anim-select></select>
                 </div>
                 <div class="field-row">
-                    <label>Light Radius</label>
-                    <input type="number" id="f-lightRadius" min="0" value="" title="Saved as the light_source value. Entering a radius makes the actor a light; empty uses the default radius of 5.">
+                    <label title="Emits light. (light_source)">Gives light</label>
+                    <input type="checkbox" id="attr-light_source">
+                    radius <input class="width-large" type="number" id="f-lightRadius" min="1" value="" placeholder="5" title="How many tiles the light reaches. Blank = 5.">
                 </div>
                 <div class="field-row">
                     <label>Facing</label>
@@ -155,6 +156,51 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </details>
+
+        <!-- Control & AI. The radios are the one place control is set: they drive
+             the hidden controlled checkbox, pov and the personality (setControl). -->
+        <details class="section" open>
+            <summary>Control &amp; AI</summary>
+            <div class="section-body">
+                <div class="group-title">Who controls it?</div>
+                <div class="checkbox-grid">
+                    <label title="Takes input from the keyboard and mouse. (controlled)"><input type="radio" name="f-control" value="player"> The player</label>
+                    <label title="Acts on its own, following a personality."><input type="radio" name="f-control" value="ai"> AI</label>
+                    <label title="Never takes a turn: scenery, furniture, containers."><input type="radio" name="f-control" value="nobody"> Nobody</label>
+                </div>
+                <input type="checkbox" id="attr-controlled" hidden>
+                <div class="conditional-section" id="ai-control-section">
+                    <div class="field-row">
+                        <label>Personality</label>
+                        <select id="f-personality"><option value="">— none —</option></select>
+                    </div>
+                    <div class="checkbox-grid">
+                        <label title="The camera, field of view and automatic light follow this actor although nobody controls it. For a player that plays itself. (pov)"><input type="checkbox" id="attr-pov"> The view follows it</label>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <label>Vision Range</label>
+                    <input type="number" id="f-vision_range" min="0" value="">
+                </div>
+                <div class="conditional-section" id="ai-goals-section">
+                    <div class="group-title" title="Actors to kill and items to collect, by id or by type. Needs a personality with the hunt behavior.">Hunts</div>
+                    <div id="hunts-list" class="dynamic-list"></div>
+                    <button class="add-btn" id="btn-add-hunt">+ Add Quarry</button>
+                    <div class="hint space-above" id="hunts-hint"></div>
+                    <div class="group-title" title="Items to pick up, by id or by type. Overrides the personality's item_type; leave empty to use it. Needs the seek_item behavior.">Seeks</div>
+                    <div id="seeks-list" class="dynamic-list"></div>
+                    <button class="add-btn" id="btn-add-seek">+ Add Item</button>
+                    <div class="field-row space-above">
+                        <label>Search Radius</label>
+                        <input type="number" id="f-search_radius" min="0" value="" placeholder="personality's, or 10">
+                    </div>
+                    <div class="hint space-above" id="seeks-hint"></div>
+                </div>
+                <div class="group-title">Innate States</div>
+                <div id="innate-states-list" class="dynamic-list"></div>
+                <button class="add-btn" id="btn-add-innate-state">+ Add Innate State</button>
             </div>
         </details>
 
@@ -358,40 +404,14 @@
             </div>
         </details>
 
-        <!-- AI -->
-        <details class="section">
-            <summary>AI / Personality</summary>
-            <div class="section-body">
-                <div class="field-row">
-                    <label>Personality</label>
-                    <select id="f-personality"><option value="">— none —</option></select>
-                </div>
-                <div class="field-row">
-                    <label>Vision Range</label>
-                    <input type="number" id="f-vision_range" min="0" value="">
-                </div>
-                <div class="group-title" title="Actors to kill and items to collect, by id or by type. Needs a personality with the hunt behavior.">Hunts</div>
-                <div id="hunts-list" class="dynamic-list"></div>
-                <button class="add-btn" id="btn-add-hunt">+ Add Quarry</button>
-                <div class="hint space-above" id="hunts-hint"></div>
-                <div class="group-title" title="Items to pick up, by id or by type. Overrides the personality's item_type; leave empty to use it. Needs the seek_item behavior.">Seeks</div>
-                <div id="seeks-list" class="dynamic-list"></div>
-                <button class="add-btn" id="btn-add-seek">+ Add Item</button>
-                <div class="field-row space-above">
-                    <label>Search Radius</label>
-                    <input type="number" id="f-search_radius" min="0" value="" placeholder="personality's, or 10">
-                </div>
-                <div class="hint space-above" id="seeks-hint"></div>
-                <div class="group-title">Innate States</div>
-                <div id="innate-states-list" class="dynamic-list"></div>
-                <button class="add-btn" id="btn-add-innate-state">+ Add Innate State</button>
-            </div>
-        </details>
-
         <!-- Items -->
         <details class="section">
-            <summary>Default Items</summary>
+            <summary>Carrying</summary>
             <div class="section-body">
+                <div class="field-row">
+                    <label>Inventory slots</label>
+                    <input class="width-large" type="number" id="attr-inventory" min="0" value="" title="How many items it can carry. A creature with no free slot can't pick anything up. Never fewer than its default items; blank for a chest or anything else that only holds items.">
+                </div>
                 <div id="default-items-list" class="dynamic-list"></div>
                 <button class="add-btn" id="btn-add-item">+ Add Item</button>
             </div>
@@ -452,9 +472,9 @@ const TILE_DATA_PATH = '../data/static-tiles.json';
 // checkboxes, `typed` name TYPED_ATTRS entries. Each id matches a data-group shell
 // in the markup; 'core' is always shown, the rest collapse.
 const ATTR_GROUPS = [
-    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient','controlled','light_source'], typed: ['opaque','light_cone'] },
+    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient'], typed: ['opaque','light_cone'] },
     { id: 'combat', bools: ['breakable','pushable','splits'],
-      typed: ['accuracy','defense','strength','inventory','remains','lode','lode_chance','split_min_health','chain_segment_type','provoked_variable','wants'] },
+      typed: ['accuracy','defense','strength','remains','lode','lode_chance','split_min_health','chain_segment_type','provoked_variable','wants'] },
     { id: 'movement', bools: ['flies','aquatic','web_immune','dark_vision','follows_thread','pack','conceals_when_submerged'], typed: [] },
     { id: 'terrain', bools: ['liquid','deep','hazard','flammable','ignites','platform','collapsible','consume_on_escape'],
       typed: ['conductive','damage_type','apply_state','entry_sound'] },
@@ -463,11 +483,13 @@ const ATTR_GROUPS = [
     { id: 'traps', bools: ['trap','vent','hidden'], typed: ['density'] },
     { id: 'naming', bools: ['mass_noun','proper_named'], typed: ['paint_tile'] },
 ];
-const BOOL_ATTRS = ATTR_GROUPS.flatMap(g => g.bools);
+// The last three have their own controls: Control & AI, and Gives light in Appearance.
+const BOOL_ATTRS = [...ATTR_GROUPS.flatMap(g => g.bools), 'controlled', 'pov', 'light_source'];
 
 // Fields that only mean something once a parent attribute is set. They stay hidden
 // until any listed parent is checked, unless they already hold a value.
 const ATTR_DEPENDS = {
+    light_cone: ['light_source'],
     deep: ['liquid'],
     color_locked: ['lockable'],
     lock_color: ['color_locked'],
@@ -483,14 +505,11 @@ const BOOL_HINTS = {
     flammable: 'Default: false. Can catch fire. Often supplied by a type.',
     hostile: 'Default: false. Attacks player.',
     sentient: 'Default: false. Takes turns / has AI. Also gates mind-states (sleep, confusion, stun).',
-
     blocks_diagonal: 'No moving or melee diagonally past this actor\'s corner. Only counts while solid. Supplied by the terrain and doorway types.',
     breakable: 'Can be destroyed by attacks.',
     pushable: 'Can be pushed by collisions.',
-    light_source: 'Emits light. The radius is set with Light Radius in Appearance (default 5).',
     dark_vision: 'AI ignores darkness for targeting.',
     flies: 'Hovers above ground — grants the flying state (skips fall/drown/ground hazards).',
-    controlled: 'Player-controlled actor.',
     pack: 'Spawns in clusters via random_actors.',
     follows_thread: 'AI uses thread-following pathfinding.',
     mass_noun: 'No article: "water" not "a water".',
@@ -532,7 +551,7 @@ const TYPED_ATTRS = [
     { key: 'accuracy', type: 'number', label: 'Accuracy', hint: 'Base hit chance (%). Formula: accuracy × 0.987^defense. Typical: 35-80. No accuracy = always hits.' },
     { key: 'defense', type: 'number', label: 'Defense', hint: 'Each point reduces incoming hit chance by ~1.3%. Typical: 3-20.' },
     { key: 'strength', type: 'number', label: 'Strength', hint: 'Melee damage when using "-{strength}" in collision_effect. Typical: 1-18.' },
-    { key: 'inventory', type: 'number', label: 'Inventory slots', hint: 'Number of items this actor can carry. 0 = none, player default is 4.' },
+    { key: 'inventory', type: 'number', label: 'Inventory slots' },   // its field is in Carrying
     { key: 'lode_chance', type: 'number', label: 'Lode Chance (0-100)', hint: 'Percent chance to drop a lode item when broken. Requires breakable + lode.' },
     // Three-way: unset, true and false each mean something different, so a checkbox can't hold them.
     { key: 'opaque', type: 'tribool', label: 'Opaque', hint: 'Blocks line of sight for lighting/FOV. Default: solid actors block sight and others don\'t; true makes a non-solid actor block it (tall fungus), false lets sight through a solid one (a creature, a gate).' },
@@ -753,7 +772,8 @@ function populateActorDropdown() {
 function populatePersonalityDropdown() {
     const sel = document.getElementById('f-personality');
     const prev = sel.value;
-    sel.innerHTML = '<option value="">— none —</option>';
+    // Not a choice: an actor with no personality is Nobody's (setControl).
+    sel.innerHTML = '<option value="" hidden disabled>— none —</option>';
     const keys = Object.keys(state.mergedPersonalities).sort();
     for (const k of keys) {
         const opt = document.createElement('option');
@@ -761,7 +781,7 @@ function populatePersonalityDropdown() {
         opt.textContent = `${k} (${state.mergedPersonalities[k].name || k})`;
         sel.appendChild(opt);
     }
-    if (prev) sel.value = prev;
+    sel.value = prev;   // even when blank: the browser would pick the first enabled option
 }
 
 function populateTypeDropdown() {
@@ -1470,7 +1490,7 @@ function initRefFields() {
     RefFields.define('item_or_type', { file: 'items.json', noun: 'item or type', names: () => [
         ...keysOf(state.mergedItems),
         ...new Set(Object.values(state.mergedItems || {}).map(d => d?.type).filter(Boolean)),
-    ] });
+    ], label: (k) => state.mergedItems[k]?.name });
 
     for (const [id, src] of Object.entries(REF_FIELDS)) RefFields.attach(document.getElementById(id), src);
     for (const ta of TYPED_ATTRS) if (ta.ref) RefFields.attach(document.getElementById('attr-' + ta.key), ta.ref);
@@ -1694,13 +1714,14 @@ function addItemRow(val) {
     const row = document.createElement('div');
     row.className = 'list-item';
     const inp = document.createElement('input');
-    inp.type = 'text'; inp.value = val || ''; inp.placeholder = 'item type key';
-    inp.addEventListener('input', updatePreview);
+    inp.type = 'text'; inp.value = val || '';
+    inp.addEventListener('input', () => { fitInventorySlots(); updatePreview(); });
     const btn = document.createElement('button');
     btn.className = 'remove-btn'; btn.textContent = 'x';
     btn.addEventListener('click', () => { row.remove(); updatePreview(); });
     row.appendChild(inp); row.appendChild(btn);
     container.appendChild(row);
+    RefFields.attach(inp, 'item_or_type');   // a type ("potion") gives a random member
 }
 
 // ---- Hunts ----
@@ -1820,7 +1841,56 @@ function addSwitchEffectRow(key, val) {
 
 // ---- Conditional sections ----
 
+// ---- Who controls it ----
+
+/* What the form's fields amount to. An existing actor that mixes them (say,
+   controlled with a personality) keeps every value until a radio is clicked. */
+function controlMode() {
+    if (document.getElementById('attr-controlled').checked) return 'player';
+    return document.getElementById('f-personality').value ? 'ai' : 'nobody';
+}
+
+/* Set controlled, pov and personality to one consistent combination. */
+function setControl(mode) {
+    const isPlayer = document.getElementById('actor-key').value.trim() === 'player';
+    const pov = document.getElementById('attr-pov');
+    const personality = document.getElementById('f-personality');
+    document.getElementById('attr-controlled').checked = mode === 'player';
+    if (mode === 'ai') {
+        if (!personality.value) personality.value = isPlayer ? 'hero' : 'aggressive_melee';
+        // The view has to follow something once the player isn't controlled.
+        if (isPlayer) pov.checked = true;
+    } else {
+        personality.value = '';
+        pov.checked = false;
+    }
+    updateConditionalSections();
+    updatePreview();
+}
+
+// ---- Carrying ----
+
+/* Inventory slots never fall below the default items. Blank means the type's,
+   if it gives any; otherwise blank stays blank (a chest holds items without). */
+function fitInventorySlots() {
+    const slots = document.getElementById('attr-inventory');
+    const itemCount = [...document.querySelectorAll('#default-items-list input')]
+        .filter(input => input.value.trim()).length;
+    const slotCount = slots.value !== '' ? Number(slots.value)
+        : typeAttrsFor(document.getElementById('f-type').value).inventory;
+    if (slotCount != null && slotCount < itemCount) slots.value = itemCount;
+}
+
 function updateConditionalSections() {
+    const control = controlMode();
+    for (const radio of document.querySelectorAll('input[name="f-control"]')) radio.checked = radio.value === control;
+    document.getElementById('ai-control-section').classList.toggle('visible', control === 'ai');
+    // Goals only mean something to an AI, but nothing an actor declares is hidden.
+    document.getElementById('ai-goals-section').classList.toggle('visible', control === 'ai'
+        || !!document.querySelector('#hunts-list .list-item, #seeks-list .list-item')
+        || document.getElementById('f-search_radius').value !== '');
+    document.getElementById('f-lightRadius').disabled = !document.getElementById('attr-light_source').checked;
+
     const openable = document.getElementById('attr-openable').checked;
     const lockable = document.getElementById('attr-lockable').checked;
     const switchable = document.getElementById('attr-switchable').checked;
@@ -2144,7 +2214,7 @@ function parseValue(str) {
     if (str === 'false') return false;
     // Objects and arrays round-trip as JSON (an object shown via String() saves as "[object Object]")
     if (str.startsWith('{') || str.startsWith('[')) {
-        try { return JSON.parse(str); } catch {}
+        try { return JSON.parse(str); } catch { /* not JSON: keep the text */ }
     }
     const n = Number(str);
     if (!isNaN(n) && str !== '') return n;
@@ -2153,6 +2223,10 @@ function parseValue(str) {
 
 function readForm() {
     const obj = {};
+    // The engine merges an actor over the base one with the same key, so a value
+    // the base sets (the player's `controlled`) has to be overridden outright:
+    // left out, it would come back.
+    const baseActor = state.baseActors[document.getElementById('actor-key').value.trim()] || {};
 
     // Type first, so the inherited-from line reads before the actor's own keys.
     const type = document.getElementById('f-type').value;
@@ -2213,6 +2287,7 @@ function readForm() {
     // Personality
     const personality = document.getElementById('f-personality').value;
     if (personality) obj.personality = personality;
+    else if (baseActor.personality) obj.personality = null;   // null unsets the base actor's
 
     // Vision
     const vr = parseInt(document.getElementById('f-vision_range').value);
@@ -2248,6 +2323,7 @@ function readForm() {
     // Attributes
     const attrs = {};
     const typeAttrs = typeAttrsFor(type);
+    const baseAttrs = baseActor.attributes || {};
     for (const attr of BOOL_ATTRS) {
         // Only write a boolean when it differs from the effective default. The type's
         // value takes precedence over the global default, so an inherited attribute
@@ -2256,7 +2332,8 @@ function readForm() {
         const effectiveDefault = typeAttrs[attr] !== undefined
             ? !!typeAttrs[attr] : boolDefault(attr);
         const checked = document.getElementById('attr-' + attr).checked;
-        if (checked !== effectiveDefault) attrs[attr] = checked;
+        const overridesBase = baseAttrs[attr] !== undefined && checked !== !!baseAttrs[attr];
+        if (checked !== effectiveDefault || overridesBase) attrs[attr] = checked;
     }
     // A light radius is saved as the light_source value, so it only counts when lit.
     const lightRadius = parseInt(document.getElementById('f-lightRadius').value);
@@ -2456,6 +2533,28 @@ function openFirstActor(key) {
     else actorTabs.openNew(null, null);
 }
 
+// The prototype's own player: its saved one, or a new tab keyed `player` that
+// starts from the kit's default adventurer (which it will replace).
+function openPlayer() {
+    if (state.protoActors.player) { actorTabs.open('player'); return; }
+    const base = structuredClone(state.baseActors.player || {});
+    base.stats = { health: 10, ...base.stats };
+    actorTabs.openNew('player', base).keepKey = true;
+}
+
+// What the page opens on: ?actor=<key> an existing actor, ?new=player this
+// prototype's player, any other ?new= a blank actor (guided mode's links, in
+// scripts/proto-guided.js); otherwise the first actor.
+function openLinkedActor() {
+    const params = new URLSearchParams(location.search);
+    if (params.get('new') === 'player') openPlayer();
+    else if (params.has('new')) actorTabs.openNew(null, null);
+    else {
+        const linkedKey = params.get('actor');
+        openFirstActor(state.mergedActors[linkedKey] ? linkedKey : document.getElementById('actor-select').value);
+    }
+}
+
 // ---- Wire up events ----
 
 function initEventListeners() {
@@ -2533,10 +2632,14 @@ function initEventListeners() {
     document.getElementById('btn-add-item').addEventListener('click', () => addItemRow(''));
     document.getElementById('btn-add-switch-effect').addEventListener('click', () => addSwitchEffectRow('', ''));
 
-    // Auto-generate key from name
+    // Auto-generate key from name. The player's key stays `player` whatever its
+    // name, since that key is what makes it the player.
     document.getElementById('f-name').addEventListener('input', (e) => {
-        const key = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-        document.getElementById('actor-key').value = key;
+        const tab = actorTabs.active;
+        if (!tab?.keepKey && tab?.key !== 'player') {
+            const key = e.target.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            document.getElementById('actor-key').value = key;
+        }
         updatePreview();
         actorTabs.refreshLabel();
     });
@@ -2550,16 +2653,18 @@ function initEventListeners() {
         el.addEventListener('change', updatePreview);
     });
 
-    // A radius is saved as the light_source value, so entering one makes the actor
-    // a light (as in the item editor) rather than being silently dropped.
-    // Registered after the generic listeners above, so re-run the preview here.
-    document.getElementById('f-lightRadius').addEventListener('input', (e) => {
-        const lightCb = document.getElementById('attr-light_source');
-        if (parseInt(e.target.value) > 0 && !lightCb.checked) {
-            lightCb.checked = true;
-            updateConditionalSections();
-            updatePreview();
-        }
+    // Registered after the generic listeners above, so each re-runs the preview.
+    for (const radio of document.querySelectorAll('input[name="f-control"]')) {
+        radio.addEventListener('change', () => setControl(radio.value));
+    }
+    document.getElementById('attr-light_source').addEventListener('change', () => {
+        updateConditionalSections();
+        updatePreview();
+    });
+    // On change, not input: typing "10" passes through 1.
+    document.getElementById('attr-inventory').addEventListener('change', () => {
+        fitInventorySlots();
+        updatePreview();
     });
 }
 
@@ -2583,7 +2688,7 @@ async function init() {
 
     initActorTabs();
     initEventListeners();
-    openFirstActor(document.getElementById('actor-select').value);
+    openLinkedActor();
 }
 
 init();

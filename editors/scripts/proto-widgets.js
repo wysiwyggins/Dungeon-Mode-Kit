@@ -538,13 +538,60 @@ function blobTypesEditor(obj, key) {
 /* =========================================================================
    Spawn distribution editor (random_actors / random_items)
    ========================================================================= */
-function spawnEditor(obj, key, kind) {
+/* A button that replaces some settings with random ones. `read()` returns what
+   would be lost, or null when there's nothing; `roll()` writes the new values.
+   Asks first, unless what's there is exactly what the last roll put there. */
+const lastRolls = new Map();   // rollId -> JSON of what it last rolled
+function randomizeButton(id, settingsLabel, read, roll) {
+    const rollId = `${state.protoName || ''}:${isFloor() ? state.activeFloor : ''}:${id}`;
+    return el('button', {
+        type: 'button', class: 'add-btn space-below', title: `Replace the ${settingsLabel} here with random ones.`,
+        onclick: () => {
+            const current = read();
+            if (current != null && JSON.stringify(current) !== lastRolls.get(rollId)
+                && !window.confirm(`Replace the ${settingsLabel} here with random ones?`)) return;
+            roll();
+            lastRolls.set(rollId, JSON.stringify(read()));
+            commit(); render();
+        },
+    }, '⚅ Randomize');
+}
+const nonEmpty = (table) => (table && Object.keys(table).length ? table : null);
+const withoutUndefined = (obj) =>
+    Object.fromEntries(Object.entries(obj).filter(([, value]) => value !== undefined));
+
+/* Fill a spawn dropdown: item ids flat, actors as Creatures and Other actors
+   (walls, gas, furniture). creaturesOnly leaves the second group out. */
+function addSpawnOptions(select, ids, kind, creaturesOnly) {
+    const addOptions = (parent, optionIds) => {
+        for (const id of optionIds) parent.appendChild(el('option', { value: id }, id));
+    };
+    if (kind !== 'actor') { addOptions(select, ids); return; }
+    const creatures = new Set(creatureActorIds());
+    const groups = [['Creatures', ids.filter(id => creatures.has(id))]];
+    if (!creaturesOnly) groups.push(['Other actors', ids.filter(id => !creatures.has(id))]);
+    for (const [label, groupIds] of groups) {
+        if (!groupIds.length) continue;
+        const group = el('optgroup', { label });
+        addOptions(group, groupIds);
+        select.appendChild(group);
+    }
+}
+
+function spawnEditor(obj, key, kind, opts = {}) {
     // obj[key] = { id: {chance, min?, max?} }
     const container = el('div', {});
     const ids = kind === 'actor' ? state.mergedActorIds : state.mergedItemIds;
 
     function redraw() {
         container.innerHTML = '';
+        container.appendChild(randomizeButton(key, kind === 'actor' ? 'creatures' : 'items',
+            () => nonEmpty(obj[key]),
+            () => {
+                obj[key] = kind === 'actor'
+                    ? Randomize.creatures(randomCreatureIds())
+                    : Randomize.items(randomItemIds());
+            }));
         const table = obj[key] || {};
         const entries = Object.entries(table);
         if (!entries.length) {
@@ -553,13 +600,13 @@ function spawnEditor(obj, key, kind) {
         // Rows flow into a responsive multi-column grid on wide screens.
         const grid = el('div', { class: 'spawn-grid' });
         for (const [id, spec] of entries) {
-            grid.appendChild(spawnRow(obj, key, id, spec, kind, ids, redraw));
+            grid.appendChild(spawnRow(obj, key, id, spec, kind, ids, redraw, opts));
         }
         if (entries.length) container.appendChild(grid);
         // add row
         const addSel = el('select', { style: 'min-width:200px;' });
         addSel.appendChild(el('option', { value: '' }, '+ add ' + (kind === 'actor' ? 'actor…' : 'item…')));
-        for (const id of ids) if (!table[id]) addSel.appendChild(el('option', { value: id }, id));
+        addSpawnOptions(addSel, ids.filter(id => !table[id]), kind, opts.creaturesOnly);
         addSel.addEventListener('change', () => {
             if (!addSel.value) return;
             if (!obj[key]) obj[key] = {};
@@ -567,18 +614,41 @@ function spawnEditor(obj, key, kind) {
             commit(); redraw();
         });
         container.appendChild(el('div', { class: 'space-above' }, addSel));
+        if (kind === 'actor') container.appendChild(el('div', { class: 'space-above' }, biomeCreaturesSelect(obj, key, redraw)));
     }
     redraw();
     return container;
 }
 
-function spawnRow(obj, key, id, spec, kind, ids, redraw) {
+/* Adds every creature of a biome that the list doesn't have yet, one row each. */
+function biomeCreaturesSelect(obj, key, redraw) {
+    const listed = obj[key] || {};
+    const biomeTable = (name) => biomeSpawnTable(mergedBiomes()[name], state.mergedActorIds);
+    const select = el('select', { style: 'min-width:200px;',
+        title: 'Adds each of the biome’s creatures as its own row, about as many per floor as the biome would place. Rows already here are kept.' });
+    select.appendChild(el('option', { value: '' }, '+ add a biome’s creatures…'));
+    for (const name of mergedBiomeNames()) {
+        const newCount = Object.keys(biomeTable(name)).filter(id => !listed[id]).length;
+        if (newCount) select.appendChild(el('option', { value: name }, `${name} (${newCount})`));
+    }
+    select.addEventListener('change', () => {
+        if (!select.value) return;
+        obj[key] = { ...biomeTable(select.value), ...obj[key] };
+        commit(); redraw();
+    });
+    return select;
+}
+
+function spawnRow(obj, key, id, spec, kind, ids, redraw, opts = {}) {
     const row = el('div', { class: 'spawn-row' });
 
     // header: id selector + pool hint + remove
     const idSel = el('select', {});
-    for (const x of ids) idSel.appendChild(el('option', { value: x }, x));
-    if (!ids.includes(id)) idSel.appendChild(el('option', { value: id }, id + ' (unknown)'));
+    addSpawnOptions(idSel, ids, kind, opts.creaturesOnly);
+    // One the list leaves out (an unknown id, or scenery in a creatures-only list) stays selectable.
+    if (![...idSel.options].some(option => option.value === id)) {
+        idSel.appendChild(el('option', { value: id }, ids.includes(id) ? id : id + ' (unknown)'));
+    }
     idSel.value = id;
     idSel.addEventListener('change', () => {
         const newId = idSel.value;

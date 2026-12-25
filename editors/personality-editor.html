@@ -883,7 +883,7 @@ function parseValue(str) {
     try {
         const parsed = JSON.parse(str);
         if (typeof parsed === 'object') return parsed;
-    } catch {}
+    } catch { /* not JSON: keep the text */ }
     const n = Number(str);
     if (!isNaN(n) && str !== '') return n;
     return str;

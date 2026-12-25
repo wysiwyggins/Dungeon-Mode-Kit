@@ -165,6 +165,7 @@ window.loadLevel = async (levelIdentifier) => {
     await engine.autosave();
     engine.cleanup();
     engine.gameOver = false;
+    engine.gameWon = false;
     engine.runEnded = false;
     await startPrototype(prototypeName);
 

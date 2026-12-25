@@ -365,6 +365,9 @@ function sectionItemCatalog() {
     });
     if (!active) return { det };
     body.appendChild(el('div', { class: 'hint-inline' }, 'Weights bias treasure spawning across categories; optional count limits how many distinct types appear this run. The budget below controls how many items are drawn from this catalog each floor.'));
+    body.appendChild(randomizeButton('catalog', 'categories and budget',
+        () => nonEmpty(p.item_catalog) && { catalog: p.item_catalog, budget: p.item_budget },
+        () => { p.item_catalog = Randomize.catalog(CATEGORY_KEYS); p.item_budget = Randomize.budget(); }));
     body.appendChild(catalogEditor(p.item_catalog));
     body.appendChild(subTitle('item_budget', 'How many catalog items spawn each floor.'));
     itemBudgetBody(p, body);
@@ -482,6 +485,12 @@ function sectionSpawns(obj, opts = {}) {
 // on the prototype/floor object (`obj`), NOT under map_generator.options — pass
 // the level object here, not mg.options.
 function trapsSwitchesBody(obj, body) {
+    // Switch puzzles aren't rolled: their switch, target and effects have to match.
+    const currentHazards = () => nonEmpty(withoutUndefined({ traps: obj.traps, fungus: obj.fungus }));
+    body.appendChild(randomizeButton('hazards', 'traps and fungus', currentHazards, () => {
+        obj.traps = Randomize.traps();
+        obj.fungus = Randomize.fungus();
+    }));
     // traps
     body.appendChild(toggleLine('traps', !!obj.traps, (on) => {
         if (on) obj.traps = { min: 0, max: 5 }; else delete obj.traps; commit(); render();

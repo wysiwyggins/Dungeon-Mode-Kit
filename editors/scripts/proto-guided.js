@@ -40,10 +40,13 @@ function isGuided() {
     return !!(state.protoName && state.proto && Guided.get(state.protoName));
 }
 function guidedAnswers() {
-    return Guided.get(state.protoName)?.answers || {};
+    const answers = Guided.get(state.protoName)?.answers || {};
+    if (answers.inhabitants === 'new') answers.inhabitants = 'library';   // was a separate answer once
+    return answers;
 }
 
 let guidedChanging = null;      // id of a step reopened with Change
+let guidedApplying = false;     // an async apply() is writing; ignore more clicks
 let guidedJustAnswered = null;  // id of the step answered this render, to open what it reveals
 
 /* One sentence per generator, from the Map generator type tooltip. */
@@ -53,18 +56,19 @@ const GEN_TYPE_HINTS = {
     infernal: 'Caverns full of lava.',
     digger: 'Simple rooms and corridors.',
     cellular: 'Winding natural caves.',
-    uniform: 'Open floor only: evenly spread rooms, no walls or doors.',
-    rogue: 'Open floor only: a grid of rooms, no walls or doors.',
-    arena: 'Open floor only: one big empty box.',
-    divided_maze: 'Open floor only: a maze.',
-    icey_maze: 'Open floor only: a twisty maze.',
-    eller_maze: 'Open floor only: a long, regular maze.',
+    uniform: 'Evenly spread rooms, no walls or doors.',
+    rogue: 'A grid of rooms, no walls or doors.',
+    arena: 'One big empty box.',
+    divided_maze: 'A maze.',
+    icey_maze: 'A twisty maze.',
+    eller_maze: 'A long, regular maze.',
 };
 
 /* ---------------------------------------------------------------------
    Steps
    Each step is { id, question, applies(a), choices(a) | fields(body),
-   apply(value) (return false to cancel), isAnswered(), summary(a),
+   apply(value) (may be async; return false to cancel), isAnswered(), summary(a),
+   current(a) (the answer the data amounts to, which wins over the stored one),
    reveal(a) -> [<details> sections shown under the answered step] }.
    `a` is the answers object.
    --------------------------------------------------------------------- */
@@ -154,7 +158,8 @@ const GUIDED_STEPS = [
         id: 'generator',
         applies: a => isLevel(a) && (a.maps === 'generated' || a.maps === 'mix'),
         question: 'What kind of map should be generated?',
-        choices: () => GEN_TYPES.map(t => ({ value: t, label: t, hint: GEN_TYPE_HINTS[t] })),
+        choices: () => GEN_TYPES.map(type => ({ value: type, label: type, hint: GEN_TYPE_HINTS[type],
+            group: WALL_BUILDING_GEN_TYPES.includes(type) ? 'Full maps' : 'Open floor only' })),
         current: () => state.proto.map_generator?.type,
         apply(v) {
             const p = state.proto;
@@ -171,22 +176,33 @@ const GUIDED_STEPS = [
         id: 'player',
         applies: isLevel,
         question: 'Who does the player play?',
-        choices: () => [
+        choices: a => [
             { value: 'default', label: 'The default adventurer', hint: 'The kit’s own player character.' },
             { value: 'own', label: 'Your own', hint: 'Make a player actor for this prototype in the actor editor.' },
-        ],
-        summary: a => a.player === 'own'
-            ? (state.protoActors.player ? 'Your own' : 'Your own (not made yet)')
-            : 'The default adventurer',
+            // The hero personality can't take stairs, so it needs a single level.
+            a.floors === 'one'
+                ? { value: 'hero', label: 'Nobody: it plays itself', hint: 'An automated hero explores, fights and picks things up while you watch.' }
+                : null,
+        ].filter(Boolean),
+        current: guidedPlayer,
+        apply: guidedSetPlayer,
+        summary: a => ({
+            default: 'The default adventurer',
+            own: state.protoActors.player ? 'Your own' : 'Your own (not made yet)',
+            hero: 'Nobody: an automated hero',
+        })[guidedPlayer(a)],
         reveal(a) {
-            if (a.player !== 'own') return [];
+            const who = guidedPlayer(a);
+            if (who === 'default') return [];
             const { det, body } = section('Player');
-            body.appendChild(el('div', { class: 'hint-inline' }, state.protoActors.player
-                ? 'This prototype has its own player actor.'
-                : 'An actor with the key “player” replaces the default adventurer in this prototype.'));
+            body.appendChild(el('div', { class: 'hint-inline' }, who === 'hero'
+                ? 'The hero is this prototype’s “player” actor. Edit it to change its looks, stats and starting items.'
+                : state.protoActors.player
+                    ? 'This prototype has its own player actor.'
+                    : 'An actor with the key “player” replaces the default adventurer in this prototype.'));
             body.appendChild(editorLinkButton('actor-editor.html',
                 state.protoActors.player ? { actor: 'player' } : { new: 'player' },
-                state.protoActors.player ? 'Edit the player' : 'Make the player'));
+                !state.protoActors.player ? 'Make the player' : who === 'hero' ? 'Edit the hero' : 'Edit the player'));
             if (a.maps !== 'generated') {
                 body.appendChild(el('div', { class: 'hint-inline' },
                     'On a map drawn in Tiled, the player starts wherever you place them.'));
@@ -198,47 +214,24 @@ const GUIDED_STEPS = [
         id: 'sight',
         applies: isLevel,
         question: 'What can the player see?',
-        choices: () => [
-            { value: 'lit', label: 'The level is lit', hint: 'The player can see everything in view.' },
-            { value: 'dark', label: 'Autolight', hint: 'The player automatically illuminates its surroundings without holding torches or other light sources.' },
-            { value: 'pitch', label: 'Light source items', hint: 'Only torches and glowing things give light.' },
-        ],
-        current() {
-            const m = state.proto.mechanics || {};
-            if (m.darkness === false) return 'lit';
-            return m.player_auto_light === false ? 'pitch' : (guidedAnswers().sight ?? 'dark');
-        },
-        apply(v) {
-            const p = state.proto;
-            const m = p.mechanics || (p.mechanics = {});
-            m.darkness = v !== 'lit';
-            if (v === 'dark') m.player_auto_light = true;
-            else if (v === 'pitch') m.player_auto_light = false;
-            else delete m.player_auto_light;
-        },
-    },
-    {
-        id: 'memory',
-        applies: isLevel,
-        question: 'Is the map hidden until explored?',
-        choices: () => [
-            { value: 'hidden', label: 'Hidden until explored', hint: 'Places the player has seen stay on screen, dimmed, once out of sight.' },
-            { value: 'shown', label: 'Shown from the start', hint: 'The whole layout is visible from the first turn.' },
-        ],
-        current: () => state.proto.mechanics?.fog_of_war === false ? 'shown' : guidedAnswers().memory,
-        apply(v) {
-            const p = state.proto;
-            (p.mechanics || (p.mechanics = {})).fog_of_war = v === 'hidden';
+        choices: () => VISIBILITY,   // biome-sections.js
+        current: () => visibilityOf(state.proto.mechanics),
+        apply: v => setVisibility(state.proto.mechanics || (state.proto.mechanics = {}), v),
+        reveal() {
+            if (visibilityOf(state.proto.mechanics) === 'all') return [];
+            const { det, body } = section('Explored places');
+            body.appendChild(rememberExploredLine(state.proto.mechanics));
+            return [det];
         },
     },
     {
         id: 'viewport',
         // Only when the map is bigger than the screen; see guidedMapTooBig().
         applies: a => isLevel(a) && guidedMapTooBig(),
-        question: 'The map is bigger than the screen. Does the view scroll?',
+        question: 'If the map is bigger than the screen, should the view scroll?',
         choices: () => [
-            { value: 'whole', label: 'Show the whole map', hint: 'The game shows every tile, which may not fit the window.' },
-            { value: 'scroll', label: 'Scroll a smaller view', hint: 'The game shows part of the map and moves with the player.' },
+            { value: 'whole', label: 'Show the whole map', hint: 'The game shows every tile, even if some don’t fit the window.' },
+            { value: 'scroll', label: 'Scroll a smaller view', hint: 'The game shows part of the map and follows the player.' },
         ],
         apply(v) {
             const m = state.proto.mechanics || (state.proto.mechanics = {});
@@ -264,12 +257,14 @@ const GUIDED_STEPS = [
         id: 'win',
         applies: isLevel,
         question: 'How is it won?',
-        choices: () => [
+        choices: a => [
             { value: 'item', label: 'Find an item', hint: 'The Amulet of Yendor, or an item you choose.' },
-            { value: 'exit', label: 'Reach the exit', hint: 'Take the stairway down and out of the last floor.' },
+            guidedPlayer(a) !== 'hero'
+                ? { value: 'exit', label: 'Reach the exit', hint: 'Take the stairway down and out of the last floor.' }
+                : null,
             { value: 'conditions', label: 'Meet conditions', hint: 'Holding, wearing, killing or collecting things.' },
             { value: 'none', label: 'No win', hint: 'The game goes on until the player dies.' },
-        ],
+        ].filter(Boolean),
         apply(v) {
             const p = state.proto;
             delete p.win_conditions;
@@ -325,8 +320,7 @@ const GUIDED_STEPS = [
         question: 'Who lives here?',
         choices: a => [
             { value: 'nobody', label: 'Nobody', hint: 'No creatures appear at random.' },
-            { value: 'library', label: 'Creatures from the library', hint: 'Pick creatures from the kit and how often each appears.' },
-            { value: 'new', label: 'Make a new one', hint: 'Make a creature for this prototype in the actor editor, then add it here.' },
+            { value: 'library', label: 'Choose creatures', hint: 'Pick the kit’s creatures or make your own, and how often each appears.' },
             (a.floors === 'several' && a.maps !== 'tiled')
                 ? { value: 'biomes', label: 'Ramp by depth with biomes', hint: 'Biomes choose what appears on each floor, getting harder as the player goes down.' }
                 : null,
@@ -344,14 +338,14 @@ const GUIDED_STEPS = [
         reveal(a) {
             const p = state.proto;
             if (a.inhabitants === 'biomes') return [sectionBiomePlan().det];
-            if (a.inhabitants !== 'library' && a.inhabitants !== 'new') return [];
+            if (a.inhabitants !== 'library') return [];
             if (!p.random_actors) p.random_actors = {};
             const { det, body } = section('Creatures');
             body.appendChild(el('div', { class: 'hint-inline' },
                 'Each creature has a chance to appear and a count range.'
                 + (a.maps !== 'generated' ? ' On a map drawn in Tiled you can also place creatures by hand.' : '')));
-            if (a.inhabitants === 'new') body.appendChild(editorLinkButton('actor-editor.html', { new: 'actor' }, 'Make a new creature'));
-            body.appendChild(spawnEditor(p, 'random_actors', 'actor'));
+            body.appendChild(editorLinkButton('actor-editor.html', { new: 'actor' }, 'Make a new creature'));
+            body.appendChild(spawnEditor(p, 'random_actors', 'actor', { creaturesOnly: true }));
             return [det];
         },
     },
@@ -442,6 +436,52 @@ const GUIDED_STEPS = [
     },
 ];
 
+/* Who plays, from the workspace's actors.json: 'hero' for an AI-run `player`,
+   'own' for any other `player` (or one still to be made), else 'default'.
+   undefined until the step is answered. */
+function guidedPlayer(answers) {
+    const player = state.protoActors.player;
+    if (player) return player.attributes?.controlled === false && player.personality ? 'hero' : 'own';
+    if (answers.player === undefined) return undefined;
+    return answers.player === 'own' ? 'own' : 'default';
+}
+
+/* Make actors.json match the player answer. Returns false if cancelled. */
+async function guidedSetPlayer(value) {
+    const existing = state.protoActors.player;
+    if (value === 'default') {
+        if (!existing) return;
+        if (!window.confirm('This prototype’s own player actor will be deleted. Use the default adventurer?')) return false;
+        await Workspace.removeEntry('actors.json', 'player');
+        delete state.protoActors.player;
+    } else {
+        let player;
+        if (value === 'hero') {
+            player = structuredClone(existing || {
+                ...state.baseActors.player,
+                stats: { health: 10 },
+                default_items: ['torch'],
+            });
+            const attributes = { ...player.attributes, controlled: false, pov: true };
+            // Room to pick up the goal, whatever it starts with.
+            const slots = attributes.inventory ?? state.baseActors.player?.attributes?.inventory ?? 0;
+            const slotsNeeded = (player.default_items?.length || 0) + 1;
+            attributes.inventory = existing ? Math.max(slots, slotsNeeded) : 10;
+            player.attributes = attributes;
+            player.personality = player.personality || 'hero';
+        } else {
+            if (!existing || existing.attributes?.controlled !== false) return;
+            player = structuredClone(existing);
+            player.attributes.controlled = true;
+            delete player.attributes.pov;
+            delete player.personality;
+        }
+        await Workspace.putEntry('actors.json', 'player', player);
+        state.protoActors.player = player;
+    }
+    rebuildMergedIds();
+}
+
 /* A button that opens another editor on this workspace, in its own tab. */
 function editorLinkButton(page, params, label) {
     const q = new URLSearchParams({ workspace: state.protoName, ...params });
@@ -473,9 +513,15 @@ function guidedChoices(step, a) {
     return step.choices ? step.choices(a) : [];
 }
 
+/* The step's answer: what the data says if the step can tell, else what was
+   picked. The stored pick alone goes stale when another editor changes things. */
+function guidedValue(step, answers) {
+    return step.current ? step.current(answers) : answers[step.id];
+}
+
 function guidedIsAnswered(step, a) {
-    const v = a[step.id];
-    if (v === undefined) return false;
+    if (a[step.id] === undefined) return false;
+    const v = guidedValue(step, a);
     if (step.isAnswered && !step.isAnswered(a)) return false;
     // A choice that no longer applies (Some of each after going back to one
     // floor) doesn't count.
@@ -485,7 +531,7 @@ function guidedIsAnswered(step, a) {
 
 function guidedSummary(step, a) {
     if (step.summary) return step.summary(a);
-    return guidedChoices(step, a).find(c => c.value === a[step.id])?.label || '';
+    return guidedChoices(step, a).find(c => c.value === guidedValue(step, a))?.label || '';
 }
 
 function guidedAnswer(step, value) {
@@ -516,19 +562,33 @@ function guidedStepCard(step, num, a, open) {
         card.appendChild(body);
         actions.appendChild(el('button', { type: 'button', class: 'btn-accent', onclick: () => guidedAnswer(step, true) }, 'Continue'));
     } else {
-        const current = step.current ? step.current() : a[step.id];
-        const list = el('div', { class: 'guided-choices' });
+        const current = guidedValue(step, a);
+        let list, group;
         for (const c of guidedChoices(step, a)) {
+            if (!list || c.group !== group) {
+                group = c.group;
+                if (group) card.appendChild(el('div', { class: 'group-title' }, group));
+                list = el('div', { class: 'guided-choices' });
+                card.appendChild(list);
+            }
             list.appendChild(el('button', {
                 type: 'button',
                 class: 'guided-choice' + (c.value === current ? ' selected' : ''),
-                onclick: () => {
-                    if (step.apply && step.apply(c.value) === false) return;
-                    guidedAnswer(step, c.value);
+                onclick: async () => {
+                    if (guidedApplying) return;
+                    guidedApplying = true;
+                    try {
+                        if (step.apply && await step.apply(c.value) === false) return;
+                        guidedAnswer(step, c.value);
+                    } catch (error) {
+                        console.error(error);
+                        setStatus('couldn’t save that answer: ' + error.message);
+                    } finally {
+                        guidedApplying = false;
+                    }
                 },
             }, el('strong', {}, c.label), c.hint ? el('span', { class: 'guided-choice-hint' }, c.hint) : null));
         }
-        card.appendChild(list);
     }
     if (guidedChanging === step.id) {
         actions.prepend(el('button', { type: 'button', onclick: () => { guidedChanging = null; render(); } }, 'Keep'));

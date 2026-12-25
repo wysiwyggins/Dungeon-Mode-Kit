@@ -160,7 +160,9 @@ export const ActorItems = {
 
         // Taking the last of something can satisfy a `collected:` win condition, the
         // pickup counterpart of the check a kill already runs.
-        if (this.isPlayerControlled()) {
+        // isViewpoint() rather than isPlayerControlled(), here and below, so an
+        // AI-run (`pov`) player can win too.
+        if (this.isViewpoint()) {
             if (this.engine.checkWinConditions()) {
                 this.engine.unlockWinConditionStairways();
             }
@@ -213,15 +215,15 @@ export const ActorItems = {
         }
 
         // Check if this triggers win conditions (for player only)
-        if (this.isPlayerControlled() && this.engine.checkWinConditions()) {
+        if (this.isViewpoint() && this.engine.checkWinConditions()) {
             this.engine.unlockWinConditionStairways();
         }
-        if (this.isPlayerControlled()) {
+        if (this.isViewpoint()) {
             this.engine.refreshConditionLocks();
         }
 
         // Check if equipping this satisfies the prototype's game-win conditions
-        if (this.isPlayerControlled()) {
+        if (this.isViewpoint()) {
             this.engine.maybeTriggerGameWin();
         }
     },
@@ -253,10 +255,10 @@ export const ActorItems = {
         console.log(`${this.name} unequipped ${item.name}`);
 
         // Check if this breaks win conditions (for player only)
-        if (this.isPlayerControlled() && !this.engine.checkWinConditions()) {
+        if (this.isViewpoint() && !this.engine.checkWinConditions()) {
             this.engine.lockWinConditionStairways();
         }
-        if (this.isPlayerControlled()) {
+        if (this.isViewpoint()) {
             this.engine.refreshConditionLocks();
         }
     },

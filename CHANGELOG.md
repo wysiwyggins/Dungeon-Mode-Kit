@@ -11,8 +11,11 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Prototypes that play themselves.** Guided mode can make an automated hero as the player of a single level, and a `pov` hero can now win the game and open condition locks, which only a controlled player could before.
+- **Add a biome's creatures.** Creature lists in the prototype editor can take all of a biome's creatures at once, one editable row each. Bears now live in the caves biome.
+- **Randomize buttons.** Creatures, items, map generator options, and traps and fungus can be rolled at random in the prototype editor, and map options in the biome editor too.
 - **Monsters can know several spells.** A personality's `spells` list gives `cast_spell` several spells in priority order, each with its own cooldown; the personality editor has a Spells list for it. A new `paralysis` spell holds its target for 4 turns.
-- **Guided new prototypes.** A blank prototype now opens in guided mode: the prototype editor asks one question at a time (what you're making, floors, maps, player, light, how it's won, creatures, treasure, hazards, finishing touches) and shows each section once its answer is in. Show all settings or Finish leaves guided mode for good; see `docs/GUIDED_PROTOTYPE.md`.
+- **Guided new prototypes.** A blank prototype now opens in guided mode: the prototype editor asks one question at a time (what you're making, floors, maps, player, visibility, how it's won, creatures, treasure, hazards, finishing touches) and shows each section once its answer is in. Show all settings or Finish leaves guided mode for good; see `docs/GUIDED_PROTOTYPE.md`.
 - **Win by reaching the exit.** With `"win_state": { "via": "exit" }`, taking the last floor's exit (a dead-end stairway, or a down stairway placed for it) wins the game, once any `conditions` hold. It's now the default win for a prototype with `"goal_item": null`; `"win_state": null` still means no win.
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 - **Multiple playable actors take turns.** When a level has more than one `controlled` actor, each one gets its own turn: input, camera and sidebar follow the active one, and a "[name] turn-" message announces it. If one dies the others keep playing. Floor changes and saves still carry only the active actor.
@@ -20,6 +23,9 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **One visibility setting in the editors.** "The player sees" replaces the separate darkness, fog of war and auto-light checkboxes, and guided mode asks one question instead of two. Combinations that did nothing can no longer be picked.
+- **Actor editor control and carrying.** "Who controls it?" (the player, AI or nobody) sets `controlled`, `pov` and the personality together, light and its radius share one row, and inventory slots can't be fewer than the default items.
+- **Simpler guided choices.** The two creature answers are one, creature lists are separated from walls and scenery, and map generators are grouped into full maps and open floors.
 - **The Cretan Labyrinth can be won.** With the new exit default, slaying the minotaur unseals its stairs, and climbing them wins. Plate Puzzle now sets `"win_state": null` so it keeps having no win.
 - **Teleporters use `collision_sound`.** The teleporter's sound is now set with the general `collision_sound` field (editable in the actor editor) instead of its own `teleport_sound` attribute.
 - **Spell editor streamlined.** The preview pane is gone, the projectile's tile and tint have their own section with a tinted tile slot, and "Used by" sits under the name. Effect fields are grouped by where they act, and summon picks actors from a list.
@@ -35,6 +41,10 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Automated games stop when won.** A self-playing prototype kept taking turns behind the win screen.
+- **`pov` actors can see.** A solid `pov` actor blocked its own line of sight, so an AI-run player with a torch saw only its own tile. It now sees and lights its surroundings like a controlled player.
+- **Unticking an inherited attribute sticks.** In the actor editor, unticking a checkbox the base actor sets (such as the player's `controlled`) now saves an explicit `false`; it used to be left out, so the base value came back.
+- **No second player on hand-drawn maps.** A map-placed `player` that isn't `controlled` no longer gets a duplicate spawned beside it.
 - **Basilisks cast real spells.** Their old ranged attack drew no projectile and nearly always missed. Now they paralyze you for a few turns, then hurl fireballs, and bite when you're adjacent.
 - **Trap vents stay in the plate's room.** A vent could be placed behind a wall from its pressure plate, leaving whoever stepped on the plate untouched. Vents now stay on the plate's side of any wall with a clear line to it, and sit 1–4 tiles away, usually close (adjacent is allowed).
 - **Searching no longer finds things through wall corners.** The search's line of sight could slip diagonally between two walls touching only at their corners, uncovering plates and vents in the next room. It now treats such a corner as closed.

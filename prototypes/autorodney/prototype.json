@@ -1,0 +1,41 @@
+{
+  "name": "Autorodney",
+  "description": "",
+  "turn_speed": 50,
+  "mechanics": {
+    "fog_of_war": true,
+    "darkness": true,
+    "player_auto_light": false
+  },
+  "map_generator": {
+    "type": "rogue",
+    "options": {
+      "map_width": 40,
+      "map_height": 40
+    }
+  },
+  "goal_item": "amulet",
+  "random_actors": {},
+  "item_catalog": {
+    "potion": {
+      "weight": 20
+    },
+    "scroll": {
+      "weight": 20
+    },
+    "weapon": {
+      "weight": 20
+    },
+    "staff": {
+      "weight": 20
+    },
+    "treasure": {
+      "weight": 20
+    }
+  },
+  "item_budget": {
+    "base": 2,
+    "extra_chance": 40,
+    "max_extra": 3
+  }
+}

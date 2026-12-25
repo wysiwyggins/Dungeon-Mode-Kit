@@ -364,7 +364,7 @@ function parseValue(str) {
     if (str === 'false') return false;
     // Objects and arrays round-trip as JSON (an object shown via String() saves as "[object Object]")
     if (str.startsWith('{') || str.startsWith('[')) {
-        try { return JSON.parse(str); } catch {}
+        try { return JSON.parse(str); } catch { /* not JSON: keep the text */ }
     }
     const n = Number(str);
     if (!isNaN(n) && str !== '') return n;
@@ -417,7 +417,7 @@ function readForm() {
         const k = ki.value.trim();
         if (!k) continue;
         const raw = vi.value.trim();
-        try { attrs[k] = /^[\[{]/.test(raw) ? JSON.parse(raw) : parseValue(raw); }
+        try { attrs[k] = /^[[{]/.test(raw) ? JSON.parse(raw) : parseValue(raw); }
         catch { attrs[k] = raw; }
     }
     if (Object.keys(attrs).length) obj.attributes = attrs;

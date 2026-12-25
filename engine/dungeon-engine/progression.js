@@ -38,6 +38,15 @@ export const DungeonEngineProgression = {
     },
 
     /**
+     * Whose inventory and kills the win and lock conditions are judged by: the
+     * controlled player, else a `pov` actor (an AI-run player), else null.
+     */
+    getGoalActor() {
+        const em = this.entityManager;
+        return em?.player ?? em?.getPrimaryViewpoint?.() ?? null;
+    },
+
+    /**
      * Check if all win conditions for the current prototype are met
      * @returns {boolean} True if all win conditions are satisfied
      */
@@ -51,7 +60,7 @@ export const DungeonEngineProgression = {
         // No conditions = always unlocked
         if (winConditions.length === 0) return true;
 
-        const player = this.entityManager?.player;
+        const player = this.getGoalActor();
         if (!player) return false;
 
         for (const condition of winConditions) {
@@ -72,7 +81,7 @@ export const DungeonEngineProgression = {
     checkPrototypeWinConditions() {
         const conditions = this.currentPrototype?.config?.win_state?.conditions;
         if (!Array.isArray(conditions) || conditions.length === 0) return false;
-        const player = this.entityManager?.player;
+        const player = this.getGoalActor();
         if (!player) return false;
         return conditions.every(c => this.checkWinCondition(c, player));
     },
@@ -390,7 +399,7 @@ export const DungeonEngineProgression = {
     refreshConditionLocks() {
         const actors = this.entityManager?.actors;
         if (!actors) return;
-        const player = this.entityManager.player;
+        const player = this.getGoalActor();
         let changed = false;
 
         for (const lock of actors) {

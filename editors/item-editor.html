@@ -708,6 +708,13 @@ async function loadPrototype({ keepForm = false } = {}) {
         document.getElementById('item-select').value = linked;
     }
     if (keepForm) return;
+    // ?new= opens on a blank item, the first time only (guided mode's
+    // "Make a new item" links, in scripts/proto-guided.js).
+    if (new URLSearchParams(location.search).has('new') && !state.openedNewItem) {
+        state.openedNewItem = true;
+        itemTabs.openNew(null, null);
+        return;
+    }
     const firstKey = document.getElementById('item-select').value;
     if (firstKey && state.mergedItems[firstKey]) itemTabs.open(firstKey);
     else itemTabs.openNew(null, null);
@@ -1552,7 +1559,7 @@ function parseValue(str) {
     if (str === 'false') return false;
     // Objects and arrays round-trip as JSON (an object shown via String() saves as "[object Object]")
     if (str.startsWith('{') || str.startsWith('[')) {
-        try { return JSON.parse(str); } catch {}
+        try { return JSON.parse(str); } catch { /* not JSON: keep the text */ }
     }
     const n = Number(str);
     if (!isNaN(n) && str !== '') return n;

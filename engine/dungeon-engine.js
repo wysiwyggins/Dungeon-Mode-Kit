@@ -449,7 +449,8 @@ export class DungeonEngine {
      * Advance one turn in observer mode (no player-controlled actors)
      */
     advanceObserverTurn() {
-        if (this.observerPaused || this.hasControlledActor) return;
+        // gameOver: a win locks the turn engine for good, so don't unlock it again.
+        if (this.observerPaused || this.hasControlledActor || this.gameOver) return;
         if (this.turnEngine && this.turnEngine._lock) {
             this.turnEngine.unlock();
         }
@@ -460,7 +461,7 @@ export class DungeonEngine {
      * Toggle play/pause in observer mode
      */
     toggleObserverPause() {
-        if (this.hasControlledActor) return;
+        if (this.hasControlledActor || this.gameOver) return;
 
         this.observerPaused = !this.observerPaused;
         console.log(`Observer mode ${this.observerPaused ? 'paused' : 'playing'}`);

@@ -105,12 +105,7 @@
      (getFloorConfig, the one deep-merged key), so any flag valid at prototype
      level is valid here. data-tristate lets a flag stay unset = inherit. -->
 <script type="text/x-handlebars-template" id="tpl-section-mechanics">
-  <div class="checkbox-grid">
-    <label title="Tiles you have seen stay remembered but dim when out of view; unseen tiles are hidden."><input type="checkbox" data-bind="fog_of_war" data-type="checkbox" data-tristate data-scope="mechanics"> fog_of_war</label>
-    <label title="Level is dark — only lit areas (torches, light sources, player light) are visible."><input type="checkbox" data-bind="darkness" data-type="checkbox" data-tristate data-scope="mechanics"> darkness</label>
-    <label title="Player emits their own light automatically, so they can always see nearby tiles even in darkness."><input type="checkbox" data-bind="player_auto_light" data-type="checkbox" data-tristate data-scope="mechanics"> player_auto_light</label>
-  </div>
-  <div class="hint-inline">Flag boxes are three-state: dash = inherit the prototype's value, checked = force on, unchecked = force off.</div>
+  <div data-mount="visibility"></div>
   <div data-mount="treasure_room"></div>
   {{> fieldRow label="viewport_width" bind="viewport_width" type="number" scope="mechanics" tip="Visible columns. If smaller than the map, the level scrolls. Leave blank to inherit."}}
   {{> fieldRow label="viewport_height" bind="viewport_height" type="number" scope="mechanics" tip="Visible rows. If smaller than the map, the level scrolls. Leave blank to inherit."}}
@@ -134,6 +129,7 @@
 <script src="scripts/workspace.js"></script>
 <script src="scripts/prototype-source.js"></script>
 <script src="scripts/biome-state.js"></script>
+<script src="scripts/randomize.js"></script>
 <script src="scripts/proto-widgets.js"></script>
 <script src="scripts/biome-sections.js"></script>
 <script src="scripts/biome-render.js"></script>

@@ -142,13 +142,11 @@
      in the Tiled map, which the editor can't see). Any observer_mode already in
      a loaded prototype's mechanics is preserved verbatim on export. -->
 <script type="text/x-handlebars-template" id="tpl-section-mechanics">
+  <div data-mount="visibility"></div>
   <!-- data-tristate: these cycle unset -> true -> false -> unset. An unchecked box
        used to write `false`, which the engine treats as an explicit override of the
        prototype default, with no way back to inheriting. Indeterminate = inherited. -->
   <div class="checkbox-grid">
-    <label title="Tiles you have seen stay remembered but dim when out of view; unseen tiles are hidden."><input type="checkbox" data-bind="fog_of_war" data-type="checkbox" data-tristate data-scope="mechanics"> fog_of_war</label>
-    <label title="Level is dark — only lit areas (torches, light sources, player light) are visible. On by default; uncheck to light the whole level."><input type="checkbox" data-bind="darkness" data-type="checkbox" data-tristate data-scope="mechanics"> darkness</label>
-    <label title="Player emits their own light automatically, so they can always see nearby tiles even in darkness."><input type="checkbox" data-bind="player_auto_light" data-type="checkbox" data-tristate data-scope="mechanics"> player_auto_light</label>
     <label title="Tiled maps only: carve passages so wildcard regions join the authored floor around them. On by default."><input type="checkbox" data-bind="connect_regions" data-type="checkbox" data-tristate data-scope="mechanics"> connect_regions</label>
   </div>
   <div class="hint-inline">Flag boxes are three-state: dash = inherit the default, checked = force on, unchecked = force off.</div>
@@ -172,6 +170,7 @@
 <script src="../lib/fflate.min.js"></script>
 <script src="scripts/workspace.js"></script>
 <script src="scripts/proto-state.js"></script>
+<script src="scripts/randomize.js"></script>
 <script src="scripts/proto-widgets.js"></script>
 <script src="scripts/biome-sections.js"></script>
 <script src="scripts/proto-sections.js"></script>
