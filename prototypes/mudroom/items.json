@@ -1,0 +1,27 @@
+{
+  "broom": {
+    "name": "broom",
+    "tileIndex": "WHITE_FLAG",
+    "flipV": true,
+    "tint": "#ffe4a8",
+    "identified": false,
+    "attributes": {
+      "pickupable": true,
+      "visible": true,
+      "flammable": true,
+      "weapon": true,
+      "use_verb": "sweep",
+      "use_sound": "scrub2"
+    }
+  },
+  "hassock": {
+    "name": "Hassock",
+    "tileIndex": "PARTIAL_WHITE_UNDERSCORE",
+    "tint": "#a96800",
+    "attributes": {
+      "pickupable": true,
+      "flammable": true,
+      "use_verb": "kneel"
+    }
+  }
+}

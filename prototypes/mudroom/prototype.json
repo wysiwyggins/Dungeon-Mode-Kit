@@ -1,0 +1,83 @@
+{
+  "name": "Mudroom",
+  "description": "",
+  "turn_speed": 50,
+  "mechanics": {
+    "visibility": "own_glow",
+    "fog_of_war": true,
+    "viewport_width": 40,
+    "viewport_height": 40
+  },
+  "floors": 6,
+  "map_generator": {
+    "type": "dungeon",
+    "options": {
+      "corridorChance": 25,
+      "corridorLength": [
+        4,
+        12
+      ],
+      "loopMinDistance": 22,
+      "maxLoops": 8,
+      "roomWeights": {
+        "rectangle": 45,
+        "cross": 35,
+        "circular": 10,
+        "cavern": 10
+      },
+      "lakes": {
+        "count": [
+          1,
+          2
+        ],
+        "types": [
+          "water"
+        ],
+        "minSize": 19,
+        "maxSize": 42
+      },
+      "bridges": {
+        "max": 2
+      },
+      "map_width": 40,
+      "map_height": 40
+    }
+  },
+  "goal_item": null,
+  "win_state": null,
+  "floor_plan": [],
+  "item_catalog": {
+    "potion": {
+      "weight": 60
+    },
+    "treasure": {
+      "weight": 10
+    },
+    "food": {
+      "weight": 30
+    },
+    "weapon": {
+      "weight": 50
+    },
+    "scroll": {
+      "weight": 10
+    },
+    "staff": {
+      "weight": 10
+    }
+  },
+  "item_budget": {
+    "base": 2,
+    "extra_chance": 70,
+    "max_extra": 4
+  },
+  "traps": {
+    "min": 2,
+    "max": 6
+  },
+  "fungus": {
+    "min": 1,
+    "max": 5,
+    "tall_chance": 0
+  }
+}

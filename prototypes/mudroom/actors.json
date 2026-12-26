@@ -1,0 +1,79 @@
+{
+  "player": {
+    "name": "domovník",
+    "description": "It's you!",
+    "tileIndexBase": "LEG",
+    "tileIndexTop": "WHITE_HUNTING_ANIMAL_FACE",
+    "tint": "#e3ccaf",
+    "personality": "player",
+    "vision_range": 20,
+    "death_sound": "ouch",
+    "attributes": {
+      "sentient": true,
+      "flammable": true,
+      "proper_named": true,
+      "inventory": 1
+    },
+    "stats": {
+      "health": 10,
+      "nutrition": {
+        "max": 100,
+        "per_turn": -0.1,
+        "fatal": true,
+        "death_message": "You starve to death!",
+        "show_as": "bar",
+        "thresholds": [
+          {
+            "below": 0.05,
+            "message": "You are starving!",
+            "state": "starving"
+          }
+        ]
+      }
+    }
+  },
+  "rodney": {
+    "name": "Rodney",
+    "tileIndexBase": "LEG",
+    "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
+    "defaultFacing": "left",
+    "personality": "hero",
+    "attributes": {
+      "hostile": true,
+      "sentient": true,
+      "accuracy": 10,
+      "defense": 10,
+      "strength": 10,
+      "inventory": 5,
+      "remains": "skull",
+      "seeks": "amulet"
+    },
+    "stats": {
+      "health": 10
+    },
+    "default_items": [
+      "sword"
+    ]
+  },
+  "bivoj": {
+    "type": "humanoid",
+    "name": "Bivoj",
+    "tileIndexBase": "LEG",
+    "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
+    "flipTopV": true,
+    "personality": "hero",
+    "attributes": {
+      "sentient": false,
+      "flammable": false,
+      "inventory": 5,
+      "hunts": "beast",
+      "seeks": "amulet"
+    },
+    "stats": {
+      "health": 10
+    },
+    "default_items": [
+      "sword"
+    ]
+  }
+}

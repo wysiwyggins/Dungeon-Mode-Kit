@@ -170,14 +170,15 @@
   },
   "basilisk": {
     "name": "Basilisk",
-    "tileIndexBase": "WHITE_DOOR_TOP",
-    "tileIndexTop": "WHITE_REPTILE_HEAD",
-    "tileIndexSide": "OPAQUE_LIGHT_SHADE_UPPER_RIGHT_TRIANGLE",
+    "tileIndexBase": "CHAIN_LINK_HORIZONTAL",
+    "tileIndexTop": "REPTILE_HEAD",
+    "tileIndexSide": "SMALL_WING",
     "sideOffset": {
-      "dx": -1,
+      "dx": 1,
       "dy": 0
     },
-    "tint": "#e32400",
+    "flipBaseH": true,
+    "tint": "#ff1e5c",
     "personality": "basilisk",
     "collision_effect": {
       "health": -8
@@ -185,9 +186,9 @@
     "collision_sound": "hit",
     "collision_description": "[actor_name] [attacks.melee_verbs] [attacked_actor_name]!",
     "attributes": {
-      "flammable": true,
       "hostile": true,
       "sentient": true,
+      "flammable": true,
       "strength": 8
     },
     "stats": {
