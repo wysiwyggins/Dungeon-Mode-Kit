@@ -25,6 +25,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **The catalog names what you've found.** Each item category lists its found items, with their icons, under the count. Weapons, armor and food now count once picked up, and rings and wands once identified; before, most of these never counted. Prototypes with no `item_catalog` list what's been found without a count.
 - **Stat `thresholds`.** One list of levels, high or low, replaces an actor stat's `warnings` and `condition_state`. Older prototypes and saves are converted when read.
 - **Confused heroes wait.** An automated hero now stands still while confused unless it's being attacked. Any personality can do the same with `waits_when_confused`.
 - **Continue or New is asked first.** With a saved game, the question now comes on a black screen before anything loads, and either answer opens with the usual circle reveal. Clicking outside the question no longer starts a new game.

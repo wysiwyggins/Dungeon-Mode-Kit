@@ -155,7 +155,13 @@ named — the name is just a lie about its appearance rather than its nature.
 | Exception | `enchantable` items (weapons, armor) identify **per instance** |
 | Lifetime | one prototype session; not persisted across runs |
 | API | `item.identify()`, `prototype.isTypeIdentified(type)`, `prototype.identifyType(type)` |
-| Progress | `prototype.getCatalogStats(category)` → `{ total, discovered }` |
+| Progress | `prototype.getCatalogStats(category)` → `{ total, discovered, found }` |
+
+The catalog (`c`) counts what the player has *found*, which is wider than what's identified.
+A kind with an `unidentified_template` counts once one is identified. Anything else, like a
+sword or bread, is plain to see and counts once the player has one, even if its enchantment
+is still unknown. These are kept in `prototype.discoveredItems`.
+A prototype with no `item_catalog` lists what's been found, by type, without a count.
 
 #### Appearance names
 

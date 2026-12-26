@@ -367,9 +367,9 @@ export const UIPanels = {
     },
 
     /**
-     * Open or close the catalog: a book with item discovery on the left page and
-     * the creatures met this run starting on the next page (the right page, or
-     * the next spread if the item list runs long).
+     * Open or close the catalog: a book of the item kinds found, under each
+     * category (with a found count if the prototype has an item_catalog), then the creatures met this run, starting on a
+     * fresh page.
      */
     toggleDiscoveryPanel() {
         if (this.book) {
@@ -381,22 +381,40 @@ export const UIPanels = {
         if (!prototype) return;
         // A creature that only just came into view still counts.
         this.engine.entityManager?.recordVisibleEncounters?.();
+        // So does anything carried that didn't arrive as a pickup (a gift, a trade).
+        const carrier = this.engine.entityManager?.getPlayerCharacter?.();
+        if (carrier) {
+            for (const item of [...carrier.inventory, ...Object.values(carrier.equipment || {})]) {
+                item?.noteDiscovered?.();
+            }
+        }
 
         const heading = text => this.markup(text, this.statAccentColor);
         const entries = [];
 
-        if (prototype.activeCatalog.size > 0) {
-            entries.push(heading('Items'), '');
-            for (const category of prototype.activeCatalog.keys()) {
-                const stats = prototype.getCatalogStats(category);
-                if (!stats) continue;
-                entries.push({
-                    text: category.charAt(0).toUpperCase() + category.slice(1),
-                    right: `${stats.discovered}/${stats.total}`
-                });
+        // Without an item_catalog there's no total to count against, so the groups
+        // are only what's been found.
+        const groups = prototype.activeCatalog.size > 0
+            ? [...prototype.activeCatalog.keys()].map(category => {
+                const { found, discovered, total } = prototype.getCatalogStats(category);
+                return { category, found, count: `${discovered}/${total}` };
+            })
+            : prototype.getFoundItemsByCategory();
+
+        entries.push(heading('Items'));
+        if (groups.length === 0) entries.push('', 'Nothing yet.');
+        for (const { category, found, count } of groups) {
+            const label = category ? prototype.types?.[category]?.name || category : 'other';
+            entries.push('', {
+                text: label.charAt(0).toUpperCase() + label.slice(1),
+                right: count,
+                keepWithNext: found.length > 0
+            });
+            for (const { type, name } of found) {
+                entries.push({ text: name, wrap: true, ...this._catalogItemIcon(type) });
             }
-            entries.push({ pageBreak: true });
         }
+        entries.push({ pageBreak: true });
 
         entries.push(heading('Creatures'), '');
         const encountered = [...(prototype.encounteredActors || [])];
@@ -417,6 +435,22 @@ export const UIPanels = {
         }
 
         this.openBook(entries, { closeAction: 'discovery' });
+    },
+
+    /**
+     * How an item kind looks, as book entry fields. Read from its definition and
+     * the color this run gave it, since building an Item can roll new colors.
+     */
+    _catalogItemIcon(type) {
+        const prototype = this.engine.currentPrototype;
+        const def = prototype.getItemData(type) || {};
+        const tint = (def.random_color && prototype.itemColorAssignments.get(type)?.hex) || def.tint;
+        return {
+            tile: def.tileIndex,
+            tint: tint ? parseTint(tint) : undefined,
+            flipH: def.flipH,
+            flipV: def.flipV
+        };
     },
 
     // ========================================================================

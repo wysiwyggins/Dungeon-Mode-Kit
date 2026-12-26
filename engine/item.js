@@ -439,12 +439,7 @@ export class Item extends Entity {
 
         const template = this.identified ? this.identifiedTemplate : this.unidentifiedTemplate;
 
-        let name = (!ignoreCustomName && this.customName) || resolveTemplate(template || this.name, this, {
-            memoize: true,
-            // The raw noun, so "[item_name] of [reagents.reagents]" can build on it
-            // without recursing back into this method.
-            providers: { item_name: () => this.name }
-        });
+        let name = (!ignoreCustomName && this.customName) || this._resolveNameTemplate(template);
 
         // Decoration sits outside the template: it applies whether or not the item
         // has one (an identified staff still shows its +2), and it stays out of the
@@ -459,6 +454,35 @@ export class Item extends Entity {
             }
         }
         return name;
+    }
+
+    /** Fill in a name template's tokens, or the plain name's if there's no template. */
+    _resolveNameTemplate(template) {
+        return resolveTemplate(template || this.name, this, {
+            memoize: true,
+            // The raw noun, so "[item_name] of [reagents.reagents]" can build on it
+            // without recursing back into getDisplayName.
+            providers: { item_name: () => this.name }
+        });
+    }
+
+    /**
+     * What this kind of item is really called, without this one's enchantment,
+     * curse or given name.
+     * @returns {string}
+     */
+    getKindName() {
+        return this._resolveNameTemplate(this.identifiedTemplate);
+    }
+
+    /**
+     * List this kind of item in the catalog, if the player can tell what it is:
+     * it's identified, or its kind was never disguised (a sword is plainly a
+     * sword, whatever its enchantment). Call it when the player gets an item.
+     */
+    noteDiscovered() {
+        if (this.identified === false && this.unidentifiedTemplate) return;
+        this.engine?.currentPrototype?.recordItemDiscovery?.(this.type, this.getKindName());
     }
 
     /**
@@ -490,6 +514,7 @@ export class Item extends Entity {
      */
     identify() {
         this.identified = true;
+        this.noteDiscovered();
         if (!this.hasAttribute('enchantable') && this.engine.currentPrototype) {
             this.engine.currentPrototype.identifyType(this.type);
         }

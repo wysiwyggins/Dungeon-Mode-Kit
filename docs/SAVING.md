@@ -173,7 +173,7 @@ These are permadeath games, so there are no slots and no manual saving:
 | `sealedDownFloors`, `mappedFloors` | Per-floor run flags |
 | `variables` | Prototype variables, and level variables per floor (`serializeVariables()`); see [PROTOTYPE.md](PROTOTYPE.md#variables) |
 | `prototypeStack` | The prototypes to return to, as `saveGameState()` snapshots |
-| `prototypeRun` | `Prototype.serializeRunState()`: identified types, the random colors, materials and glyph names of unidentified types, lock colors, and the item catalog |
+| `prototypeRun` | `Prototype.serializeRunState()`: identified types, the random colors, materials and glyph names of unidentified types, lock colors, the item catalog, and the items and creatures it lists as found |
 
 `resumeGame(snapshot)` loads the prototype's data, puts all of that back, and restores the current floor with `restoreFloor(floor, player, 'resume')`, which places the player where they stood instead of at a stairway. AI memory (who was hunting whom) isn't saved, the same as on a floor change.
 

@@ -428,6 +428,7 @@ export class Actor extends Entity {
             if (itemData.id && itemData.id !== itemType) item.rollEnchantment();
 
             this.inventory.push(item);
+            if (this.isPlayerCharacter()) item.noteDiscovered();
             console.log(`${this.name} starts with ${item.name}`);
 
             // Containers (chests, pedestals) hold their items, never wear them: an

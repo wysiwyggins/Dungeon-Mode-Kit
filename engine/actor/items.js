@@ -50,11 +50,16 @@ export const ActorItems = {
             }
         };
 
+        const noteDiscovered = () => {
+            if (this.isPlayerCharacter()) item.noteDiscovered();
+        };
+
         // Merge into an existing, indistinguishable stack (see Item.canStackWith)
         if (item.getAttribute('stackable')) {
             const existing = this.inventory.find(inv => inv.canStackWith(item));
             if (existing) {
                 existing.count = (existing.count || 1) + (item.count || 1);
+                noteDiscovered();
                 // Same type, same polarity: what was sensed on either half holds for the stack
                 if (item.magicDetected) existing.magicDetected = true;
                 this.engine.entityManager.removeEntity(item);
@@ -82,6 +87,7 @@ export const ActorItems = {
         this.inventory.push(item);
         item.owner = this; // Track item owner for per-turn stat messages
         this.engine.entityManager.removeEntity(item);
+        noteDiscovered();
         console.log(`${this.name} picked up ${item.name}`);
 
         // Apply pickup_effect (e.g., gold adds to wealth)
@@ -218,6 +224,7 @@ export const ActorItems = {
 
         if (item.hasAttribute('cursed') && this.isPlayerControlled()) {
             item.identified = true;
+            item.noteDiscovered();
             this.engine.inputManager?.showMessage(`You feel a malevolent force bind the ${item.getDisplayName?.()} to you!`, { style: 'danger' });
             this.engine.playSound?.('tone9');
             this.engine.renderer?.effectRunner.apply('curse_reveal');

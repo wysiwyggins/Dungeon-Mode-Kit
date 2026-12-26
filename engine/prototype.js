@@ -2,7 +2,7 @@
  * Prototype: a loaded prototype folder, its config and its merged data libraries.
  */
 
-import { BASE_PATH, mergeEntityDef, mergeEntityLibrary, randomElement } from '../core/util.js';
+import { BASE_PATH, mergeEntityDef, mergeEntityLibrary, randomElement, resolveTemplate } from '../core/util.js';
 import { convertActors } from '../core/old-settings.js';
 import { spellAttributes } from '../core/spells.js';
 
@@ -69,6 +69,11 @@ export class Prototype {
         // Creatures the player has seen this run, as actor types in first-seen
         // order (a Set keeps insertion order). Listed in the catalog.
         this.encounteredActors = new Set();
+
+        // Item types the player has found this run -> the name to list them by,
+        // in the order found. Wider than identifiedTypes: gear is identified one
+        // piece at a time and bread was never a mystery, but both are found.
+        this.discoveredItems = new Map();
     }
 
     async loadAssets() {
@@ -219,6 +224,7 @@ export class Prototype {
             unpairedLockColors: this.unpairedLockColors.map(colorName),
             activeCatalog: [...this.activeCatalog],
             encounteredActors: [...this.encounteredActors],
+            discoveredItems: [...this.discoveredItems],
         };
     }
 
@@ -236,11 +242,42 @@ export class Prototype {
         this.unpairedLockColors = (run.unpairedLockColors || []).map(color).filter(Boolean);
         if (run.activeCatalog) this.activeCatalog = new Map(run.activeCatalog);
         this.encounteredActors = new Set(run.encounteredActors || []);
+        // A saved name that is still an unfilled template ("Potion of [...]") is no
+        // name at all; drop it so a real one can take its place.
+        this.discoveredItems = new Map((run.discoveredItems || []).map(([type, name]) => {
+            const unfilled = name?.includes('[') && name === this.items?.[type]?.identified_template;
+            return [type, unfilled ? null : name];
+        }));
+        // Saves from before discoveries were kept still know what was identified.
+        for (const type of this.identifiedTypes) this.recordItemDiscovery(type);
     }
 
     /** Note that the player has seen a creature of this actor type. */
     recordEncounter(actorType) {
         if (actorType) this.encounteredActors.add(actorType);
+    }
+
+    /**
+     * Note that the player has found an item type. The first name given sticks,
+     * so a name with a random word in it stays as the player first saw it.
+     * @param {string} itemType
+     * @param {string} [name] - Leave out when there's no item to ask; one found
+     *   later supplies it, or getCatalogStats makes one when it's first shown
+     */
+    recordItemDiscovery(itemType, name = null) {
+        if (!itemType || this.discoveredItems.get(itemType)) return;
+        this.discoveredItems.set(itemType, name);
+    }
+
+    /** The name a found item type is listed by, settled the first time it's needed. */
+    getDiscoveredName(itemType) {
+        let name = this.discoveredItems.get(itemType);
+        if (!name) {
+            const def = this.items?.[itemType];
+            name = resolveTemplate(def?.identified_template || def?.name || itemType, { engine: this.engine });
+            this.discoveredItems.set(itemType, name);
+        }
+        return name;
     }
 
     /**
@@ -256,6 +293,7 @@ export class Prototype {
     identifyType(itemType) {
         if (!this.identifiedTypes.has(itemType)) {
             this.identifiedTypes.add(itemType);
+            this.recordItemDiscovery(itemType);
             console.log(`Item type '${itemType}' has been identified!`);
 
             // Update all existing items of this type
@@ -336,11 +374,37 @@ export class Prototype {
         }
     }
 
+    /**
+     * How much of a catalog category the player has found this run.
+     * @param {string} category
+     * @returns {{total: number, discovered: number, found: Array<{type: string, name: string}>}|null}
+     *   `found` is in the order found; null if the category isn't in the catalog
+     */
     getCatalogStats(category) {
         const activeTypes = this.activeCatalog.get(category);
         if (!activeTypes) return null;
-        const discovered = activeTypes.filter(t => this.identifiedTypes.has(t)).length;
-        return { total: activeTypes.length, discovered };
+        const found = [...this.discoveredItems.keys()]
+            .filter(type => activeTypes.includes(type))
+            .map(type => ({ type, name: this.getDiscoveredName(type) }));
+        return { total: new Set(activeTypes).size, discovered: found.length, found };
+    }
+
+    /**
+     * Everything found this run, grouped by item type: the catalog's listing when
+     * the prototype has no item_catalog, so there's no set to count against.
+     * @returns {Array<{category: string|null, found: Array<{type: string, name: string}>}>}
+     *   Groups in the order found, with items that have no type (category null) last
+     */
+    getFoundItemsByCategory() {
+        const groups = new Map();
+        for (const type of this.discoveredItems.keys()) {
+            const category = this.items?.[type]?.type || null;
+            if (!groups.has(category)) groups.set(category, []);
+            groups.get(category).push({ type, name: this.getDiscoveredName(type) });
+        }
+        return [...groups]
+            .map(([category, found]) => ({ category, found }))
+            .sort((a, b) => (a.category === null) - (b.category === null));
     }
 
     getCatalogTypeForCategory(category) {

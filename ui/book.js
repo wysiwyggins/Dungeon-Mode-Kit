@@ -31,11 +31,13 @@ const ICON_COLUMNS = 2;  // an icon and a space before the entry's text
 export const UIBook = {
     /**
      * Open the book over the whole canvas.
-     * @param {Array<string|{text?: string, right?: string, item?: Object, tile?: string|{x:number,y:number}, tint?: number, pageBreak?: boolean}>} entries
-     *   One line each, in reading order (left page, then right, then the next
-     *   spread). A string is plain markup text; an object may lead with an
+     * @param {Array<string|{text?: string, right?: string, item?: Object, tile?: string|{x:number,y:number}, tint?: number, flipH?: boolean, flipV?: boolean, wrap?: boolean, keepWithNext?: boolean, pageBreak?: boolean}>} entries
+     *   In reading order (left page, then right, then the next spread). Each
+     *   takes one line and is cut to fit, unless `wrap` lets it take more.
+     *   A string is plain markup text; an object may lead with an
      *   icon, either an Item (`item`) or a sprite-library tile (`tile`), and
      *   may carry `right` text drawn flush with the page's right edge.
+     *   `keepWithNext` keeps an entry on the same page as the one after it.
      *   `{ pageBreak: true }` starts the next entry on a fresh page.
      * @param {object} [options]
      * @param {number} [options.fillColor] - Backing color behind the tiles
@@ -65,14 +67,17 @@ export const UIBook = {
         const bodyEnd = Math.min(body.start + body.length, buttonTop);
 
         const perPage = Math.max(1, bodyEnd - body.start);
+        const columns = [
+            stretchSpan(box._cols, LEFT_PAGE_COLUMN),
+            stretchSpan(box._cols, RIGHT_PAGE_COLUMN)
+        ];
+        const pageWidth = Math.min(...columns.map(c => c.length));
+        const lines = (entries || []).flatMap(entry => this._wrapBookEntry(entry, pageWidth));
         this.book = {
-            pages: this._layoutBookPages(entries || [], perPage),
+            pages: this._layoutBookPages(lines, perPage),
             spread: 0,
             perPage,
-            columns: [
-                stretchSpan(box._cols, LEFT_PAGE_COLUMN),
-                stretchSpan(box._cols, RIGHT_PAGE_COLUMN)
-            ],
+            columns,
             top: body.start,
             forwardMap,
             backMap,
@@ -88,24 +93,50 @@ export const UIBook = {
     },
 
     /**
-     * Split entries into pages of up to `perPage` lines, honoring page breaks.
+     * Break a `wrap` entry's text into as many one-line entries as it needs. The
+     * lines after the first line up under the text, not the icon, and all of them
+     * stay on one page. Any other entry comes back as it is.
+     * @param {string|Object} entry
+     * @param {number} width - Page width in columns
+     * @returns {Array<string|Object>}
+     */
+    _wrapBookEntry(entry, width) {
+        if (!entry?.wrap || !entry.text) return [entry];
+        const indent = entry.item || entry.tile ? ICON_COLUMNS : 0;
+        const texts = this.wrapText(String(entry.text), Math.max(1, width - indent));
+        return texts.map((text, i) => ({
+            ...(i === 0 ? entry : { indent }),
+            text,
+            keepWithNext: i < texts.length - 1 || entry.keepWithNext
+        }));
+    },
+
+    /**
+     * Split one-line entries into pages of up to `perPage` lines, honoring page
+     * breaks and `keepWithNext` (unless the kept lines would overfill a page).
      * A break at the top of a page does nothing, so it never leaves a blank page.
      * @returns {Array<Array>} At least one (possibly empty) page
      */
     _layoutBookPages(entries, perPage) {
         const pages = [[]];
-        for (const entry of entries) {
+        entries.forEach((entry, i) => {
             let page = pages[pages.length - 1];
             if (entry?.pageBreak) {
                 if (page.length) pages.push([]);
-                continue;
+                return;
             }
-            if (page.length >= perPage) {
+            // How many lines must land on this page together, starting here.
+            let run = 1;
+            while (entries[i + run - 1]?.keepWithNext && i + run < entries.length) run++;
+            const splitsRun = run <= perPage && page.length + run > perPage;
+            if (page.length >= perPage || (page.length && splitsRun)) {
                 page = [];
                 pages.push(page);
             }
+            // A blank spacer has nothing to separate at the top of a later page.
+            if (entry === '' && !page.length && pages.length > 1) return;
             page.push(entry);
-        }
+        });
         return pages;
     },
 
@@ -166,7 +197,7 @@ export const UIBook = {
         const px = page.start * TILE_WIDTH;
         const py = row * TILE_HEIGHT;
 
-        let textCol = 0;
+        let textCol = data.indent || 0;
         if (data.item) {
             this.renderItemTile(layer, data.item, px, py);
             textCol = ICON_COLUMNS;
@@ -175,8 +206,11 @@ export const UIBook = {
             if (coords) {
                 const sprite = new PIXI.Sprite(this.engine.renderer.getTileTexture(
                     coords.x * TILE_WIDTH, coords.y * TILE_HEIGHT));
-                sprite.x = px;
-                sprite.y = py;
+                // Flips turn around the tile's center, so it stays in its cell.
+                sprite.anchor.set(0.5, 0.5);
+                sprite.x = px + TILE_WIDTH / 2;
+                sprite.y = py + TILE_HEIGHT / 2;
+                sprite.scale.set(data.flipH ? -1 : 1, data.flipV ? -1 : 1);
                 if (data.tint !== undefined) sprite.tint = data.tint;
                 layer.addChild(sprite);
             }
