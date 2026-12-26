@@ -318,6 +318,29 @@ export const EntityManagerQueries = {
         return false;
     },
 
+    /**
+     * Whether something solid on this tile would cut the tiles around it off from
+     * each other, as in a corridor or the mouth of a room. Only looks at the eight
+     * neighbours, so it can say yes where there's a longer way round.
+     */
+    wouldBlockPassage(x, y) {
+        const isOpen = (tx, ty) => {
+            if (!(this.engine.mapManager.floorMap[ty]?.[tx]?.tileId > 0)) return false;
+            const solid = this.getSolidActorAt(tx, ty);
+            return !solid || !!solid.hasAttribute('openable');
+        };
+        // The neighbours in order round the tile. Each run of open ones is a separate
+        // way out, unless it's a lone corner, which can't be reached past walls.
+        const ring = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]
+            .map(([dx, dy]) => isOpen(x + dx, y + dy));
+        let ways = 0;
+        for (let i = 0; i < 8; i += 2) {
+            const next = (i + 2) % 8;
+            if (ring[i] && !(ring[i + 1] && ring[next])) ways++;
+        }
+        return ways > 1;
+    },
+
     getItemAt(x, y) {
         return this.items.find(i => i.x === x && i.y === y);
     },
@@ -359,16 +382,13 @@ export const EntityManagerQueries = {
     },
 
     /**
-     * Actors that act as the field-of-view / camera origin: the player-controlled
-     * actor(s) OR any actor tagged `pov` (point of view). The `pov` attribute lets
-     * a non-player actor — e.g. an AI "hero" in a zero-player observer prototype —
-     * be the eyes we see through, so a dark/fog level renders around it. Used by
-     * the lighting FOV pass; a single primary viewpoint is picked for the camera.
+     * Actors the game is seen through (see Entity.isPlayerCharacter). Used by the
+     * lighting FOV pass; a single primary viewpoint is picked for the camera.
      * @returns {Array<Actor>}
      */
     getViewpointActors() {
         return this.actors.filter(a =>
-            (a.hasAttribute('controlled') || a.hasAttribute('pov')) && !a.isDead
+            a.isViewpoint() && !a.isDead
         );
     },
 
@@ -382,19 +402,28 @@ export const EntityManagerQueries = {
     },
 
     /**
+     * The player, or a `player` that plays itself (see Entity.isPlayerCharacter).
+     * `player` itself is only ever a controlled actor.
+     * @returns {Actor|null}
+     */
+    getPlayerCharacter() {
+        return this.player ?? this.actors.find(a => a.isPlayerCharacter() && !a.isDead) ?? null;
+    },
+
+    /**
      * The single actor the camera should follow / center on: the controlled player
-     * if present, else the first live `pov` actor, else null.
+     * if present, else a live `player` that plays itself, else null.
      * @returns {Actor|null}
      */
     getPrimaryViewpoint() {
         if (this.player && !this.player.isDead) return this.player;
-        return this.actors.find(a => a.hasAttribute('pov') && !a.isDead) || null;
+        return this.actors.find(a => a.isViewpoint() && !a.isDead) || null;
     },
 
     /**
-     * Find the nearest controlled actor (player or ally) to a given actor
+     * Find the nearest player character to a given actor
      * @param {Actor} fromActor - The actor searching for a target
-     * @returns {Actor|null} The nearest controlled actor, or null if none found
+     * @returns {Actor|null} The nearest player character, or null if none found
      */
     findNearestPlayer(fromActor) {
         let nearest = null;
@@ -404,8 +433,7 @@ export const EntityManagerQueries = {
             // Skip dead actors and the searcher itself
             if (actor.isDead || actor === fromActor) continue;
 
-            // Only consider controlled actors (players, allies)
-            if (!actor.hasAttribute('controlled')) continue;
+            if (!actor.isPlayerCharacter()) continue;
 
             const distance = getChebyshevDistance(fromActor.x, fromActor.y, actor.x, actor.y);
 

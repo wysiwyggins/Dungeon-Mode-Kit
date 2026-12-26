@@ -244,8 +244,16 @@ const Workspace = (() => {
        Public file API (acts on the open workspace)
        --------------------------------------------------------------------- */
     /* Parsed JSON, or `fallback` when the file is missing, empty (some
-       prototypes ship 0-byte files) or not valid JSON. */
+       prototypes ship 0-byte files) or not valid JSON. Settings from older
+       versions come back in their current form (core/old-settings.js). */
     async function readJSON(file, fallback = {}) {
+        const data = await readStoredJSON(file, fallback);
+        if (data === fallback) return fallback;
+        const { convertFile } = await import('../../core/old-settings.js');
+        return convertFile(file, data, () => readStoredJSON('prototype.json', {}));
+    }
+
+    async function readStoredJSON(file, fallback) {
         const f = await readFile(requireActive(), file);
         if (!f) return fallback;
         const text = await f.text();

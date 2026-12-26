@@ -81,7 +81,7 @@ Entity names are displayed with a "the" article by default (e.g., "the sword", "
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `controlled` | boolean | Marks this entity as player-controlled. Player messages and sounds only fire on the controlled entity. |
+| `controlled` | boolean | Set by the engine on actors whose `personality` is `"player"`; not for data files. Player messages and sounds only fire on a controlled entity. |
 
 ## Serialization
 

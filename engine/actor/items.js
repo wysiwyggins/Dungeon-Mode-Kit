@@ -3,6 +3,7 @@
  * equipping/unequipping, degrading, and using items (executeItemEffect).
  */
 
+import { getLinePath } from '../../core/pathfinding.js';
 import { isAreaSpell, spellFromItem } from '../../core/spells.js';
 import { Actor } from './actor.js';
 import { Item } from '../item.js';
@@ -20,8 +21,8 @@ export const ActorItems = {
         // scoring pickup is the player's business. Without this restriction a ghost
         // would eat the pellets it walks over.
         // Treasure is banked the same way: it goes onto a running total, not into the pack.
-        const isTreasure = this.isPlayerControlled() && !!item.getAttribute('treasure');
-        const isConsumedOnPickup = this.isPlayerControlled() &&
+        const isTreasure = this.isPlayerCharacter() && !!item.getAttribute('treasure');
+        const isConsumedOnPickup = this.isPlayerCharacter() &&
             (!!item.getAttribute('pickup_effect') || isTreasure);
 
         // Check if actor has inventory capacity (inventory attribute)
@@ -68,7 +69,7 @@ export const ActorItems = {
             }
         }
 
-        if (!isConsumedOnPickup && this.inventory.length >= maxInventory) {
+        if (!isConsumedOnPickup && !this.hasRoomFor(item)) {
             console.log(`${this.name}'s inventory is full`);
             if (this.isPlayerControlled()) {
                 const named = this.engine.inputManager?.getEntityNameWithArticle(item)
@@ -134,10 +135,10 @@ export const ActorItems = {
             announcePickup('', { style: 'discovery' });
         }
 
-        // Auto-equip wearable items. NPCs always auto-equip; the player only
+        // Auto-equip wearable items. NPCs always auto-equip; a player character only
         // auto-equips items flagged auto_wear (e.g. the crown), otherwise the
         // player equips manually.
-        if (!this.isPlayerControlled() || item.getAttribute('auto_wear')) {
+        if (!this.isPlayerCharacter() || item.getAttribute('auto_wear')) {
             const slot = item.getAttribute('wearable');
             if (slot && ['top', 'middle', 'lower'].includes(slot)) {
                 const { canEquip, reason } = this.canEquipItem(item);
@@ -161,7 +162,7 @@ export const ActorItems = {
         // Taking the last of something can satisfy a `collected:` win condition, the
         // pickup counterpart of the check a kill already runs.
         // isViewpoint() rather than isPlayerControlled(), here and below, so an
-        // AI-run (`pov`) player can win too.
+        // AI-run `player` can win too.
         if (this.isViewpoint()) {
             if (this.engine.checkWinConditions()) {
                 this.engine.unlockWinConditionStairways();
@@ -171,6 +172,18 @@ export const ActorItems = {
         }
 
         return true;
+    },
+
+    /**
+     * Room in the pack for one more item. A player that plays itself keeps the last
+     * slot for the prototype's goal item, since it never drops anything to make room.
+     */
+    hasRoomFor(item) {
+        const slots = this.getAttribute('inventory') || 0;
+        const goal = this.engine.currentPrototype?.config?.goal_item;
+        const keepsSlotFree = goal && this.isPlayerCharacter() && !this.isPlayerControlled()
+            && item.type !== goal && !this.inventory.some(i => i.type === goal);
+        return this.inventory.length < slots - (keepsSlotFree ? 1 : 0);
     },
 
     /**
@@ -871,13 +884,122 @@ export const ActorItems = {
         return success;
     },
 
+    /** Whether a staff or wand has a charge to spend. Anything without charges always does. */
+    isItemCharged(item) {
+        const chargeStat = item.getAttribute('charge_stat');
+        return !chargeStat || item.isStatReady(chargeStat);
+    },
+
+    /**
+     * `target`, or if it's beyond the item's `spell_range` the last tile within reach
+     * on the way there.
+     * @returns {{x: number, y: number}|null}
+     */
+    clampToSpellRange(item, target) {
+        const range = item.getAttribute('spell_range');
+        const inRange = p => !range || Math.hypot(p.x - this.x, p.y - this.y) <= range;
+        if (inRange(target)) return target;
+        return getLinePath(this.x, this.y, target.x, target.y).filter(inRange).pop() ?? null;
+    },
+
+    /**
+     * Cast an item's spell: spend a charge, and identify the item once the spell lands.
+     * Range and whether it's charged are the caller's to check.
+     * @param {Item} item
+     * @param {{x: number, y: number}|null} target - Aimed tile; null for area spells
+     * @param {Function} [onLanded] - Called once the spell has taken effect
+     * @returns {boolean} False if there was nowhere to cast to
+     */
+    castFromItem(item, target, onLanded) {
+        // Turns wait for the spell to land. A controlled player's do anyway.
+        const engine = this.engine;
+        const holdsTurns = this.isPlayerCharacter() && !this.isPlayerControlled();
+        if (holdsTurns) engine.castInFlight = true;
+
+        const cast = engine.castSpell({
+            caster: this,
+            spell: spellFromItem(item),
+            target,
+            item,
+            onComplete: () => {
+                if (holdsTurns) engine.castInFlight = false;
+                if (!item.identified) {
+                    item.identify();
+                    this.showMessage(`You identified the ${item.getDisplayName()}!`);
+                }
+                this.showMessage(`You cast ${item.getAttribute('spell_name') || item.getDisplayName()}!`);
+                onLanded?.();
+            }
+        });
+        if (!cast) {
+            if (holdsTurns) engine.castInFlight = false;
+            return false;
+        }
+
+        // A charge is max / uses, or ready_at if specified
+        const chargeStat = item.getAttribute('charge_stat');
+        const stat = chargeStat ? item.stats?.[chargeStat] : null;
+        if (stat) {
+            const uses = item.getAttribute('uses') || 1;
+            item.modifyStat(chargeStat, -(stat.ready_at || Math.floor(stat.max / uses)));
+        }
+        return true;
+    },
+
+    /**
+     * What a scroll of identify, enchantment or protection could be used on.
+     * @param {Item} scroll
+     * @param {'identify'|'enchant'|'protect'} kind - protect: weapons and wearables not
+     *   yet `protected`; enchant: anything enchantable
+     */
+    getScrollTargets(scroll, kind) {
+        return (this.inventory || []).filter(i => {
+            if (i === scroll) return false;
+            if (kind === 'identify') return i.identified === false;
+            if (kind === 'protect') {
+                return (i.getAttribute('weapon') || i.getAttribute('wearable')) && !i.getAttribute('protected');
+            }
+            return i.getAttribute('enchantable');
+        });
+    },
+
+    /** Use a scroll of identify, enchantment or protection on `target`, and use it up. */
+    applyScrollTo(scroll, kind, target) {
+        const name = target.getDisplayName();
+        const chargeStat = target.getAttribute('charge_stat');
+        const charges = chargeStat ? target.stats?.[chargeStat] : null;
+
+        if (kind === 'identify') {
+            target.identify();
+            this.showMessage(`It's a ${target.getDisplayName()}!`);
+        } else if (kind === 'protect') {
+            target.setAttribute('protected', true);
+            this.showMessage(`A protective sheen coats your ${name}.`);
+        } else if (charges && charges.per_turn === 0) {
+            const uses = target.getAttribute('uses') || 1;
+            const useCost = charges.ready_at || Math.floor(charges.max / uses);
+            charges.max += useCost;
+            charges.current += useCost;
+            target.setAttribute('uses', uses + 1);
+            this.showMessage(`Your ${name} surges with new energy!`);
+        } else {
+            target.enchantment = (target.enchantment || 0) + 1;
+            this.showMessage(`Your ${name} glows brightly!`);
+        }
+        this.showMessage('The scroll dissolves into ashes.');
+        this.engine.playSound?.('tap1');
+        this.consumeItem(scroll);
+    },
+
+    /** Use up one of an item from the pack, leaving the rest of its stack. */
+    consumeItem(item) {
+        if (item.count > 1) item.count--;
+        else this.inventory = this.inventory.filter(i => i !== item);
+    },
+
     _completeItemUse(item, success) {
         if (success && item.hasAttribute('consumable')) {
-            if (item.count > 1) {
-                item.count--;
-            } else {
-                this.inventory = this.inventory.filter(i => i !== item);
-            }
+            this.consumeItem(item);
             console.log(`${item.name} was consumed`);
         }
 
@@ -1100,7 +1222,7 @@ export const ActorItems = {
                         }
                     }
                     lm.computeLighting();
-                    const fogOfWar = this.engine.currentPrototype?.config?.mechanics?.fog_of_war || false;
+                    const fogOfWar = this.engine._floorMechanics?.fog_of_war || false;
                     this.engine.renderer?.updateDarkness(lm, fogOfWar);
                 }
                 this.engine.renderer?.updateInfrastructureVisibility?.();
@@ -1291,8 +1413,8 @@ export const ActorItems = {
             case 'targeted_spell': {
                 // Targeted spell enters aiming mode - handled by interface
                 // Check if item stat is ready (for charged items like staffs)
-                const chargeStat = item.getAttribute('charge_stat');
-                if (chargeStat && !item.isStatReady(chargeStat)) {
+                if (!this.isItemCharged(item)) {
+                    const chargeStat = item.getAttribute('charge_stat');
                     const stat = item.stats?.[chargeStat];
                     const current = stat?.current ?? 0;
                     const uses = item.getAttribute('uses') || 1;

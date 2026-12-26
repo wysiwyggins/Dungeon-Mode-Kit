@@ -131,9 +131,9 @@ Decorations are placed after the monsters, items, stairs and player, so they nev
 
 Every floor's settings come from three layers. A floor override in `levels` wins over the biome, and the biome wins over the top of `prototype.json`.
 
-`mechanics` is merged across the layers, so a biome can turn on `treasure_room` and still keep the prototype's `darkness`. Everything else is replaced whole. A floor override that wants the biome's decorations plus one more has to repeat the whole list. A biome's `map_generator` replaces the prototype's, with one exception: if it leaves out `options`, the prototype's `options` are used.
+`mechanics` is merged across the layers, so a biome can turn on `treasure_room` and still keep the prototype's `visibility`. Everything else is replaced whole. A floor override that wants the biome's decorations plus one more has to repeat the whole list. A biome's `map_generator` replaces the prototype's, with one exception: if it leaves out `options`, the prototype's `options` are used.
 
-A few mechanics are only read from the top of `prototype.json` and are ignored in a biome or floor override: `fog_of_war`, `observer_mode` and `beacon_range`.
+A few mechanics are only read from the top of `prototype.json` and are ignored in a biome or floor override: `observer_mode` and `beacon_range`.
 
 ## Item Types
 

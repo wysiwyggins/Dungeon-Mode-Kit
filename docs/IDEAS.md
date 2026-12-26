@@ -115,14 +115,6 @@ Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on 
 - [ ] Music notation — simple tracker for composing level music by pitch shifting sounds in the sound sprite
 - [ ] loops- example, a spooky looping wind when you're standing next to an abyss (would add both looping sound and adjacent proximity messages). Could be an actor attribute(s) with the sound and its range in tiles.
 
-### Settings that can't conflict
-
-The editors now offer only combinations that work, but the data can still hold ones that don't. These engine changes would settle it at the source:
-
-- One `visibility` setting in `mechanics` in place of `darkness`, `fog_of_war`, `player_auto_light` and `ambient_light`.
-- One `control` setting on actors (`player`, `ai` or `none`) in place of `controlled` plus `personality`, with `pov` implied for the player actor.
-- A stair-taking behavior for the `hero` personality, so automated players can use several floors and exit wins.
-
 ### Creature difficulty
 
 - Hostile actors could carry a difficulty (easy, medium, hard, deadly) so the editors can add them by group, the way creature lists already add a biome's creatures.

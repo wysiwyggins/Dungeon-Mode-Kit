@@ -1,28 +1,42 @@
 {
   "player": {
-    "name": "Rodney",
+    "name": "Autorodney",
     "description": "It's you!",
     "tileIndexBase": "LEG",
     "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
     "personality": "hero",
     "vision_range": 20,
+    "collision_effect": {
+      "health": "-{strength}"
+    },
     "death_sound": "ouch",
     "attributes": {
       "sentient": true,
-      "controlled": false,
-      "pov": true,
       "flammable": true,
-      "accuracy": 10,
-      "defense": 10,
-      "strength": 10,
-      "inventory": 1
+      "inventory": 10,
+      "strength": 10
     },
     "stats": {
-      "health": 10
+      "health": 50,
+      "nutrition": {
+        "max": 1000,
+        "per_turn": -0.5,
+        "rate_scaled_by": "strength",
+        "thresholds": [
+          {
+            "below": 0.05,
+            "message": "You are starving!",
+            "state": "starving"
+          }
+        ]
+      }
     },
     "default_items": [
+      "torch",
+      "torch_unlit",
       "sword",
-      "torch"
+      "bread",
+      "apple"
     ]
   }
 }

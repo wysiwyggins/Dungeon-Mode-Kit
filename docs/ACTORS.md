@@ -52,8 +52,6 @@ While attributes can be arbitrarily invented by designers, here are a few alread
 | `flammable` | boolean | Can be set on fire. Default `false`. |
 | `hostile` | boolean | AI will attack the player. Default `false`. |
 | `sentient` | boolean | This actor has a mind: mind-states (sleep, confusion, stun) can be applied to it, telepathy reveals it, and it watches its footing while wandering (won't walk off a cliff unless confused). Usually supplied by a [type](TYPES.md). Default `false`. |
-| `controlled` | boolean | This is the player character |
-| `pov` | boolean | Point-of-view actor: acts as the field-of-view and camera-follow origin even though it is **not** player-controlled. Use for an AI "hero" in a zero-player observer prototype so a dark/fog level renders around it (it carries the auto-light and the camera follows it). Turn/input logic still keys on `controlled`, not `pov`. |
 | `hunts` | string or array | What the `hunt` behavior goes after: actors to kill and items to collect. Each entry is an id (`"rat"`, `"meat"`) or a type that covers every member (`"prey"` for deer and chickens, `"food"`), and a list mixes them freely: `["prey", "meat"]`. Independent of faction/hostility, so a hunter can chase quarry it isn't otherwise hostile to while still attacking its normal enemies. Requires the `hunt` behavior in the actor's personality. Editable in the actor editor's AI section. |
 | `seeks` | string or array | Items the `seek_item` behavior picks up, by id or type like `hunts`. Overrides the personality's `item_type`; absent, the personality's applies (and absent there too, any item). Editable in the actor editor. |
 | `search_radius` | number | How far `seek_item` looks for items. Overrides the personality's `search_radius` (default 10). The item must also be in sight. |
@@ -74,9 +72,15 @@ While attributes can be arbitrarily invented by designers, here are a few alread
 "personality": "stationed_melee"
 ```
 
+An actor's `personality` also decides who controls it. `"player"` means the person playing does, any other name hands it to the AI, and an actor with none never takes a turn. `player` is a reserved name, not an entry in the personalities file. The actor whose id is `player` is the hero of the game whoever controls it: the camera follows it, and stairs and wins count for it.
+
 Personalities are defined in `data/personalities.json`. Each turn, the personality runs through its behavior list in order until one returns `true` (succeeds), then stops. Behaviors that return `false` are skipped and the next is tried. This priority ordering is the core of actor AI design — put the most important action first.
 
 Pack animals take their courage from numbers. `flee_when_outnumbered` makes an actor run from any creature within `flee_radius` while fewer than `pack_size` of its own kind (itself included) are in sight within `pack_radius`, and a cornered one falls through to the next behavior and fights. `swarm_attack` makes a pack that is big enough close in on an enemy that any member can see, so the whole group arrives together. `regroup` walks toward the nearest member of its kind, so stragglers find each other. Give the actor `pack: true` so they spawn together.
+
+A confused actor stumbles in random directions. With `waits_when_confused` on its personality it stands still until the confusion passes, and only stumbles while it's being attacked. The `hero` personality sets it.
+
+The `hero` personality plays the game by itself. Give it to the `player` actor; monsters, stairs, falls and wins still treat that actor as the player. It plays by a player's rules: it only knows what it has seen, and equipping and searching take as many turns as they would for a player. Its behaviors run from most to least urgent: light a torch, get out of danger and recover, use magic, fight, eat, wear what it finds, read scrolls, search for traps, leave with the goal item, then explore the floor and take the stairs. `low_health` and `engage_health` (fractions of maximum health) set when it backs off and when it starts a fight, `low_supply` sets how far a stat like nutrition can run down before it eats (or uses whatever else restores that stat), and `search_every` sets how many turns pass between searches. It judges a fight by whether that kind of creature has beaten it back before, or by the numbers if it's a `tactician`. It tries unidentified wands and staffs on enemies and reads unidentified scrolls when it's safe. It swaps armor for better armor, going by the numbers a player is shown. Once it knows a magic item, it uses it only where it would help, and saves wands and battle scrolls for fights it expects to lose. These choices come from the spell's effect, so they work for custom items too. It doesn't take stairs to another prototype.
 
 A personality can also give actors words. `taunts` holds lines a hostile actor says before its first attack on the player and just before it dies. `dialogue` holds a conversation tree: when the player bumps a non-hostile actor that has one, a conversation opens instead of an attack, and talking takes no turn. If the player hurts that actor by any means, it stops talking and is treated as an enemy (it fights back and uses its taunts). An individual actor in `actors.json` can set its own `dialogue` or `taunts`, which take the place of the personality's. `dialogue` is either a small node tree written inline (see [DIALOGUE_ROADMAP.md](DIALOGUE_ROADMAP.md) for the format) or the path, relative to the prototype folder, of an [ink](https://www.inklestudios.com/ink/) story compiled to JSON, such as `"dialogue": "dialogue/kobold_hermit.json"`. Write the `.ink` file beside it and compile it by exporting JSON from Inky or running `npm run ink`. Each actor remembers its ink variables and visit counts between conversations, so a second visit can play out differently, but every conversation starts from the top of the story. An ink story can also act on the game through engine functions it declares with `EXTERNAL`. Dialogue talks about items through slots instead of naming them, so changing an actor's data changes what it offers without editing the story. A talker's slots are its `default_items`, in order, and they're fixed: after slot 1 is given away it stays empty, and slot 2 is still slot 2. The actor's `wants` attribute (an item id or a type such as `"food"`) is what it trades for. `give(1)` hands the player the item in slot 1. `trade(2)` takes one wanted item from the player and gives slot 2, and moves nothing if either half fails (for example if the player has no room). `take()` takes a wanted item as a gift. `speaker_slot(1)`, `has_wanted()` and `can_trade(2)` are checks for choice conditions. Equipped items are never counted or traded.
 
@@ -122,28 +126,44 @@ Stats track numeric values that change over time or from damage. Define them in 
 "stats": { "health": 30 }
 ```
 
-### Verbose Format
+### Stats that Change
+
+Write a stat as an object to give it behavior of its own. The actor editor's Stats section has a field for each of these settings, and a summary of how fast the stat fills or empties.
+
+This is a `heat` stat for a game set near lava. It builds up faster in heavy armor (a made-up `bulk` attribute), burns through the player's water, and kills when it's full:
 
 ```json
+"attributes": { "bulk": 15 },
 "stats": {
-  "health": {
+  "health": 30,
+  "water": 200,
+  "heat": {
     "max": 100,
-    "current": 100,
-    "per_turn": 0,
-    "fatal": true,
-    "death_message": "You are dead.",
-    "warnings": [
-      { "threshold": 0.5, "message": "You are getting hurt." }
+    "current": 0,
+    "per_turn": 0.5,
+    "rate_scaled_by": "bulk",
+    "fatal": "full",
+    "death_message": "You collapse from the heat!",
+    "thresholds": [
+      { "above": 0.5, "message": "You are sweating.", "per_turn": { "water": -1 } },
+      { "above": 0.9, "message": "The heat is unbearable!", "state": "nauseated" }
     ]
   }
 }
 ```
 
-Check examples in `actors.json`. Complicated interdependent stats can be created, like a `nutrition` stat that creates a `starvation` state, a `strength` stat that increases how fast the `nutrition` stat ticks down, or a `health` stat that restores from a `nutrition` state. These are just things that exist now, but new attributes can be made in the same ways. Stat values stay whole numbers and process in JSON order.
+- **Change over time.** `per_turn` is added every turn. Fractions are saved up, so the stat itself is always a whole number. `current` is where it starts, which is full if you leave it out. Only actors that take turns change this way.
+- **Speed.** `rate_scaled_by` names another stat, or an attribute, that makes the change faster. The normal speed is at 10, so a `bulk` of 15 is 1.5 times as fast. The longer form `{ "of": "endurance", "normal": 20, "inverse": true }` moves that point, and `inverse` makes a higher value slower.
+- **Cost.** With `restore_from`, each point a stat gains is taken from another stat, and it stops gaining when that one is empty.
+- **Levels.** Each entry in `thresholds` is a point `below` or `above` which something happens, as a fraction of the maximum. It can show a `message` on arriving, and for as long as the stat stays there it can hold a `state` on the actor and change other stats with its own `per_turn`.
+- **Death.** `fatal` kills the actor when the stat is empty (`true`) or full (`"full"`). Health always kills when it's empty.
+- **Display.** `show_as` is `bar`, `number` or `hidden`.
+
+Everything that changes a stat counts toward its levels, including damage, food and other stats. Levels are checked once a turn, after all the stats have changed. The player in `prototypes/dungeon` uses these for hunger, which strength speeds up and healing draws on.
 
 ## States
 
-States are temporary conditions. They are defined in `data/states.json` and can be applied through `collision_effect`, item effects, traps, or condition-driven stat thresholds.
+States are temporary conditions. They are defined in `data/states.json` and can be applied through `collision_effect`, item effects, traps, or the levels of a stat.
 
 ## Equipment
 

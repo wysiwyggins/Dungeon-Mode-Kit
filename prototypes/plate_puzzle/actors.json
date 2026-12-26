@@ -7,7 +7,6 @@
     "death_sound": "ouch",
     "attributes": {
       "flammable": true,
-      "controlled": true,
       "sentient": true,
       "inventory": 5,
       "strength": 5

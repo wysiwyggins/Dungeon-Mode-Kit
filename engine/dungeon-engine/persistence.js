@@ -64,7 +64,7 @@ export const DungeonEnginePersistence = {
         this.saveFloorState();
 
         // Save player state before cleanup
-        const playerState = this.entityManager.player?.serialize();
+        const playerState = this.entityManager.getPlayerCharacter()?.serialize();
 
         // Clean up current floor (entities, map, renderer — keep Prototype, assets)
         this.cleanupFloor();
@@ -99,7 +99,7 @@ export const DungeonEnginePersistence = {
         await this.transitionToFloor(targetFloor, 'from_fall');
         this.pendingFallOrigin = null;
 
-        const player = this.entityManager?.player;
+        const player = this.entityManager?.getPlayerCharacter();
         if (player) {
             player.modifyStat('health', -fallDamage);
             this.inputManager?.showMessage(`You crash down, injured from the fall! (-${fallDamage} health)`);
@@ -281,7 +281,7 @@ export const DungeonEnginePersistence = {
         const pending = this.pendingStairFollowers.get(this.currentFloor);
         if (!pending || pending.length === 0) return;
 
-        const player = this.entityManager.player;
+        const player = this.entityManager.getPlayerCharacter();
         const walkableTiles = this.mapManager.walkableTiles;
         const placed = [];
         const alliesPlaced = [];
@@ -414,6 +414,11 @@ export const DungeonEnginePersistence = {
     },
     
     cleanup() {
+        // Nothing to save until the next floor starts play (see canSave).
+        this.gameplayStarted = false;
+        this.changingFloor = false;
+        this.castInFlight = false;
+        clearTimeout(this._observerTimer);
 
         if (this.turnEngine) {
             this.turnEngine.lock();

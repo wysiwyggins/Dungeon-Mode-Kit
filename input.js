@@ -1,15 +1,15 @@
 import { computeExploreTarget, getChebyshevDistance } from './core/pathfinding.js';
-import { TILE_HEIGHT, TILE_WIDTH } from './core/util.js';
+import {
+    SEARCH_TURNS,
+    THOROUGH_SEARCH_RADIUS,
+    THOROUGH_SEARCH_STRENGTH,
+    TILE_HEIGHT,
+    TILE_WIDTH
+} from './core/util.js';
 
 // ============================================================================
 // INPUT MANAGER
 // ============================================================================
-
-// A deliberate search takes this many turns
-const SEARCH_TURNS = 5;
-
-const THOROUGH_SEARCH_STRENGTH = 200;
-const THOROUGH_SEARCH_RADIUS = 5;
 
 // The passive glance you get just for standing somewhere new, before awareness.
 const PASSIVE_SEARCH_STRENGTH = 30;
@@ -498,6 +498,12 @@ export class InputManager {
         if (tileX !== this.hoveredTile.x || tileY !== this.hoveredTile.y) {
             this.hoveredTile.x = tileX;
             this.hoveredTile.y = tileY;
+
+            // No floor yet: only the Continue/New question is on screen.
+            if (!this.engine.entityManager) {
+                this.engine.interfaceManager?.updateOptionHover(tileX, tileY);
+                return;
+            }
 
             this.updateDescription(tileX, tileY);
             this.updateTileHighlight(tileX, tileY);
@@ -1737,7 +1743,7 @@ export class InputManager {
         // Determine visibility state
         const isVisible = this.engine.isTileVisible(tileX, tileY);
         const isExplored = this.engine.isTileExplored(tileX, tileY);
-        const fogOfWar = this.engine.currentPrototype?.config?.mechanics?.fog_of_war || false;
+        const fogOfWar = this.engine._floorMechanics?.fog_of_war || false;
 
         // Determine if this is a "remembered" tile (explored but not currently visible, with fog of war on)
         const isRemembered = !isVisible && fogOfWar && isExplored;
@@ -2121,6 +2127,15 @@ export class InputManager {
     }
 
     handleKeyDown(event) {
+        // Winning disables input, but the restart key still works.
+        if (this.engine.gameWon) {
+            if (!event.repeat && this.lookupBinding(this.globalKeyMap, event) === 'reload') {
+                event.preventDefault();
+                this.engine.reloadPrototype();
+            }
+            return;
+        }
+
         if (!this.enabled) return;
 
         // The text input window owns the keyboard. Keys go to its hidden <input>

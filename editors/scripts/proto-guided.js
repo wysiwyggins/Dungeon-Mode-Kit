@@ -176,14 +176,11 @@ const GUIDED_STEPS = [
         id: 'player',
         applies: isLevel,
         question: 'Who does the player play?',
-        choices: a => [
+        choices: () => [
             { value: 'default', label: 'The default adventurer', hint: 'The kit’s own player character.' },
             { value: 'own', label: 'Your own', hint: 'Make a player actor for this prototype in the actor editor.' },
-            // The hero personality can't take stairs, so it needs a single level.
-            a.floors === 'one'
-                ? { value: 'hero', label: 'Nobody: it plays itself', hint: 'An automated hero explores, fights and picks things up while you watch.' }
-                : null,
-        ].filter(Boolean),
+            { value: 'hero', label: 'Nobody: it plays itself', hint: 'An automated hero explores, fights and tries to win while you watch.' },
+        ],
         current: guidedPlayer,
         apply: guidedSetPlayer,
         summary: a => ({
@@ -218,7 +215,7 @@ const GUIDED_STEPS = [
         current: () => visibilityOf(state.proto.mechanics),
         apply: v => setVisibility(state.proto.mechanics || (state.proto.mechanics = {}), v),
         reveal() {
-            if (visibilityOf(state.proto.mechanics) === 'all') return [];
+            if (visibilityOf(state.proto.mechanics) === 'everything') return [];
             const { det, body } = section('Explored places');
             body.appendChild(rememberExploredLine(state.proto.mechanics));
             return [det];
@@ -259,9 +256,7 @@ const GUIDED_STEPS = [
         question: 'How is it won?',
         choices: a => [
             { value: 'item', label: 'Find an item', hint: 'The Amulet of Yendor, or an item you choose.' },
-            guidedPlayer(a) !== 'hero'
-                ? { value: 'exit', label: 'Reach the exit', hint: 'Take the stairway down and out of the last floor.' }
-                : null,
+            { value: 'exit', label: 'Reach the exit', hint: 'Take the stairway down and out of the last floor.' },
             { value: 'conditions', label: 'Meet conditions', hint: 'Holding, wearing, killing or collecting things.' },
             { value: 'none', label: 'No win', hint: 'The game goes on until the player dies.' },
         ].filter(Boolean),
@@ -436,12 +431,17 @@ const GUIDED_STEPS = [
     },
 ];
 
+/* A `player` with an AI personality. One that states none keeps the base player's. */
+function isSelfPlaying(player) {
+    return !!player.personality && player.personality !== 'player';
+}
+
 /* Who plays, from the workspace's actors.json: 'hero' for an AI-run `player`,
    'own' for any other `player` (or one still to be made), else 'default'.
    undefined until the step is answered. */
 function guidedPlayer(answers) {
     const player = state.protoActors.player;
-    if (player) return player.attributes?.controlled === false && player.personality ? 'hero' : 'own';
+    if (player) return isSelfPlaying(player) ? 'hero' : 'own';
     if (answers.player === undefined) return undefined;
     return answers.player === 'own' ? 'own' : 'default';
 }
@@ -462,19 +462,17 @@ async function guidedSetPlayer(value) {
                 stats: { health: 10 },
                 default_items: ['torch'],
             });
-            const attributes = { ...player.attributes, controlled: false, pov: true };
+            const attributes = { ...player.attributes };
             // Room to pick up the goal, whatever it starts with.
             const slots = attributes.inventory ?? state.baseActors.player?.attributes?.inventory ?? 0;
             const slotsNeeded = (player.default_items?.length || 0) + 1;
             attributes.inventory = existing ? Math.max(slots, slotsNeeded) : 10;
             player.attributes = attributes;
-            player.personality = player.personality || 'hero';
+            if (!isSelfPlaying(player)) player.personality = 'hero';
         } else {
-            if (!existing || existing.attributes?.controlled !== false) return;
+            if (!existing || !isSelfPlaying(existing)) return;
             player = structuredClone(existing);
-            player.attributes.controlled = true;
-            delete player.attributes.pov;
-            delete player.personality;
+            player.personality = 'player';
         }
         await Workspace.putEntry('actors.json', 'player', player);
         state.protoActors.player = player;

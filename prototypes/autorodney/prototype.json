@@ -1,29 +1,66 @@
 {
   "name": "Autorodney",
   "description": "",
-  "turn_speed": 50,
+  "turn_speed": 10,
   "mechanics": {
     "fog_of_war": true,
-    "darkness": true,
-    "player_auto_light": false
+    "viewport_width": 50,
+    "viewport_height": 50,
+    "visibility": "light_sources"
   },
   "map_generator": {
-    "type": "rogue",
+    "type": "dungeon",
     "options": {
-      "map_width": 40,
-      "map_height": 40
+      "bayColumns": [
+        3,
+        7
+      ],
+      "bayRows": [
+        2,
+        4
+      ],
+      "bayWidth": [
+        4,
+        10
+      ],
+      "bayHeight": [
+        4,
+        7
+      ],
+      "centralBias": 120,
+      "mergeChance": 30,
+      "sanctumChance": 80,
+      "porticoStyle": "prostyle",
+      "map_width": 50,
+      "map_height": 50
     }
   },
   "goal_item": "amulet",
-  "random_actors": {},
+  "random_actors": {
+    "bat": {
+      "chance": 95
+    },
+    "giant_fly": {
+      "chance": 95
+    },
+    "rat": {
+      "chance": 95
+    },
+    "poison_frog": {
+      "chance": 95
+    },
+    "goblin": {
+      "chance": 21
+    },
+    "skeleton": {
+      "chance": 11
+    }
+  },
   "item_catalog": {
+    "wand": {
+      "weight": 20
+    },
     "potion": {
-      "weight": 20
-    },
-    "scroll": {
-      "weight": 20
-    },
-    "weapon": {
       "weight": 20
     },
     "staff": {
@@ -31,11 +68,62 @@
     },
     "treasure": {
       "weight": 20
+    },
+    "food": {
+      "weight": 20
+    },
+    "armor": {
+      "weight": 20
     }
   },
   "item_budget": {
     "base": 2,
     "extra_chance": 40,
     "max_extra": 3
+  },
+  "traps": {
+    "min": 0,
+    "max": 5
+  },
+  "loaded_sound": "levelout",
+  "void_tile": "OPAQUE_FULL_BLOCK",
+  "win_conditions": [],
+  "floors": 3,
+  "levels": {
+    "3": {
+      "win_conditions": [],
+      "map_generator": {
+        "type": "palladian",
+        "options": {
+          "bayColumns": [
+            3,
+            7
+          ],
+          "bayRows": [
+            2,
+            4
+          ],
+          "bayWidth": [
+            4,
+            10
+          ],
+          "bayHeight": [
+            4,
+            7
+          ],
+          "centralBias": 120,
+          "mergeChance": 30,
+          "sanctumChance": 80,
+          "porticoStyle": "prostyle",
+          "map_width": 50,
+          "map_height": 50
+        }
+      },
+      "random_actors": {
+        "ogre": {
+          "chance": 100
+        }
+      }
+    }
   }
 }

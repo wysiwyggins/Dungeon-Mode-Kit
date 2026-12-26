@@ -11,7 +11,9 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
-- **Prototypes that play themselves.** Guided mode can make an automated hero as the player of a single level, and a `pov` hero can now win the game and open condition locks, which only a controlled player could before.
+- **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
+- **Heroes can finish a dungeon.** The `hero` personality now relights torches, picks fights it expects to win, drinks potions when hurt, eats when a stat like nutrition runs low, changes into better armor, stops now and then to search for traps, uses wands, staffs and scrolls (trying out unidentified ones), and takes stairs down and back out with the goal item. Monsters treat it as the player, and it plays by the same rules as one.
+- **Prototypes that play themselves.** Guided mode can make an automated hero as the player, and that hero can win the game and open condition locks, which only a controlled player could before.
 - **Add a biome's creatures.** Creature lists in the prototype editor can take all of a biome's creatures at once, one editable row each. Bears now live in the caves biome.
 - **Randomize buttons.** Creatures, items, map generator options, and traps and fungus can be rolled at random in the prototype editor, and map options in the biome editor too.
 - **Monsters can know several spells.** A personality's `spells` list gives `cast_spell` several spells in priority order, each with its own cooldown; the personality editor has a Spells list for it. A new `paralysis` spell holds its target for 4 turns.
@@ -23,8 +25,12 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
-- **One visibility setting in the editors.** "The player sees" replaces the separate darkness, fog of war and auto-light checkboxes, and guided mode asks one question instead of two. Combinations that did nothing can no longer be picked.
-- **Actor editor control and carrying.** "Who controls it?" (the player, AI or nobody) sets `controlled`, `pov` and the personality together, light and its radius share one row, and inventory slots can't be fewer than the default items.
+- **Stat `thresholds`.** One list of levels, high or low, replaces an actor stat's `warnings` and `condition_state`. Older prototypes and saves are converted when read.
+- **Confused heroes wait.** An automated hero now stands still while confused unless it's being attacked. Any personality can do the same with `waits_when_confused`.
+- **Continue or New is asked first.** With a saved game, the question now comes on a black screen before anything loads, and either answer opens with the usual circle reveal. Clicking outside the question no longer starts a new game.
+- **One visibility setting.** `visibility` ("The player sees" in the editors) replaces `darkness` and `player_auto_light`, so settings that cancel each other out can't be written. Older prototypes still work and are saved in the new form, and a floor or biome can now set its own `fog_of_war`.
+- **Control is just `personality`.** `"personality": "player"` means you control the actor, any other means the AI does, and none means nobody. It replaces the `controlled` and `pov` attributes, which are converted when read.
+- **Actor editor control and carrying.** "Who controls it?" (the player, AI or nobody) is one choice, light and its radius share one row, and inventory slots can't be fewer than the default items.
 - **Simpler guided choices.** The two creature answers are one, creature lists are separated from walls and scenery, and map generators are grouped into full maps and open floors.
 - **The Cretan Labyrinth can be won.** With the new exit default, slaying the minotaur unseals its stairs, and climbing them wins. Plate Puzzle now sets `"win_state": null` so it keeps having no win.
 - **Teleporters use `collision_sound`.** The teleporter's sound is now set with the general `collision_sound` field (editable in the actor editor) instead of its own `teleport_sound` attribute.
@@ -41,10 +47,16 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Starving works however food runs out.** A player whose last nutrition went to healing or nausea never starved, and warnings could be skipped the same way.
+- **The actor editor keeps stat warnings and states.** Saving an actor used to drop them, along with a starting value of 0.
+- **Stairs no longer block the way.** Randomly placed stairs now stay out of corridors and room mouths, where a sealed exit could wall off part of the floor.
+- **Fire and gas are cleaned up.** Burnt-out fire and faded gas are now removed from the floor instead of lingering unseen, so levels with repeating fire or gas traps no longer slow down.
+- **Automated heroes use doors.** The `hero` personality got stuck in corners because it planned routes through closed doors but couldn't follow them. It now opens them, and stops retrying pushable walls that won't move.
+- **Restarting after a win or a death.** Shift+R now works on the win screen, and a run restarted after a win or a death is saved again. Restarting an automated game no longer risks speeding it up.
 - **Automated games stop when won.** A self-playing prototype kept taking turns behind the win screen.
-- **`pov` actors can see.** A solid `pov` actor blocked its own line of sight, so an AI-run player with a torch saw only its own tile. It now sees and lights its surroundings like a controlled player.
-- **Unticking an inherited attribute sticks.** In the actor editor, unticking a checkbox the base actor sets (such as the player's `controlled`) now saves an explicit `false`; it used to be left out, so the base value came back.
-- **No second player on hand-drawn maps.** A map-placed `player` that isn't `controlled` no longer gets a duplicate spawned beside it.
+- **AI-run players can see.** An AI-run player blocked its own line of sight, so one with a torch saw only its own tile. It now sees and lights its surroundings like a controlled player.
+- **Unticking an inherited attribute sticks.** In the actor editor, unticking a checkbox the base actor sets now saves an explicit `false`; it used to be left out, so the base value came back.
+- **No second player on hand-drawn maps.** A map-placed `player` run by the AI no longer gets a duplicate spawned beside it.
 - **Basilisks cast real spells.** Their old ranged attack drew no projectile and nearly always missed. Now they paralyze you for a few turns, then hurl fireballs, and bite when you're adjacent.
 - **Trap vents stay in the plate's room.** A vent could be placed behind a wall from its pressure plate, leaving whoever stepped on the plate untouched. Vents now stay on the plate's side of any wall with a clear line to it, and sit 1–4 tiles away, usually close (adjacent is allowed).
 - **Searching no longer finds things through wall corners.** The search's line of sight could slip diagonally between two walls touching only at their corners, uncovering plates and vents in the next room. It now treats such a corner as closed.

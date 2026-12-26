@@ -7,6 +7,7 @@ import { Architect } from '../../architect/architect.js';
 import { Actor } from '../actor/actor.js';
 import { EntityManager } from '../entity-manager/entity-manager.js';
 import { Prototype } from '../prototype.js';
+import { resolveMechanics } from '../../core/old-settings.js';
 import { BASE_PATH } from '../../core/util.js';
 import { LightingManager } from '../../lighting.js';
 
@@ -100,7 +101,8 @@ export const DungeonEngineFloors = {
         }
 
         // Viewport: per-prototype viewport_width/height in tile columns/rows
-        const mechanics = floorConfig.mechanics || prototypeConfig.mechanics || {};
+        const mechanics = floorConfig.mechanics;
+        this._floorMechanics = mechanics;   // read by the lighting and fog of war code
         this.applyViewportSize(mechanics);
 
         await this.initializeRenderer();
@@ -197,7 +199,7 @@ export const DungeonEngineFloors = {
         // Spawn random actors/items using floor-specific config
         this.entityManager.spawnRandomActorsFromConfig(floorConfig);
 
-        // A pov actor (e.g. an observer-prototype hero) is spawned via
+        // A `player` that plays itself in an observer prototype is spawned via
         // random_actors above, so the viewpoint may only exist now. Re-snap so
         // the camera starts centered on it.
         if (this.viewportEnabled && !spawnViewpoint) {
@@ -227,7 +229,7 @@ export const DungeonEngineFloors = {
 
         // Update sidebar and proximity transparency for non-darkness levels
         // (darkness levels update both via updateLighting)
-        if (!mechanics.darkness) {
+        if (mechanics.visibility === 'everything') {
             this.interfaceManager?.updateSidebar();
             this.renderer.updateProximityTransparency();
         }
@@ -237,10 +239,7 @@ export const DungeonEngineFloors = {
             actor.updateSubmersionState();
         }
 
-        // Store resolved floor mechanics for use in updateLighting()
-        this._floorMechanics = mechanics;
-
-        if (mechanics.darkness) {
+        if (mechanics.visibility !== 'everything') {
             this.lightingManager = new LightingManager(this);
             this.lightingManager.initialize(
                 this.mapManager.width,
@@ -311,37 +310,54 @@ export const DungeonEngineFloors = {
         const shouldShowSplash = (floor === 1 && !playerState);
 
         if (shouldShowSplash) {
-            if (this.inputManager) this.inputManager.disable();
-
-            const player = this.entityManager.player;
-            let originX, originY;
-            if (player) {
-                originX = this.viewportEnabled ? player.x - this.sectionOriginX : player.x;
-                originY = this.viewportEnabled ? player.y - this.sectionOriginY : player.y;
-            } else {
-                originX = Math.floor(this.viewportWidth / 2);
-                originY = Math.floor(this.viewportHeight / 2);
-            }
-
-            this.renderer.showSplash(this.viewportWidth, this.viewportHeight, originX, originY);
-
-            const canvas = this.app.view;
-            const dismiss = () => {
-                canvas.removeEventListener('click', dismiss);
-                canvas.removeEventListener('touchend', onTouch);
-                document.removeEventListener('keydown', dismiss);
-                this.renderer.dismissSplash(startGameplay);
-            };
-            const onTouch = (e) => {
-                e.preventDefault();
-                dismiss();
-            };
-            canvas.addEventListener('click', dismiss);
-            canvas.addEventListener('touchend', onTouch);
-            document.addEventListener('keydown', dismiss);
+            this.revealFloor(startGameplay, { waitForClick: !this.revealAtOnce });
+            this.revealAtOnce = false;
         } else {
             startGameplay();
         }
+    },
+
+    /**
+     * Cover the loaded floor in black, then open a circle from the player and
+     * start play. Input is off until then.
+     * @param {function} startGameplay - run once the floor is fully revealed
+     * @param {boolean} [options.waitForClick] - show "Click to Play" and wait for
+     *   a click, tap or key before the reveal
+     */
+    revealFloor(startGameplay, { waitForClick = true } = {}) {
+        this.inputManager?.disable();
+
+        const player = this.entityManager.getPrimaryViewpoint();
+        let originX, originY;
+        if (player) {
+            originX = this.viewportEnabled ? player.x - this.sectionOriginX : player.x;
+            originY = this.viewportEnabled ? player.y - this.sectionOriginY : player.y;
+        } else {
+            originX = Math.floor(this.viewportWidth / 2);
+            originY = Math.floor(this.viewportHeight / 2);
+        }
+
+        this.renderer.showSplash(this.viewportWidth, this.viewportHeight, originX, originY,
+            waitForClick ? {} : { text: '' });
+        if (!waitForClick) {
+            this.renderer.dismissSplash(startGameplay);
+            return;
+        }
+
+        const canvas = this.app.view;
+        const dismiss = () => {
+            canvas.removeEventListener('click', dismiss);
+            canvas.removeEventListener('touchend', onTouch);
+            document.removeEventListener('keydown', dismiss);
+            this.renderer.dismissSplash(startGameplay);
+        };
+        const onTouch = (e) => {
+            e.preventDefault();
+            dismiss();
+        };
+        canvas.addEventListener('click', dismiss);
+        canvas.addEventListener('touchend', onTouch);
+        document.addEventListener('keydown', dismiss);
     },
 
     /**
@@ -450,12 +466,12 @@ export const DungeonEngineFloors = {
      * Restore a previously visited floor from saved state
      * @param {number} floor - 1-indexed floor number
      * @param {Object} playerState - Serialized player state
-     * @param {string} entryDirection - 'from_above' or 'from_below'
+     * @param {string} entryDirection - 'from_above', 'from_below', 'from_fall' or
+     *   'resume' (a saved game)
      */
     async restoreFloor(floor, playerState, entryDirection) {
         // Silence feedback until the player begins play (see loadFloor).
         this.gameplayStarted = false;
-        const prototypeConfig = this.currentPrototype.config;
         const saved = this.floorStates.get(floor);
 
         // Restore RNG state if available
@@ -470,7 +486,7 @@ export const DungeonEngineFloors = {
         this.mapManager.deserializeMap(saved.map);
 
         // Viewport setup — use floor-specific mechanics (includes ambient_light, etc.)
-        const mechanics = floorConfig.mechanics || prototypeConfig.mechanics || {};
+        const mechanics = floorConfig.mechanics;
         // updateLighting reads these. loadFloor sets them too; set them here as well,
         // or a revisited floor (and a resumed game, which has no earlier floor) lights
         // with the wrong floor's darkness and fog of war.
@@ -506,7 +522,7 @@ export const DungeonEngineFloors = {
             this.snapViewportToTile(vp.x, vp.y);
         }
 
-        if (!mechanics.darkness) {
+        if (mechanics.visibility === 'everything') {
             this.interfaceManager?.updateSidebar();
         }
 
@@ -514,7 +530,7 @@ export const DungeonEngineFloors = {
             actor.updateSubmersionState();
         }
 
-        if (mechanics.darkness) {
+        if (mechanics.visibility !== 'everything') {
             this.lightingManager = new LightingManager(this);
             this.lightingManager.initialize(
                 this.mapManager.width,
@@ -555,18 +571,26 @@ export const DungeonEngineFloors = {
 
         this.spawnPendingStairFollowers();
 
-        // Restoring a cached floor has no splash/click step — play resumes immediately,
-        // so allow feedback before showing the floor banner below.
-        this.gameplayStarted = true;
-        this.refreshConditionLocks();
+        const resuming = entryDirection === 'resume';
+        const startGameplay = () => {
+            // Allow feedback before showing the floor banner below.
+            this.gameplayStarted = true;
+            this.refreshConditionLocks();
 
-        this.initializeTurnEngine();
+            this.initializeTurnEngine();
 
-        this.inputManager?.clearMessageStack();
-        this.inputManager?.showMessage(entryDirection === 'resume' ? 'You continue where you left off.' : `Floor ${floor}`);
+            if (resuming) this.inputManager?.enable();
+            this.inputManager?.clearMessageStack();
+            this.inputManager?.showMessage(resuming ? 'You continue where you left off.' : `Floor ${floor}`);
 
-        this.updateInfoDisplay();
+            this.updateInfoDisplay();
+        };
         console.log(`Floor ${floor} restored from saved state`);
+
+        // A saved game opens with the same reveal as a new one; a revisited floor
+        // resumes immediately.
+        if (resuming) this.revealFloor(startGameplay, { waitForClick: false });
+        else startGameplay();
     },
 
     /**
@@ -597,9 +621,8 @@ export const DungeonEngineFloors = {
         }
 
         // Remove map-spawned player if one exists (we're restoring from saved state)
-        if (this.entityManager.player) {
-            this.entityManager.removeEntity(this.entityManager.player);
-        }
+        const mapPlayer = this.entityManager.getPlayerCharacter();
+        if (mapPlayer) this.entityManager.removeEntity(mapPlayer);
 
         let spawnX, spawnY;
 
@@ -636,7 +659,7 @@ export const DungeonEngineFloors = {
         this.entityManager.addEntity(player);
         // The carried-over actor is the active one, even if the map spawned other
         // controlled actors that addEntity would otherwise have kept.
-        this.entityManager.player = player;
+        if (player.isPlayerControlled()) this.entityManager.player = player;
     },
     
     /**
@@ -732,7 +755,9 @@ export const DungeonEngineFloors = {
         // Legacy: a flat prototype — no per-floor overrides and no floor plan — IS
         // its own floor config. (Note the test is floor_plan, not biomes: the biome
         // library is always loaded, so `biomes` alone doesn't mean multi-floor.)
-        if (!config.levels && !config.floor_plan) return config;
+        if (!config.levels && !config.floor_plan) {
+            return { ...config, mechanics: resolveMechanics(config.mechanics) };
+        }
         const floorOverride = this._getFloorOverride(config, floor);
         // Biome tier: sits between the floor override and the prototype defaults.
         // Empty ({}) when the prototype has no biome for this floor, so biome-less
@@ -753,7 +778,7 @@ export const DungeonEngineFloors = {
             decorations: floorOverride.decorations ?? biome.decorations ?? config.decorations ?? null,
             map_generator: floorOverride.map_generator ?? biome.map_generator ?? config.map_generator,
             default_floor: floorOverride.default_floor ?? biome.default_floor ?? config.default_floor ?? null,
-            mechanics: { ...(config.mechanics || {}), ...(biome.mechanics || {}), ...(floorOverride.mechanics || {}) },
+            mechanics: resolveMechanics(config.mechanics, biome.mechanics, floorOverride.mechanics),
             switch_puzzles: floorOverride.switch_puzzles ?? config.switch_puzzles ?? null,
             item_budget: floorOverride.item_budget ?? biome.item_budget ?? config.item_budget ?? null,
         };
@@ -962,8 +987,7 @@ export const DungeonEngineFloors = {
         return {
             name: "Default Prototype",
             mechanics: {
-                fog_of_war: false,
-                darkness: false,
+                visibility: 'everything',
                 turn_based: true
             },
             stats: {

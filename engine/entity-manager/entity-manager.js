@@ -260,7 +260,11 @@ export class EntityManager {
             this.items = this.items.filter(i => i !== entity);
         }
 
-        // Clean up sprites
+        // Clean up sprites, and any effects still animating them
+        const effectRunner = this.engine.renderer?.effectRunner;
+        for (const sprite of [entity.spriteBase, entity.spriteTop, entity.spriteSide, entity.spriteDisplay, entity.sprite]) {
+            if (sprite) effectRunner?.removeForTarget(sprite);
+        }
         if (entity.spriteBase) {
             entity.spriteBase.destroy();
             entity.spriteBase = null;

@@ -30,24 +30,21 @@
         "rate_scaled_by": "strength",
         "fatal": true,
         "death_message": "You starve to death!",
-        "warnings": [
+        "thresholds": [
           {
-            "threshold": 0.3,
+            "below": 0.3,
             "message": "You are getting hungry."
           },
           {
-            "threshold": 0.25,
+            "below": 0.25,
             "message": "You are very hungry."
           },
           {
-            "threshold": 0.1,
-            "message": "You are starving!"
+            "below": 0.1,
+            "message": "You are starving!",
+            "state": "starving"
           }
-        ],
-        "condition_state": {
-          "state": "starving",
-          "threshold": 0.1
-        }
+        ]
       }
     },
     "default_items": [

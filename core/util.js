@@ -91,6 +91,11 @@ export function rgbToHue(color) {
 // should look like a goblin on fire, not like a generic orange smear.
 export const STATE_TINT_MIX = 0.7;
 
+// A deliberate search: how many turns it takes, how strong it is, how far it reaches.
+export const SEARCH_TURNS = 5;
+export const THOROUGH_SEARCH_STRENGTH = 200;
+export const THOROUGH_SEARCH_RADIUS = 5;
+
 // How far apart a floor's up and down stairways should be, in tiles (Chebyshev).
 // A preference, not a guarantee — see pickStairwayTile. Small enough that cramped
 // floors can still satisfy it, large enough that the pair isn't one step apart.
@@ -209,7 +214,8 @@ export function randomElement(arr) {
  */
 export function rollRandomEffect(engine) {
     const playerData = engine.currentPrototype?.getActorData('player');
-    const statNames = (playerData?.stats) ? Object.keys(playerData.stats) : [];
+    const statNames = (playerData?.stats) ? Object.keys(playerData.stats)
+        .filter(name => playerData.stats[name]?.show_as !== 'hidden') : [];
 
     // Build pool of applicable states (exclude those with attached_actor like burning,
     // and item-domain states, which only mark items)

@@ -21,8 +21,7 @@
   },
   "mechanics": {
     "fog_of_war": true,
-    "darkness": true,
-    "player_auto_light": false,
+    "visibility": "light_sources",
     "viewport_width": 50,
     "viewport_height": 40,
     "treasure_room": 40
@@ -117,8 +116,7 @@
       },
       "mechanics": {
         "fog_of_war": true,
-        "darkness": true,
-        "player_auto_light": false,
+        "visibility": "light_sources",
         "viewport_width": 50,
         "viewport_height": 50,
         "treasure_room": 40,
@@ -277,8 +275,7 @@
       },
       "mechanics": {
         "fog_of_war": true,
-        "darkness": true,
-        "player_auto_light": false,
+        "visibility": "light_sources",
         "viewport_width": 60,
         "viewport_height": 60,
         "treasure_room": 40,

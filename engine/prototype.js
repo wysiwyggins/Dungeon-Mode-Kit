@@ -3,6 +3,7 @@
  */
 
 import { BASE_PATH, mergeEntityDef, mergeEntityLibrary, randomElement } from '../core/util.js';
+import { convertActors } from '../core/old-settings.js';
 import { spellAttributes } from '../core/spells.js';
 
 // ============================================================================
@@ -12,12 +13,12 @@ import { spellAttributes } from '../core/spells.js';
 /**
  * Fill in the defaults a bare prototype gets: a dark level holding the Amulet of
  * Yendor, won by picking it up. Only fills gaps; an authored value always wins.
- * Opt out with `"mechanics": { "darkness": false }`, `"goal_item": null` (which
+ * Opt out with `"mechanics": { "visibility": "everything" }`, `"goal_item": null` (which
  * makes the default win reaching the exit instead) or `"win_state": null` (no win).
  */
 export function applyPrototypeDefaults(config) {
     const out = { ...(config || {}) };
-    out.mechanics = { darkness: true, ...(out.mechanics || {}) };
+    out.mechanics = { ...out.mechanics };
     if (!('goal_item' in out)) out.goal_item = 'amulet';
     if (!('win_state' in out) && out.goal_item) {
         // No message: buildWinScreenLines names the goal item once data is loaded.
@@ -72,14 +73,14 @@ export class Prototype {
 
     async loadAssets() {
 
-        const prototypeActors = await this.loadJSON('actors.json', {});
+        const prototypeActors = convertActors(await this.loadJSON('actors.json', {}));
         const prototypeItems = await this.loadJSON('items.json', {});
         const prototypePersonalities = await this.loadJSON('personalities.json', {});
         const prototypeEffects = await this.loadJSON('vfx.json', {});
         const prototypeKeybindings = await this.loadJSON('keybindings.json', {});
         const prototypeBiomes = await this.loadJSON('biomes.json', {});
         const prototypeAnimations = await this.loadJSON('animations.json', {});
-        const prototypeTypes = await this.loadJSON('types.json', {});
+        const prototypeTypes = convertActors(await this.loadJSON('types.json', {}));
         this.types = { ...this.engine.globalTypes, ...prototypeTypes };
         // Spells are read only by item resolution (getItemData), so a prototype's
         // spells.json simply replaces same-named base entries.

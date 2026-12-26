@@ -34,11 +34,10 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 
 ```json
 "mechanics": {
+  "visibility": "light_sources",
   "fog_of_war": true,
-  "darkness": true,
   "ambient_light": 0.1,
   "tint": "#3355AA",
-  "player_auto_light": false,
   "viewport_width": 40,
   "viewport_height": 40
 }
@@ -46,9 +45,18 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 
 ### Lighting and Visibility
 
-`darkness` turns on dynamic lighting and line of sight, and is on by default; set it to `false` to show the whole map. `fog_of_war` keeps explored tiles on screen, dimmed, once they're out of sight. Without it they go black again, and it does nothing when `darkness` is `false`. `ambient_light` is the minimum light level from 0 (pitch black away from light sources) to 1 (fully lit). `player_auto_light` makes the player glow on their own and is on by default; turn it off to make the player carry a torch or lantern. `player_light_radius` sets the size of that glow in tiles (default 6). `tint` is a hex color laid over the whole level.
+`visibility` sets what the player sees:
 
-The prototype editor sets these together as one choice, "The player sees". For a fully lit level that still hides what's behind walls, use `darkness: true` with `ambient_light: 1`.
+| Value | The player sees |
+| --- | --- |
+| `everything` | The whole level |
+| `in_view` | Whatever isn't behind a wall, fully lit |
+| `own_glow` | A dark level, lit by a glow around the player. The default |
+| `light_sources` | A dark level, lit only by torches and other light sources |
+
+`fog_of_war` keeps explored tiles on screen, dimmed, once they're out of sight. Without it they go black again. On the two dark choices, `ambient_light` is the light level away from any light source, from 0 (pitch black) up to but not including 1, and on `own_glow`, `player_light_radius` is the size of the glow in tiles (default 6). Each is ignored where it has no meaning. `tint` is a hex color laid over the whole level.
+
+The prototype editor calls this setting "The player sees". Prototypes that use the older `darkness` and `player_auto_light` settings still work, and an editor saves them in the new form.
 
 See [LIGHTING.md](LIGHTING.md) for more.
 
@@ -377,7 +385,7 @@ Add a `levels` list to give a prototype more than one floor. Each entry configur
 ```json
 {
   "name": "A Dungeon",
-  "mechanics": { "fog_of_war": true, "darkness": true },
+  "mechanics": { "visibility": "own_glow", "fog_of_war": true },
   "levels": [
     {
       "mechanics": { "ambient_light": 0.7, "tint": "#3355AA" },
@@ -461,8 +469,7 @@ See [ACTORS.md](ACTORS.md) and [ITEMS.md](ITEMS.md) for the formats.
   "name": "The Arena",
   "description": "A simple test arena.",
   "mechanics": {
-    "fog_of_war": false,
-    "darkness": false
+    "visibility": "everything"
   },
   "random_actors": {
     "skeleton": { "chance": 100, "min": 2, "max": 4 }

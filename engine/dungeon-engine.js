@@ -46,6 +46,7 @@ export class DungeonEngine {
         this.gameWon = false;            // terminal game-win latch; prevents the win screen from firing twice
         this.saveKey = null;             // the saved game this run writes (the prototype the page launched), or null for none
         this.runEnded = false;           // death or a win: the save is deleted and nothing more is saved
+        this.revealAtOnce = false;       // the next new floor opens without "Click to Play"
 
         // Multi-floor state
         this.currentFloor = 1;           // 1-indexed
@@ -449,12 +450,33 @@ export class DungeonEngine {
      * Advance one turn in observer mode (no player-controlled actors)
      */
     advanceObserverTurn() {
+        // One loop at a time: a restart or a quick unpause can find the last one's timer pending.
+        clearTimeout(this._observerTimer);
         // gameOver: a win locks the turn engine for good, so don't unlock it again.
         if (this.observerPaused || this.hasControlledActor || this.gameOver) return;
-        if (this.turnEngine && this.turnEngine._lock) {
+        if (!this.changingFloor && !this.castInFlight && this.turnEngine && this.turnEngine._lock) {
             this.turnEngine.unlock();
         }
-        setTimeout(() => this.advanceObserverTurn(), this.turnSpeed);
+        this._observerTimer = setTimeout(() => this.advanceObserverTurn(), this.turnSpeed);
+    }
+
+    /**
+     * Change floors for a player that plays itself. It decides to in the middle of
+     * its own turn, which the scheduler has to finish before the floor goes away;
+     * no other turn runs until the new floor is ready.
+     * @param {function(): Promise} change
+     */
+    async changeFloorAfterTurn(change) {
+        const prototype = this.currentPrototype;
+        this.changingFloor = true;
+        await new Promise(resolve => setTimeout(resolve, 0));
+        // Reloaded or left the prototype in the meantime
+        if (this.currentPrototype !== prototype || !this.gameplayStarted) return;
+        try {
+            await change();
+        } finally {
+            this.changingFloor = false;
+        }
     }
 
     /**
@@ -576,7 +598,7 @@ export class DungeonEngine {
 
         if (hasActorsWithBehaviors) {
             this.observerPaused = false;
-            setTimeout(() => this.advanceObserverTurn(), this.turnSpeed);
+            this._observerTimer = setTimeout(() => this.advanceObserverTurn(), this.turnSpeed);
         } else {
             console.log('No actors with behaviors remaining - game over');
         }
@@ -590,6 +612,7 @@ export class DungeonEngine {
         const prototypeName = newPrototypeName || this.currentPrototype?.name || 'default';
         console.log(`Reloading prototype: ${prototypeName}`);
         this.cleanup();
+        this.resetRunFlags();
         await this.loadPrototype(prototypeName);
     }
 
@@ -674,7 +697,7 @@ export class DungeonEngine {
         this.lightingManager.initialize(
             this.mapManager.width,
             this.mapManager.height,
-            { player_auto_light: false, ambient_light: 1.0 }
+            { visibility: 'in_view', ambient_light: 1.0 }
         );
         this.renderer.initializeDarkness(this.mapManager.width, this.mapManager.height);
         this.updateLighting();
@@ -728,8 +751,8 @@ export class DungeonEngine {
      * active state. Mirrors how darkness is re-established on floor load.
      */
     reapplyPersistentVisualEffects() {
-        const player = this.entityManager?.player;
-        if (!player?.isPlayerControlled?.()) return;
+        const player = this.entityManager?.getPlayerCharacter();
+        if (!player) return;
         if (player.hasStateProperty?.('hallucinating')) {
             this.renderer?.applyHallucinationEffect();
         }

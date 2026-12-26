@@ -10,8 +10,11 @@ import { Personality, springTrapPayload } from '../../behaviors/behaviors.js';
 import { DialogueController } from '../../core/dialogue.js';
 import { InkDialogueController, isInkJson } from '../../core/ink-dialogue.js';
 import { installMethods } from '../../core/mixin.js';
+import { PLAYER_PERSONALITY, convertStats } from '../../core/old-settings.js';
+import { markStatLevels } from './stat-levels.js';
 import {
     findAdjacentWalkable,
+    getChebyshevDistance,
     getEuclideanDistance,
     getNextPathStep,
     hasLineOfSight
@@ -112,10 +115,11 @@ export class Actor extends Entity {
         if (data.stats) {
             Object.entries(data.stats).forEach(([stat, value]) => {
                 // Normalize to { max, current, per_turn, ... } format
-                // Preserves additional config: fatal, death_message, warnings
+                // Preserves additional config: fatal, death_message, thresholds
                 if (typeof value === 'object' && value.max !== undefined) {
                     this.stats[stat] = {
-                        ...value, // Preserve all config (fatal, death_message, warnings, etc.)
+                        // A copy: levels keep this actor's own `active` marks
+                        ...structuredClone(value),
                         current: value.current !== undefined ? value.current : value.max,
                         per_turn: value.per_turn || 0
                     };
@@ -123,6 +127,7 @@ export class Actor extends Entity {
                     this.stats[stat] = { max: value, current: value, per_turn: 0 };
                 }
             });
+            markStatLevels(this.stats);
         }
         
         this.inventory = [];
@@ -132,7 +137,7 @@ export class Actor extends Entity {
         this.states = {};
 
         this.personality = null;
-        if (data.personality) {
+        if (data.personality && data.personality !== PLAYER_PERSONALITY) {
             this.loadPersonality(data.personality);
         }
         
@@ -148,6 +153,8 @@ export class Actor extends Entity {
                 this.setAttribute(key, value);
             });
         }
+
+        if (data.personality === PLAYER_PERSONALITY) this.setAttribute('controlled', true);
 
         // Load top-level behavior properties as attributes
         if (data.collision_effect) {
@@ -950,7 +957,7 @@ export class Actor extends Entity {
         // regardless of how many overlapping fires hit this actor.
         this._turnCount = (this._turnCount || 0) + 1;
 
-        if (this.isPlayerControlled()) this.engine.closePendingConditionLocks();
+        if (this.isPlayerCharacter()) this.engine.closePendingConditionLocks();
         // Keep the saved game current (engine/dungeon-engine/saved-games.js).
         if (this === this.engine.entityManager?.player) {
             this.engine.scheduleAutosave?.();
@@ -994,12 +1001,15 @@ export class Actor extends Entity {
         // never decrement and never expire. Piggyback on the controlled actor's turn
         // so the sweep happens exactly once per round. With several controlled
         // actors only the first in turn order runs it.
-        if (this.isPlayerControlled() && this === this.engine.entityManager.getControlledActors()[0]) {
+        const em = this.engine.entityManager;
+        if (this === (em.getControlledActors()[0] ?? em.getPlayerCharacter())) {
             this.engine.entityManager.processUnscheduledStates();
             // Same once-per-round sweep for burning items on the floor (a dropped
             // lit torch or incense), which have no owner to tick them.
             this.engine.entityManager.processGroundItems();
             this.engine.entityManager.releasePressurePlates();
+            // A controlled player's input does this after its action.
+            if (!this.isPlayerControlled()) em.tickTemporaryHoles();
         }
 
         // Check if incapacitated by a state (stunned, sleeping, etc.)
@@ -1055,10 +1065,16 @@ export class Actor extends Entity {
 
             // Hasted actors get bonus actions (no extra state processing)
             const extra = this.getExtraTurns().count;
-            for (let i = 0; i < extra && !this.isDead; i++) {
+            for (let i = 0; i < extra && !this.isDead && !this.engine.changingFloor; i++) {
                 this.personality.execute(this);
                 this.recordTurnStep();
             }
+        }
+
+        // What a controlled player's input does after each action (onPlayerAction)
+        if (this.isPlayerCharacter() && !this.isDead && !this.engine.changingFloor) {
+            if (this.isEquipping()) this.progressEquipping();
+            this.engine.inputManager?.passiveSearch(this);
         }
 
         // In observer mode, lock after each AI turn to allow paced playback
@@ -1258,7 +1274,32 @@ export class Actor extends Entity {
     noteAttackedBy(attacker) {
         if (!attacker || attacker === this) return;
         this._lastAttacker = attacker;
+        this._lastAttackedTurn = this._turnCount || 0;
         if (attacker.isPlayerControlled?.()) this.provokeByPlayer(attacker);
+    }
+
+    /**
+     * Not expecting an attack, so open to a backstab: an AI creature nothing has
+     * alerted yet. A player character is always on its guard.
+     * @returns {boolean}
+     */
+    isUnaware() {
+        return !!this.personality && !this._alerted && !this.isPlayerCharacter();
+    }
+
+    /**
+     * Whether something hurt this actor since its last turn, or an enemy or its
+     * last attacker is close enough to strike.
+     * @returns {boolean}
+     */
+    isUnderAttack() {
+        // _turnCount goes up as each turn starts, so a hit since the last one is 1 behind.
+        if (this._lastAttackedTurn !== undefined && this._turnCount - this._lastAttackedTurn <= 1) return true;
+        return this.engine.entityManager.actors.some(other =>
+            other !== this && !other.isDead && other.stats?.health !== undefined
+            && getChebyshevDistance(this.x, this.y, other.x, other.y) <= 1
+            && (other === this._lastAttacker || this.isAtOddsWith(other))
+            && !this.isCornerBlockedTo(other.x, other.y));
     }
 
     /**
@@ -1648,6 +1689,16 @@ export class Actor extends Entity {
         if (affectedLighting) {
             this.engine.requestLightingUpdate(this.x, this.y);
         }
+
+        // Other dead actors stay in the actor list, but fire and gas come and go by
+        // the hundred, and every sweep over the list would keep paying for them.
+        if (this.isFireOrGas()) this.engine.entityManager?.removeEntity(this);
+    }
+
+    /** Whether this is a flame or a puff of gas, rather than a creature or a thing. */
+    isFireOrGas() {
+        return this.stats?.health === undefined
+            && (this.data?.type === 'gas' || !!this.hasAttribute('ignites'));
     }
 
     /**
@@ -2039,7 +2090,10 @@ export class Actor extends Entity {
                 this[key] = this.engine.spriteLibrary.resolveTile(ref) || null;
             }
         }
-        if (data.stats) this.stats = JSON.parse(JSON.stringify(data.stats));
+        if (data.stats) {
+            this.stats = convertStats(JSON.parse(JSON.stringify(data.stats)));
+            markStatLevels(this.stats, data.states);
+        }
         if (data.templateVars) this.templateVars = { ...data.templateVars };
         if (data.isDead !== undefined) this.isDead = data.isDead;
         if (data.facing !== undefined) this.facing = data.facing;

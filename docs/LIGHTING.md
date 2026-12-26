@@ -4,12 +4,12 @@ The lighting system uses ROT.js shadowcasting to create dynamic light and darkne
 
 ## Overview
 
-When `darkness: true` is set in a prototype's mechanics config, the lighting system activates:
+A prototype's `visibility` mechanic decides how much the player sees. Every value but `everything` turns the lighting system on:
 
 ```json
 {
   "mechanics": {
-    "darkness": true,
+    "visibility": "own_glow",
     "fog_of_war": true,
     "ambient_light": 0.0,
     "player_light_radius": 6
@@ -30,7 +30,7 @@ Each tile stores:
 
 **Light Sources:**
 - Actors with `light_source` attribute emit light
-- Player-controlled actors emit white light (radius from config)
+- The player emits white light when `visibility` is `own_glow` (radius from config)
 - Each source contributes its tint color to illuminated tiles
 
 **Light Blocking:**
@@ -77,11 +77,10 @@ A white texture with `PIXI.BLEND_MODES.MULTIPLY` blend mode. When tinted with a 
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `darkness` | `true` | Enable lighting system. `false` shows the whole level |
-| `fog_of_war` | `false` | Keep explored tiles on screen, dimmed, once out of sight. Off, they go black again. Does nothing when `darkness` is `false` |
-| `ambient_light` | `0.0` | Minimum light level (0-1) |
-| `player_auto_light` | `true` | Controlled (and `pov`) actors emit light automatically. Set `false` to make the player rely on a carried light source (torch, glowing ring) |
-| `player_light_radius` | `6` | Light radius for controlled actors, when `player_auto_light` is on |
+| `visibility` | `own_glow` | `everything`, `in_view` (fully lit, walls block sight), `own_glow` (dark, the player glows) or `light_sources` (dark, only light sources) |
+| `fog_of_war` | `false` | Keep explored tiles on screen, dimmed, once out of sight. Off, they go black again. No effect on `everything` |
+| `ambient_light` | `0.0` | Minimum light level on the two dark choices, below 1 |
+| `player_light_radius` | `6` | Radius of the glow on `own_glow` |
 
 ### Actor Attributes
 
@@ -89,7 +88,6 @@ A white texture with `PIXI.BLEND_MODES.MULTIPLY` blend mode. When tinted with a 
 |-----------|-------------|
 | `light_source` | Actor emits light. `true` gives a radius of 5, and a number sets the radius in tiles, as in `"light_source": 9` |
 | `solid` | Actor blocks light (and movement) |
-| `controlled` | Actor emits player light (unless `player_auto_light` is `false`) |
 
 ### Cone Lights
 
@@ -136,7 +134,7 @@ This separation allows for scenarios like:
 
 ### Visibility System
 
-Each viewpoint actor — the controlled player, plus any `pov`-tagged actor — has a `vision_range` property (default 8) that determines how far they can see. Visibility is computed as the union of all viewpoint actors' FOV using `ROT.FOV.PreciseShadowcasting`.
+Each viewpoint actor — the controlled player, or an AI-run `player` actor such as a hero — has a `vision_range` property (default 8) that determines how far they can see. Visibility is computed as the union of all viewpoint actors' FOV using `ROT.FOV.PreciseShadowcasting`.
 
 **Light radius controls how brightly you see; vision range controls how far.** A held torch never shrinks your field of view. Past the reach of your light, terrain stays readable out to `vision_range` and fades into black (see the gradient band in the table below), so you get an edge that falls off rather than a hard circle.
 
@@ -149,7 +147,7 @@ Two maps back this, and the distinction matters:
 
 Keeping them separate is what stops a monster standing unlit 25 tiles away from rendering, becoming a throw target, or halting auto-explore just because the wall behind it is faintly visible. Terrain you merely make out in the gradient is *not* marked explored — you have to light a room to map it.
 
-The gradient is anchored to light you actually carry (a burning torch, a phial, a worn glowing ring, or `player_auto_light`). With no personal light at all on a dark level, vision collapses to adjacent tiles as before, so losing your torch stays dangerous.
+The gradient is anchored to light you actually carry (a burning torch, a phial, a worn glowing ring, or the player's own glow). With no personal light at all on a dark level, vision collapses to adjacent tiles as before, so losing your torch stays dangerous.
 
 **Far sight (`vision_bonus`):** a state with `vision_bonus` adds that many tiles to effective vision range while it lasts, and a negative value shortens it (never below 1). Bonuses from different states add together, and `vision_cap` still applies after them.
 
@@ -163,7 +161,7 @@ The gradient is anchored to light you actually carry (a burning torch, a phial, 
 
 ### Observer Mode
 
-When no actors have the `controlled` attribute (or all controlled actors are dead), the game enters observer mode:
+When there is no `player` actor and nobody controls any other (or they have all died), the game enters observer mode:
 - All tiles are shown based on illumination only
 - All actors and items are visible
 - Darkness overlays reflect light levels, not visibility

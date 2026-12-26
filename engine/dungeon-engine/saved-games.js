@@ -12,6 +12,7 @@
  */
 
 import { Prototype } from '../prototype.js';
+import { Architect } from '../../architect/architect.js';
 import { writeSavedGame, removeSavedGame } from '../../core/saved-games.js';
 
 const SNAPSHOT_VERSION = 1;
@@ -96,20 +97,37 @@ export const DungeonEngineSavedGames = {
     },
 
     /**
-     * After resuming, ask (in the game's own dialog, over the resumed floor)
-     * whether to continue. Continue is the primary choice: C or Enter keeps the
-     * saved game, and only N or Escape starts a new one.
-     * @param {string} prototypeName - the prototype to start a new run of
-     * @param {string} [savedAt] - ISO time the save was written
+     * Before loading anything, ask on a black screen whether to continue the
+     * saved game. Continue is the primary choice: C or Enter picks it, and only N
+     * or Escape starts a new game. Throws if the save can't be used.
+     * @param {Object} snapshot - from buildSnapshot()
+     * @param {{onContinue: function, onNew: function}} choices - what each answer does
      */
-    offerNewRun(prototypeName, savedAt) {
-        const when = new Date(savedAt);
+    async askToContinue(snapshot, { onContinue, onNew }) {
+        const config = await this.checkSnapshot(snapshot);
+        this.currentPrototype = new Prototype(snapshot.prototype, config, this);
+        await this.currentPrototype.loadAssets();
+
+        // The saved floor's size, so the canvas doesn't change size on Continue.
+        const { map } = new Map(snapshot.floors).get(snapshot.currentFloor);
+        const mechanics = this.getFloorConfig(snapshot.currentFloor).mechanics;
+        this.entityManager = null;
+        this.mapManager = new Architect();
+        this.mapManager.width = map.width;
+        this.mapManager.height = map.height;
+        this.applyViewportSize(mechanics);
+        await this.initializeRenderer();
+        this.renderer.showSplash(this.viewportWidth, this.viewportHeight, 0, 0, { text: '' });
+        this.renderer.raiseUIAboveSplash();
+
+        const when = new Date(snapshot.savedAt);
         const date = isNaN(when) ? '' : when.toLocaleString(undefined,
             { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ';
-        this.interfaceManager?.showConfirmDialog(
+        this.inputManager?.enable();
+        this.interfaceManager.showConfirmDialog(
             `Continue ${date}save or New game?`,
-            null,
-            () => this.startNewRun(prototypeName),
+            onContinue,
+            onNew,
             { primary: 'yes', labels: { yes: '(C)ontinue', no: '(N)ew' } }
         );
     },
@@ -118,7 +136,16 @@ export const DungeonEngineSavedGames = {
     async startNewRun(prototypeName) {
         clearTimeout(this._autosaveTimer);
         this.cleanup();
+        this.resetRunFlags();
+        this.revealAtOnce = true;   // the player just chose New, so no "Click to Play"
         await this.loadPrototype(prototypeName);
+    },
+
+    /** Forget how the last run ended, so the next one can be won and saved. */
+    resetRunFlags() {
+        this.gameOver = false;
+        this.gameWon = false;
+        this.runEnded = false;
     },
 
     /** Death or a win: the run is over, so its save goes. */
@@ -132,18 +159,26 @@ export const DungeonEngineSavedGames = {
         }
     },
 
+    /** The saved prototype's config. Throws if the snapshot can't be used. */
+    async checkSnapshot(snapshot) {
+        if (snapshot?.version !== SNAPSHOT_VERSION) {
+            throw new Error(`saved game version ${snapshot?.version} isn't supported`);
+        }
+        const config = await this.loadPrototypeConfig(snapshot.prototype);
+        if (!config) throw new Error(`prototype "${snapshot.prototype}" no longer exists`);
+        if (!new Map(snapshot.floors).get(snapshot.currentFloor)?.map) {
+            throw new Error(`saved game has no state for floor ${snapshot.currentFloor}`);
+        }
+        return config;
+    },
+
     /**
      * Continue a saved game instead of starting the prototype. Throws if the
      * snapshot can't be used; the caller then starts a new game.
      * @param {Object} snapshot - from buildSnapshot()
      */
     async resumeGame(snapshot) {
-        if (snapshot?.version !== SNAPSHOT_VERSION) {
-            throw new Error(`saved game version ${snapshot?.version} isn't supported`);
-        }
-        const config = await this.loadPrototypeConfig(snapshot.prototype);
-        if (!config) throw new Error(`prototype "${snapshot.prototype}" no longer exists`);
-
+        const config = await this.checkSnapshot(snapshot);
         this.currentPrototype = new Prototype(snapshot.prototype, config, this);
         await this.currentPrototype.loadAssets();
         this.currentPrototype.restoreRunState(snapshot.prototypeRun);
@@ -158,9 +193,6 @@ export const DungeonEngineSavedGames = {
         this.mappedFloors = new Set(snapshot.mappedFloors);
         this.prototypeStack = snapshot.prototypeStack || [];
         this.restoreVariables(snapshot.variables);
-        if (!this.floorStates.has(this.currentFloor)) {
-            throw new Error(`saved game has no state for floor ${this.currentFloor}`);
-        }
 
         await this.restoreFloor(this.currentFloor, snapshot.player, 'resume');
     },

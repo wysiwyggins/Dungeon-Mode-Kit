@@ -9,11 +9,10 @@ import {
     buildExplorePassable,
     computeExploreTarget,
     getChebyshevDistance,
-    getNextPathStep,
     hasLineOfSight,
     resolveQuarry
 } from '../core/pathfinding.js';
-import { ALL_DIRS, CARDINAL_DIRS, randomElement, shuffleArray } from '../core/util.js';
+import { ALL_DIRS, CARDINAL_DIRS, isDiagonalBlocked, randomElement, shuffleArray } from '../core/util.js';
 
 /**
  * Pick the waypoint loop for the `patrol_route` behavior.
@@ -119,6 +118,123 @@ function packIsBrave(actor, data, mates = packmates(actor, data)) {
     return mates.length + 1 >= (data.pack_size ?? 3);
 }
 
+/**
+ * Which tiles `actor` can plan a route through: closed doors count, since it opens
+ * them on the way, and pushable walls do until one has refused to move.
+ * @returns {function(number, number): boolean}
+ */
+export function routePassable(actor) {
+    const immovable = (actor._exploreImmovable ??= new Set());
+    const canCross = buildExplorePassable(actor.engine, actor);
+    return (x, y) => !immovable.has(`${x},${y}`) && canCross(x, y);
+}
+
+/**
+ * First step of the shortest route to the nearest tile `isGoal` accepts, using only
+ * moves the game allows. (findPathAStar can return a route with a diagonal past a
+ * wall corner when there's no legal way, which an actor then can't follow.)
+ * @returns {{x: number, y: number}|null} null if no such tile can be reached
+ */
+export function nearestTileStep(actor, isGoal, passable) {
+    const { mapManager, entityManager } = actor.engine;
+    const isCorner = (x, y) => entityManager.blocksDiagonalAt(x, y);
+    const seen = new Set([`${actor.x},${actor.y}`]);
+    const queue = [{ x: actor.x, y: actor.y, first: null }];
+    for (const tile of queue) {
+        if (tile.first && isGoal(tile.x, tile.y)) return tile.first;
+        for (const { dx, dy } of [...CARDINAL_DIRS, ...ALL_DIRS]) {
+            const x = tile.x + dx;
+            const y = tile.y + dy;
+            const key = `${x},${y}`;
+            if (x < 0 || y < 0 || x >= mapManager.width || y >= mapManager.height) continue;
+            if (seen.has(key) || !passable(x, y)) continue;
+            if (isDiagonalBlocked(tile.x, tile.y, x, y, isCorner)) continue;
+            seen.add(key);
+            queue.push({ x, y, first: tile.first ?? { x, y } });
+        }
+    }
+    return null;
+}
+
+/**
+ * Take one step of the route to (x, y), opening doors and pushing walls on the way.
+ * The target's own tile may be blocked, so this also walks up to and bumps
+ * something solid. moveToward treats doors as walls and, with no path, heads
+ * straight at the target into a corner; this doesn't move at all.
+ * @returns {Object|null} tryMove's result, or null if there's no route
+ */
+export function followRoute(actor, x, y) {
+    const em = actor.engine.entityManager;
+    let step = null;
+    for (const passable of routeChoices(actor)) {
+        step = nearestTileStep(actor, (tx, ty) => tx === x && ty === y,
+            (tx, ty) => (tx === x && ty === y) || passable(tx, ty));
+        if (step) break;
+    }
+    if (!step) return null;
+    const pushable = em.getSolidActorAt(step.x, step.y)?.hasAttribute('pushable');
+    const result = actor.tryMove(step.x, step.y);
+    if (pushable && !result.moved) actor._exploreImmovable.add(`${step.x},${step.y}`);
+    return result;
+}
+
+/** Is there a stairway on this tile? */
+function hasStairway(actor, x, y) {
+    return actor.engine.entityManager.getActorsAt(x, y)
+        .some(a => !a.isDead && a.hasAttribute('stairway'));
+}
+
+/** Has the actor found a pressure plate on this tile that hasn't gone off? */
+function hasKnownPlate(actor, x, y) {
+    return actor.engine.isTileExplored(x, y) && actor.engine.entityManager.getActorsAt(x, y)
+        .some(a => !a.isDead && a.type === 'pressure_plate'
+            && !a.hasAttribute('hidden') && !a.hasAttribute('toggled'));
+}
+
+/** Can the actor see fire, harmful gas or the like on this tile? */
+export function looksDangerous(actor, x, y) {
+    const engine = actor.engine;
+    if (!engine.isTileVisible(x, y)) return false;
+    if (actor.isHazardAt(x, y)) return true;
+    return engine.entityManager.getActorsAt(x, y).some(other => {
+        if (other === actor || other.isDead || other.hasAttribute('solid') || other.hasAttribute('hidden')) return false;
+        const state = other.getAttribute('apply_state');
+        const stateName = typeof state === 'object' ? state?.state : state;
+        if (engine.globalStates?.[stateName]?.magic_polarity === 'bad') return true;
+        const effect = other.getAttribute('collision_effect');
+        return typeof effect?.health === 'number' && effect.health < 0;
+    });
+}
+
+/**
+ * The ways a self-playing player will go, most careful first: round stairs and
+ * trap plates it has found, else across them if there's no other way. Never into
+ * visible gas or fire, which it waits out or leaves behind. Any other actor has
+ * just the one.
+ */
+function routeChoices(actor) {
+    const passable = routePassable(actor);
+    if (!actor.isPlayerCharacter()) return [passable];
+    const isHere = (x, y) => x === actor.x && y === actor.y;
+    const safe = (x, y) => passable(x, y) && (isHere(x, y) || !looksDangerous(actor, x, y));
+    const careful = (x, y) => safe(x, y)
+        && (isHere(x, y) || !(hasStairway(actor, x, y) || hasKnownPlate(actor, x, y)));
+    return [careful, safe];
+}
+
+/**
+ * Hit an adjacent creature. A player character bumps it, as a player's move would,
+ * so being stuck, wards and its weapon's attack style all count.
+ */
+function strike(actor, target) {
+    if (actor.isPlayerCharacter()) {
+        const result = actor.tryMove(target.x, target.y);
+        return result.moved || result.actionTaken;
+    }
+    actor.applyCollisionEffects(target);
+    return true;
+}
+
 export const BehaviorsAI = {
     /**
      * Attack an adjacent hostile target (player or enemy faction)
@@ -147,8 +263,7 @@ export const BehaviorsAI = {
 
             // Use unified collision effects system (handles damage, sounds, flash, etc.)
             // An attack attempt (even a miss) consumes the turn
-            actor.applyCollisionEffects(target);
-            return true; // Attack was attempted (hit or miss)
+            return strike(actor, target); // hit or miss
         }
 
         return false; // No valid target found
@@ -445,10 +560,10 @@ export const BehaviorsAI = {
 
         const em = actor.engine.entityManager;
 
-        // Find trail data from any controlled actor's inventory
+        // Find trail data from any player character's inventory
         let trailData = null;
         for (const a of em.actors) {
-            if (!a.hasAttribute('controlled') || a.isDead) continue;
+            if (!a.isPlayerCharacter() || a.isDead) continue;
             for (const item of a.inventory) {
                 if (item._trailData && item._trailData.positions.length > 0) {
                     trailData = item._trailData;
@@ -838,13 +953,18 @@ export const BehaviorsAI = {
         const dx = Math.abs(actor.x - attacker.x);
         const dy = Math.abs(actor.y - attacker.y);
         if (dx > 1 || dy > 1 || actor.isCornerBlockedTo(attacker.x, attacker.y)) {
-            // Attacker not adjacent, or round a wall corner: close in instead
+            // Attacker not adjacent, or round a wall corner: close in instead.
+            // A self-playing player drops it once it's out of sight or reach.
+            if (actor.isPlayerCharacter()) {
+                if (actor.canSeeTarget(attacker) && followRoute(actor, attacker.x, attacker.y)?.actionTaken) return true;
+                actor._lastAttacker = null;
+                return false;
+            }
             return actor.moveToward(attacker.x, attacker.y);
         }
 
         // Attack the attacker - an attack attempt (even a miss) consumes the turn
-        actor.applyCollisionEffects(attacker);
-        return true; // Attack was attempted
+        return strike(actor, attacker);
     },
 
     heal_ally: (actor, data) => {
@@ -896,9 +1016,11 @@ export const BehaviorsAI = {
 
         let nearest = null;
         let nearestDist = Infinity;
+        const selfPlaying = actor.isPlayerCharacter();
 
         for (const item of entityManager.items) {
             if (item.isDead) continue;
+            if (selfPlaying && (!item.hasAttribute('pickupable') || !actor.hasRoomFor(item))) continue;
             if (names.length && !itemIds.has(item.type)) continue;
             const dist = getChebyshevDistance(actor.x, actor.y, item.x, item.y);
             if (dist > searchRadius || dist >= nearestDist) continue;
@@ -909,11 +1031,13 @@ export const BehaviorsAI = {
 
         if (!nearest) return false;
 
-        if (nearestDist <= 1) {
+        // A player character steps onto the item, as a player has to.
+        if (nearestDist <= 1 && !selfPlaying) {
             actor.pickUpItem?.(nearest);
             return true;
         }
 
+        if (selfPlaying) return !!followRoute(actor, nearest.x, nearest.y)?.actionTaken;
         return actor.moveToward(nearest.x, nearest.y);
     },
 
@@ -960,13 +1084,34 @@ export const BehaviorsAI = {
         // Only steer toward items this actor could actually pick up. An actor with
         // no `inventory` (a kobold) or a full pack would otherwise walk up to an
         // item, fail the pickup, and stand beside it forever.
-        const maxInventory = actor.getAttribute('inventory') || 0;
-        const canCarry = maxInventory > 0 && actor.inventory.length < maxInventory;
-        const target = computeExploreTarget(engine, actor, {
-            isExplored: (x, y) => visited.has(`${x},${y}`) || givenUp.has(`${x},${y}`),
-            canSeeItem: (item) => canCarry && item.hasAttribute('pickupable') &&
-                getChebyshevDistance(actor.x, actor.y, item.x, item.y) <= visionRange
-        });
+        const selfPlaying = actor.isPlayerCharacter();
+        const isExplored = (x, y) => visited.has(`${x},${y}`) || givenUp.has(`${x},${y}`)
+            || (selfPlaying && hasStairway(actor, x, y));
+        const wantsItem = (item) => actor.hasRoomFor(item) && item.hasAttribute('pickupable')
+            && !givenUp.has(`${item.x},${item.y}`);
+        // A player character has to see an item; other creatures sense those nearby.
+        const noticesItem = (item) => (selfPlaying
+            ? engine.isTileVisible(item.x, item.y)
+            : getChebyshevDistance(actor.x, actor.y, item.x, item.y) <= visionRange);
+
+        let target = null;
+        for (const isPassable of routeChoices(actor)) {
+            target = computeExploreTarget(engine, actor, {
+                isPassable, isExplored, canSeeItem: (item) => wantsItem(item) && noticesItem(item)
+            });
+            if (target) break;
+        }
+        // Finish going where it was going, or two equally near targets can pull it
+        // back and forth. Only an item is worth turning aside for.
+        const nearest = target;
+        const previous = actor._exploreTarget;
+        if (previous?.kind === 'item') {
+            const item = em.getItemAt(previous.x, previous.y);
+            if (item && wantsItem(item)) target = previous;
+        } else if (previous && target?.kind === 'frontier' && !isExplored(previous.x, previous.y)) {
+            target = previous;
+        }
+        actor._exploreTarget = target;
         if (!target) {
             actor._exploreLastPos = posKey;
             actor._exploreLastTarget = null;
@@ -974,37 +1119,30 @@ export const BehaviorsAI = {
         }
 
         actor._exploreLastPos = posKey;
-        actor._exploreLastTarget = target.kind === 'frontier' ? `${target.x},${target.y}` : null;
+        actor._exploreLastTarget = `${target.x},${target.y}`;
 
         // Adjacent item → grab it, mirroring seek_item.
-        if (target.kind === 'item' &&
+        if (target.kind === 'item' && !selfPlaying &&
             getChebyshevDistance(actor.x, actor.y, target.x, target.y) <= 1) {
             const item = em.getItemAt(target.x, target.y);
             // A refused pickup isn't a turn spent; let the chain fall through.
             if (item && actor.pickUpItem?.(item)) return true;
         }
 
-        // Find the next step toward the target using the explore-passable
-        // predicate (which routes THROUGH pushable walls the actor can shove).
-        // If that step lands on a pushable wall, step onto it so tryMove pushes it
-        // aside; otherwise defer to moveToward's normal A*.
-        const passable = buildExplorePassable(engine, actor);
-        const hasFloor = (x, y) => actor.hasFloorAt(x, y) || actor.hasPlatformAt(x, y);
-        const isCornerWall = (x, y) => em.blocksDiagonalAt(x, y);
-        const step = getNextPathStep(actor.x, actor.y, target.x, target.y, passable,
-            { hasFloor, isCornerBlocker: isCornerWall });
-
-        if (step) {
-            const solidAtStep = em.getSolidActorAt(step.x, step.y);
-            if (solidAtStep && solidAtStep.hasAttribute('pushable')) {
-                // tryMove onto a pushable wall performs the push (attack-on-bump
-                // path handles it). If the push fails, fall through to moveToward.
-                const result = actor.tryMove(step.x, step.y);
-                if (result.moved || result.actionTaken) return true;
-            }
+        let result = followRoute(actor, target.x, target.y);
+        // The way there has closed since, perhaps only for now, as with gas.
+        if (!result && nearest && target !== nearest) {
+            target = actor._exploreTarget = nearest;
+            actor._exploreLastTarget = `${target.x},${target.y}`;
+            result = followRoute(actor, target.x, target.y);
         }
-
-        return actor.moveToward(target.x, target.y);
+        if (!result || !(result.moved || result.actionTaken)) {
+            givenUp.add(`${target.x},${target.y}`);
+            return false;
+        }
+        // Opening a door is progress, though the actor hasn't moved yet.
+        if (result.opened) actor._exploreLastTarget = null;
+        return true;
     },
 
     /**

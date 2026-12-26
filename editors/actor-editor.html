@@ -159,25 +159,21 @@
             </div>
         </details>
 
-        <!-- Control & AI. The radios are the one place control is set: they drive
-             the hidden controlled checkbox, pov and the personality (setControl). -->
+        <!-- Control & AI. The radios and the personality list are one setting,
+             `personality`: "player", an AI's name, or nothing (setControl). -->
         <details class="section" open>
             <summary>Control &amp; AI</summary>
             <div class="section-body">
                 <div class="group-title">Who controls it?</div>
                 <div class="checkbox-grid">
-                    <label title="Takes input from the keyboard and mouse. (controlled)"><input type="radio" name="f-control" value="player"> The player</label>
+                    <label title="Takes input from the keyboard and mouse. (personality: player)"><input type="radio" name="f-control" value="player"> The player</label>
                     <label title="Acts on its own, following a personality."><input type="radio" name="f-control" value="ai"> AI</label>
                     <label title="Never takes a turn: scenery, furniture, containers."><input type="radio" name="f-control" value="nobody"> Nobody</label>
                 </div>
-                <input type="checkbox" id="attr-controlled" hidden>
                 <div class="conditional-section" id="ai-control-section">
                     <div class="field-row">
                         <label>Personality</label>
                         <select id="f-personality"><option value="">— none —</option></select>
-                    </div>
-                    <div class="checkbox-grid">
-                        <label title="The camera, field of view and automatic light follow this actor although nobody controls it. For a player that plays itself. (pov)"><input type="checkbox" id="attr-pov"> The view follows it</label>
                     </div>
                 </div>
                 <div class="field-row">
@@ -355,8 +351,116 @@
         <details class="section">
             <summary>Stats</summary>
             <div class="section-body">
-                <div id="stats-list" class="dynamic-list"></div>
+                <span class="hint">Numbers that go up and down, like health, thirst or heat. Stats change over time only on actors that take turns.</span>
+                <div id="stats-list"></div>
                 <button class="add-btn" id="btn-add-stat">+ Add Stat</button>
+
+                <!-- One stat (scripts/stat-form.js) -->
+                <template id="stat-card">
+                    <div class="sub-section">
+                        <div class="field-row">
+                            <input type="text" data-stat="name" placeholder="stat name">
+                            <label class="label-auto">max</label>
+                            <input type="number" data-stat="max" min="0">
+                            <button class="remove-btn" data-stat="remove" title="Remove stat">x</button>
+                        </div>
+                        <span class="hint" data-stat="summary"></span>
+                        <details class="sub-collapsible">
+                            <summary>More settings</summary>
+                            <div class="field-row space-above">
+                                <label>Starts at</label>
+                                <input type="number" data-stat="current" min="0" placeholder="full">
+                            </div>
+                            <div class="field-row">
+                                <label>Each turn</label>
+                                <select data-stat="direction">
+                                    <option value="same">stays the same</option>
+                                    <option value="gains">gains</option>
+                                    <option value="loses">loses</option>
+                                </select>
+                                <input type="number" data-stat="amount" min="0" step="any">
+                            </div>
+                            <div data-stat="speed-row">
+                                <div class="field-row">
+                                    <label title="Another stat or attribute that makes this one change faster or slower">Speed follows</label>
+                                    <select data-stat="speed" data-picks="stat"></select>
+                                </div>
+                                <div class="field-row" data-stat="speed-details">
+                                    <label title="The value at which this stat changes by exactly the amount above">Normal at</label>
+                                    <input type="number" data-stat="normal" min="1" step="any">
+                                    <label class="label-auto">higher is</label>
+                                    <select data-stat="inverse">
+                                        <option value="faster">faster</option>
+                                        <option value="slower">slower</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field-row" data-stat="paid-row">
+                                <label title="Each point gained is taken from this stat. When that's empty, nothing is gained.">Paid for by</label>
+                                <select data-stat="restore_from" data-picks="stat"></select>
+                            </div>
+                            <div class="field-row">
+                                <label>Dies when</label>
+                                <select data-stat="fatal">
+                                    <option value="">never</option>
+                                    <option value="empty">empty</option>
+                                    <option value="full">full</option>
+                                </select>
+                            </div>
+                            <div class="field-row" data-stat="death-row">
+                                <label title="Shown to the player when this stat's own changes kill them">Death message</label>
+                                <input type="text" data-stat="death_message">
+                            </div>
+                            <div class="field-row">
+                                <label title="Automatic: health and nutrition are bars, and other stats are a number in the info box and a bar in the sidebar">Show as</label>
+                                <select data-stat="show_as">
+                                    <option value="">automatic</option>
+                                    <option value="bar">bar</option>
+                                    <option value="number">number</option>
+                                    <option value="hidden">hidden</option>
+                                </select>
+                            </div>
+                            <div class="group-title">When it reaches a level</div>
+                            <div data-stat="levels"></div>
+                            <button class="add-btn" data-stat="add-level">+ Add Level</button>
+                        </details>
+                    </div>
+                </template>
+                <template id="stat-level">
+                    <div class="sub-section">
+                        <div class="field-row">
+                            <select data-stat="side">
+                                <option value="below">at or below</option>
+                                <option value="above">at or above</option>
+                            </select>
+                            <input type="number" data-stat="percent" min="0" max="100" step="any">
+                            <label class="label-auto">% of max</label>
+                            <button class="remove-btn" data-stat="remove-level" title="Remove level">x</button>
+                        </div>
+                        <div class="field-row">
+                            <label title="Shown once to the player on reaching this level">Message</label>
+                            <input type="text" data-stat="message">
+                        </div>
+                        <div class="field-row">
+                            <label title="Lasts for as long as the stat stays at this level">Causes state</label>
+                            <input type="text" data-stat="state">
+                        </div>
+                        <div data-stat="changes"></div>
+                        <button class="add-btn" data-stat="add-change">+ Change Another Stat</button>
+                    </div>
+                </template>
+                <template id="stat-change">
+                    <div class="field-row">
+                        <label title="Every turn for as long as the stat stays at this level">Each turn</label>
+                        <select data-stat="target" data-picks="stat"></select>
+                        <select data-stat="direction">
+                            <option value="loses">loses</option>
+                            <option value="gains">gains</option>
+                        </select>
+                        <input type="number" data-stat="amount" min="0" step="any">
+                        <button class="remove-btn" data-stat="remove-change" title="Remove change">x</button>
+                    </div>
+                </template>
             </div>
         </details>
 
@@ -458,6 +562,7 @@
 <script src="scripts/record-tabs.js"></script>
 <script src="scripts/tile-picker.js"></script>
 <script src="scripts/ref-fields.js"></script>
+<script src="scripts/stat-form.js"></script>
 <script src="scripts/sound-preview.js"></script>
 <script src="scripts/color-picker.js"></script>
 <script src="scripts/effect-params.js"></script>
@@ -484,7 +589,7 @@ const ATTR_GROUPS = [
     { id: 'naming', bools: ['mass_noun','proper_named'], typed: ['paint_tile'] },
 ];
 // The last three have their own controls: Control & AI, and Gives light in Appearance.
-const BOOL_ATTRS = [...ATTR_GROUPS.flatMap(g => g.bools), 'controlled', 'pov', 'light_source'];
+const BOOL_ATTRS = [...ATTR_GROUPS.flatMap(g => g.bools), 'light_source'];
 
 // Fields that only mean something once a parent attribute is set. They stay hidden
 // until any listed parent is checked, unless they already hold a value.
@@ -772,9 +877,10 @@ function populateActorDropdown() {
 function populatePersonalityDropdown() {
     const sel = document.getElementById('f-personality');
     const prev = sel.value;
-    // Not a choice: an actor with no personality is Nobody's (setControl).
-    sel.innerHTML = '<option value="" hidden disabled>— none —</option>';
-    const keys = Object.keys(state.mergedPersonalities).sort();
+    // Not choices here: the radios set these two (setControl).
+    sel.innerHTML = '<option value="" hidden disabled>— none —</option>'
+        + '<option value="player" hidden disabled>player</option>';
+    const keys = Object.keys(state.mergedPersonalities).filter(k => k !== 'player').sort();
     for (const k of keys) {
         const opt = document.createElement('option');
         opt.value = k;
@@ -1167,6 +1273,7 @@ function updatePreview() {
     updateAttrGroupCounts();
     updateColorNameFields();
     updateTileNameFields();
+    StatForm.refresh();
     RefFields.update();
     renderPreview();
     updateJSONOutput();
@@ -1560,123 +1667,21 @@ function readPlayerKillSets() {
     return sets;
 }
 
-// ---- Stats ----
+// ---- Stats (scripts/stat-form.js) ----
 
-function addStatRow(name, data) {
-    const container = document.getElementById('stats-list');
-    const row = document.createElement('div');
-    row.className = 'list-item';
-    row.style.flexWrap = 'wrap';
-
-    const nameInp = document.createElement('input');
-    nameInp.type = 'text'; nameInp.placeholder = 'stat name';
-    nameInp.value = name || 'health'; nameInp.classList.add('width-large');
-    nameInp.addEventListener('input', updatePreview);
-
-    const isSimple = typeof data === 'number' || data === undefined;
-    const simpleVal = isSimple ? (data || 0) : (data?.max || 0);
-
-    const simpleInp = document.createElement('input');
-    simpleInp.type = 'number'; simpleInp.placeholder = 'max';
-    simpleInp.value = simpleVal; simpleInp.classList.add('width-large');
-    simpleInp.addEventListener('input', updatePreview);
-
-    const advToggle = document.createElement('button');
-    advToggle.className = 'add-btn'; advToggle.textContent = 'adv';
-    advToggle.style.marginTop = '0';
-
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'remove-btn'; removeBtn.textContent = 'x';
-    removeBtn.addEventListener('click', () => { row.remove(); updatePreview(); });
-
-    const advDiv = document.createElement('div');
-    advDiv.className = 'stat-advanced';
-    advDiv.style.width = '100%';
-    advDiv.style.paddingLeft = '108px';
-    advDiv.classList.add('space-above');
-
-    const advData = isSimple ? {} : (data || {});
-    const advFields = [
-        { key: 'current', label: 'Current', type: 'number' },
-        { key: 'per_turn', label: 'Per Turn', type: 'number' },
-        { key: 'restore_from', label: 'Restore From', type: 'text' },
-        { key: 'rate_scaled_by', label: 'Rate Scaled By', type: 'text' },
-        { key: 'fatal', label: 'Fatal', type: 'checkbox' },
-        { key: 'death_message', label: 'Death Message', type: 'text' },
-    ];
-
-    for (const af of advFields) {
-        const fr = document.createElement('div');
-        fr.className = 'field-row';
-        const lbl = document.createElement('label');
-        lbl.textContent = af.label; lbl.style.minWidth = '100px';
-        fr.appendChild(lbl);
-        if (af.type === 'checkbox') {
-            const cb = document.createElement('input');
-            cb.type = 'checkbox'; cb.dataset.statField = af.key;
-            cb.checked = !!advData[af.key];
-            cb.addEventListener('change', updatePreview);
-            fr.appendChild(cb);
-        } else {
-            const inp = document.createElement('input');
-            inp.type = af.type; inp.dataset.statField = af.key;
-            inp.value = advData[af.key] !== undefined ? advData[af.key] : '';
-            inp.addEventListener('input', updatePreview);
-            if (af.type === 'number') { inp.classList.add('width-large'); }
-            fr.appendChild(inp);
-        }
-        advDiv.appendChild(fr);
+/** The number attributes a stat's speed can follow, as this actor has them. */
+function numberAttributes() {
+    const numbers = { strength: 10 };   // everyone has strength: 10 unless set
+    const take = (key, value) => { if (Number.isFinite(value)) numbers[key] = value; };
+    for (const [key, value] of Object.entries(typeAttrsFor(document.getElementById('f-type').value))) take(key, value);
+    for (const { key, type } of TYPED_ATTRS) {
+        if (type === 'number') take(key, parseFloat(document.getElementById('attr-' + key)?.value));
     }
-
-    advToggle.addEventListener('click', () => {
-        advDiv.classList.toggle('visible');
-        advToggle.textContent = advDiv.classList.contains('visible') ? 'simple' : 'adv';
-    });
-
-    if (!isSimple) {
-        advDiv.classList.add('visible');
-        advToggle.textContent = 'simple';
+    for (const row of document.querySelectorAll('#custom-attrs .list-item')) {
+        const [key, value] = row.querySelectorAll('input');
+        if (key.value.trim()) take(key.value.trim(), parseValue(value.value.trim()));
     }
-
-    row.appendChild(nameInp);
-    row.appendChild(simpleInp);
-    row.appendChild(advToggle);
-    row.appendChild(removeBtn);
-    row.appendChild(advDiv);
-    container.appendChild(row);
-}
-
-function readStats() {
-    const rows = document.querySelectorAll('#stats-list > .list-item');
-    const stats = {};
-    for (const row of rows) {
-        const name = row.querySelector('input[type="text"]').value.trim();
-        if (!name) continue;
-        const maxVal = parseInt(row.querySelector('input[type="number"]').value) || 0;
-        const advDiv = row.querySelector('.stat-advanced');
-        if (advDiv.classList.contains('visible')) {
-            const obj = { max: maxVal };
-            for (const inp of advDiv.querySelectorAll('[data-stat-field]')) {
-                const key = inp.dataset.statField;
-                if (inp.type === 'checkbox') {
-                    if (inp.checked) obj[key] = true;
-                } else if (inp.type === 'number') {
-                    const v = parseFloat(inp.value);
-                    if (!isNaN(v) && v !== 0) obj[key] = v;
-                } else {
-                    if (inp.value.trim()) obj[key] = inp.value.trim();
-                }
-            }
-            if (Object.keys(obj).length === 1 && obj.max !== undefined) {
-                stats[name] = obj.max;
-            } else {
-                stats[name] = obj;
-            }
-        } else {
-            stats[name] = maxVal;
-        }
-    }
-    return Object.keys(stats).length ? stats : undefined;
+    return numbers;
 }
 
 // ---- Innate states ----
@@ -1843,27 +1848,19 @@ function addSwitchEffectRow(key, val) {
 
 // ---- Who controls it ----
 
-/* What the form's fields amount to. An existing actor that mixes them (say,
-   controlled with a personality) keeps every value until a radio is clicked. */
 function controlMode() {
-    if (document.getElementById('attr-controlled').checked) return 'player';
-    return document.getElementById('f-personality').value ? 'ai' : 'nobody';
+    const personality = document.getElementById('f-personality').value;
+    if (personality === 'player') return 'player';
+    return personality ? 'ai' : 'nobody';
 }
 
-/* Set controlled, pov and personality to one consistent combination. */
+/* Set the personality to one that fits `mode`. */
 function setControl(mode) {
-    const isPlayer = document.getElementById('actor-key').value.trim() === 'player';
-    const pov = document.getElementById('attr-pov');
     const personality = document.getElementById('f-personality');
-    document.getElementById('attr-controlled').checked = mode === 'player';
-    if (mode === 'ai') {
-        if (!personality.value) personality.value = isPlayer ? 'hero' : 'aggressive_melee';
-        // The view has to follow something once the player isn't controlled.
-        if (isPlayer) pov.checked = true;
-    } else {
-        personality.value = '';
-        pov.checked = false;
-    }
+    const isPlayer = document.getElementById('actor-key').value.trim() === 'player';
+    if (mode === 'player') personality.value = 'player';
+    else if (mode === 'nobody') personality.value = '';
+    else if (controlMode() !== 'ai') personality.value = isPlayer ? 'hero' : 'aggressive_melee';
     updateConditionalSections();
     updatePreview();
 }
@@ -1985,7 +1982,7 @@ function clearForm() {
         if (hex) hex.value = '';
     }
     document.getElementById('custom-attrs').innerHTML = '';
-    document.getElementById('stats-list').innerHTML = '';
+    StatForm.clear();
     document.getElementById('innate-states-list').innerHTML = '';
     document.getElementById('default-items-list').innerHTML = '';
     document.getElementById('hunts-list').innerHTML = '';
@@ -2138,7 +2135,7 @@ function populateForm(key, data) {
     // Stats
     if (data.stats) {
         for (const [name, val] of Object.entries(data.stats)) {
-            addStatRow(name, val);
+            StatForm.add(name, val);
         }
     }
 
@@ -2224,7 +2221,7 @@ function parseValue(str) {
 function readForm() {
     const obj = {};
     // The engine merges an actor over the base one with the same key, so a value
-    // the base sets (the player's `controlled`) has to be overridden outright:
+    // the base sets (the player's `personality`) has to be overridden outright:
     // left out, it would come back.
     const baseActor = state.baseActors[document.getElementById('actor-key').value.trim()] || {};
 
@@ -2379,7 +2376,7 @@ function readForm() {
     if (Object.keys(attrs).length) obj.attributes = attrs;
 
     // Stats
-    const stats = readStats();
+    const stats = StatForm.read();
     if (stats) obj.stats = stats;
 
     // Innate states
@@ -2501,7 +2498,7 @@ function initTintSync() {
 // The New Actor form: blank, with a starting health stat.
 function newActorForm() {
     clearForm();
-    addStatRow('health', 10);
+    StatForm.add('health', 10);
     updatePreview();
 }
 
@@ -2558,6 +2555,7 @@ function openLinkedActor() {
 // ---- Wire up events ----
 
 function initEventListeners() {
+    StatForm.init({ list: document.getElementById('stats-list'), attributes: numberAttributes, onChange: updatePreview });
     // Prototype change. A different prototype has a different set of actors,
     // so the open tabs close (asking first if any have unsaved edits; cancel
     // keeps the old prototype).
@@ -2623,7 +2621,10 @@ function initEventListeners() {
 
     // Add buttons
     document.getElementById('btn-add-custom-attr').addEventListener('click', () => addCustomAttrRow('', ''));
-    document.getElementById('btn-add-stat').addEventListener('click', () => addStatRow('', 0));
+    document.getElementById('btn-add-stat').addEventListener('click', () => {
+        StatForm.add('', 100, { open: true });
+        updatePreview();
+    });
     document.getElementById('btn-add-innate-state').addEventListener('click', () => addInnateStateRow(''));
     document.getElementById('btn-add-hunt').addEventListener('click', () => { addHuntRow(''); updatePreview(); });
     document.getElementById('btn-add-unlock-condition').addEventListener('click', () => { addUnlockConditionRow(''); updatePreview(); });

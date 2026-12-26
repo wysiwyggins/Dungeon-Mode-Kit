@@ -56,7 +56,7 @@ export const DungeonEngineStairways = {
      * @returns {number} How many followers were queued
      */
     gatherStairFollowers(targetFloor) {
-        const player = this.entityManager?.player;
+        const player = this.entityManager?.getPlayerCharacter();
         if (!player) return 0;
 
         const candidates = this.entityManager.actors.filter(actor =>
@@ -64,7 +64,7 @@ export const DungeonEngineStairways = {
             !actor.isDead &&
             actor.personality?.hostile &&
             !actor.isPlayerAlly() &&
-            !actor.hasAttribute('controlled') &&
+            !actor.isPlayerCharacter() &&
             // Segmented creatures (the scutigera) can't cross a floor. Their parts are
             // joined by live object references (_chainPrev/_chainNext/_chainHead) that
             // serialize() can't carry, and the chain is only rebuilt by
@@ -216,9 +216,7 @@ export const DungeonEngineStairways = {
         // Guarded: getFloorConfig dereferences currentPrototype.config, and this can
         // be reached from input before a prototype has finished loading.
         if (!this.currentPrototype?.config) return {};
-        return this.getFloorConfig(this.currentFloor)?.mechanics
-            || this.currentPrototype.config.mechanics
-            || {};
+        return this.getFloorConfig(this.currentFloor).mechanics;
     },
 
     /**
@@ -428,6 +426,11 @@ export const DungeonEngineStairways = {
         } else {
             console.log('Every candidate stairway tile borders a void; placing anyway');
         }
+
+        // Nor where they'd plug a corridor or a room's mouth: a sealed stairway is solid
+        // and would wall off part of the floor.
+        const clear = availableTiles.filter(t => !this.entityManager.wouldBlockPassage(t.x, t.y));
+        if (clear.length > 0) availableTiles = clear;
 
         // Keep the two stairways apart. ensureUpStairway runs before
         // ensureDownStairway, so by the time we place the second one the first is

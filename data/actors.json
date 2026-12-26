@@ -4,11 +4,11 @@
     "description": "It's you!",
     "tileIndexBase": "LEG",
     "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
+    "personality": "player",
     "death_sound": "ouch",
     "vision_range": 20,
     "attributes": {
       "flammable": true,
-      "controlled": true,
       "sentient": true,
       "inventory": 1
     }

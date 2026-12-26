@@ -17,7 +17,8 @@ import { readSavedGame, removeSavedGame, savedGamesSupported } from './core/save
 let engine = null;
 
 /**
- * Start a prototype in the engine, resuming its saved game if it has one.
+ * Start a prototype in the engine, first asking whether to continue its saved
+ * game if it has one. Returns once the question is up; the answer does the loading.
  * One saved game per launched prototype (core/saved-games.js); startNew (?new,
  * the editors' Playtest link, or ?seed=) starts a new run, which replaces it.
  */
@@ -36,19 +37,36 @@ async function startPrototype(prototypeName, { startNew = false } = {}) {
             : `No saved game "${prototypeName}" at ${location.origin}${savedGamesSupported() ? '' : ' (this page can\'t use browser storage)'}.`);
     if (saved) {
         try {
-            await engine.resumeGame(saved);
-            engine.offerNewRun(prototypeName, saved.savedAt);
-            return;
+            await engine.askToContinue(saved, {
+                onContinue: () => continueSavedGame(prototypeName, saved),
+                onNew: () => engine.startNewRun(prototypeName),
+            });
         } catch (e) {
-            // A save from an older version of the prototype's data, say. It
-            // can't be fixed, so drop it and say so rather than failing every load.
-            console.error('Saved game could not be resumed:', e);
-            await removeSavedGame(prototypeName);
-            engine.cleanup();
-            window.alert(`Your saved game couldn't be loaded (${e.message}), so a new game will start.`);
+            await replaceUnusableSave(prototypeName, e);
         }
+        return;
     }
     await engine.loadPrototype(prototypeName);
+}
+
+async function continueSavedGame(prototypeName, saved) {
+    engine.cleanup();
+    try {
+        await engine.resumeGame(saved);
+    } catch (e) {
+        await replaceUnusableSave(prototypeName, e);
+    }
+}
+
+/**
+ * A save from an older version of the prototype's data, say. It can't be fixed,
+ * so drop it, say so and start a new game rather than failing every load.
+ */
+async function replaceUnusableSave(prototypeName, error) {
+    console.error('Saved game could not be resumed:', error);
+    await removeSavedGame(prototypeName);
+    window.alert(`Your saved game couldn't be loaded (${error.message}), so a new game will start.`);
+    await engine.startNewRun(prototypeName);
 }
 
 async function initializeGame() {
@@ -164,9 +182,7 @@ window.loadLevel = async (levelIdentifier) => {
     // (or a new run), the same way the page does when it opens one.
     await engine.autosave();
     engine.cleanup();
-    engine.gameOver = false;
-    engine.gameWon = false;
-    engine.runEnded = false;
+    engine.resetRunFlags();
     await startPrototype(prototypeName);
 
     // Keep the address in step so reloading the page reopens this prototype.

@@ -7,6 +7,7 @@
 
 import { BehaviorsAI } from './ai.js';
 import { BehaviorsEnvironment } from './environment.js';
+import { BehaviorsHero } from './hero.js';
 import { BehaviorsRanged } from './ranged.js';
 import { BehaviorsSpecial } from './special.js';
 import { CARDINAL_DIRS } from '../core/util.js';
@@ -158,7 +159,6 @@ export function springTrapPayload(actor, victim = null, opts = {}) {
 export class Personality {
     constructor(data, actor) {
         this.name = data.name || 'default';
-        this.controlled = data.controlled || false;
         this.hostile = data.hostile || false;
         // Faction tag (e.g. "goblin"). Actors sharing a faction are allies; an
         // actor with a faction treats everyone else — including the player, who
@@ -171,8 +171,10 @@ export class Personality {
     }
 
     execute(actor) {
-        // Confusion overrides normal AI — move randomly instead
+        // Confusion overrides normal AI — move randomly instead, or with
+        // `waits_when_confused` stand still until something attacks
         if (actor.isConfused()) {
+            if (this.data.waits_when_confused && !actor.isUnderAttack()) return;
             BehaviorLibrary.random_walk(actor);
             return;
         }
@@ -205,6 +207,7 @@ export class Personality {
 export const BehaviorLibrary = {
     ...BehaviorsAI,
     ...BehaviorsEnvironment,
+    ...BehaviorsHero,
     ...BehaviorsRanged,
     ...BehaviorsSpecial,
 

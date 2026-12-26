@@ -6,8 +6,7 @@
   "description": "Two gates, two plates, two stones. Each stone fits only one plate; match their colors.",
   "turn_speed": 50,
   "mechanics": {
-    "fog_of_war": false,
-    "darkness": false
+    "visibility": "everything"
   },
   "floors": 1
 }

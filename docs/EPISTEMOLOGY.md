@@ -31,7 +31,7 @@
 | `opaque` | Blocks line of sight through this tile | `false` |
 | `ignore_darkness` | Drawn regardless of light level (still viewport-culled) | `false` |
 | `sentient` | Eligible for telepathy reveal | `false` |
-| `controlled` | Player-driven; never hidden from itself, shown at `alpha 0.35` instead | `false` |
+| `personality: "player"` | Player-driven; never hidden from itself, shown at `alpha 0.35` instead | `false` |
 
 ### Submersion
 
@@ -62,7 +62,7 @@ ford is one body. Pools are labelled by an 8-way flood fill cached alongside
 
 - `hasAttribute()` is truthiness-based, so `visible: false` and an absent `visible` read
   the same.
-- Static (no `personality`, not `controlled`) vs mobile decides remembered-area drawing:
+- Static (no `personality`) vs mobile decides remembered-area drawing:
   walls and doors persist dimmed, creatures do not.
 - `visible: false` means "has no sprite, ever"; `hidden: true` means "concealed but
   findable". Keeping them separate is what lets traps be searchable while a ghast

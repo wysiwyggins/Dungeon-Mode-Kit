@@ -39,7 +39,7 @@ export const DungeonEngineProgression = {
 
     /**
      * Whose inventory and kills the win and lock conditions are judged by: the
-     * controlled player, else a `pov` actor (an AI-run player), else null.
+     * controlled player, else a `player` that plays itself, else null.
      */
     getGoalActor() {
         const em = this.entityManager;

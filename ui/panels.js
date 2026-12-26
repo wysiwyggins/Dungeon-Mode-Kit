@@ -55,7 +55,8 @@ export const UIPanels = {
         const thermometerStats = []; // { key, current, max, lineIndex }
         if (player.stats) {
             for (const [key, value] of Object.entries(player.stats)) {
-                if (this.isThermometerStat(key) && !hasHtmlActorsElement) {
+                if (value?.show_as === 'hidden') continue;
+                if (this.isThermometerStat(key, value) && !hasHtmlActorsElement) {
                     // Get current and max values (handle both object and simple number formats)
                     const max = typeof value === 'object' ? value.max : value;
                     const current = typeof value === 'object' ? value.current : value;
@@ -63,7 +64,7 @@ export const UIPanels = {
                     if (max > 1) {
                         thermometerStats.push({ key, current, max });
                     }
-                } else if (!this.isThermometerStat(key)) {
+                } else if (!this.isThermometerStat(key, value)) {
                     // Regular stat - display as text
                     const displayValue = typeof value === 'object' ? value.current : value;
                     regularStats.push(`${this.capitalize(key)}: ${this.formatStatValue(displayValue)}`);
@@ -562,6 +563,13 @@ export const UIPanels = {
                 for (const [key, value] of Object.entries(actor.stats)) {
                     const current = value.current;
                     const max = value.max;
+
+                    if (value.show_as === 'hidden') continue;
+                    if (value.show_as === 'number') {
+                        html += `<li><span class="stat-label">${this.capitalize(key)}</span>`
+                            + `<span class="stat-value">${this.formatStatValue(current)}</span></li>`;
+                        continue;
+                    }
 
                     // Skip 1/1 stats (one-hit death games)
                     if (max === 1 && current === 1) continue;

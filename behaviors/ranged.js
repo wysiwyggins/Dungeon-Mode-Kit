@@ -31,7 +31,7 @@ export const BehaviorsRanged = {
         for (const other of entityManager.actors) {
             if (other === actor) continue;
             if (other.isDead) continue;
-            if (!other.hasAttribute('controlled')) continue; // Only target player-controlled
+            if (!other.isPlayerCharacter()) continue;
 
             const dx = other.x - actor.x;
             const dy = other.y - actor.y;
@@ -232,7 +232,7 @@ export const BehaviorsRanged = {
 
         for (const other of entityManager.actors) {
             if (other === actor || other.isDead) continue;
-            if (!other.hasAttribute('controlled')) continue;
+            if (!other.isPlayerCharacter()) continue;
 
             const dist = Math.sqrt(
                 (other.x - actor.x) ** 2 + (other.y - actor.y) ** 2

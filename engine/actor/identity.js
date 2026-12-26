@@ -308,7 +308,7 @@ export const ActorIdentity = {
         }
 
         // No faction: only the player is an enemy (legacy behavior).
-        return other.isPlayerControlled();
+        return other.isPlayerCharacter();
     },
 
     /**

@@ -170,18 +170,9 @@ export const UIMenus = {
             if (idx >= 0) {
                 const caster = this.identifyCaster;
                 const scroll = this.identifyScrollItem;
-                const unidentified = (caster?.inventory || []).filter(i => i !== scroll && i.identified === false);
-                const target = unidentified[idx];
+                const target = caster?.getScrollTargets(scroll, 'identify')[idx];
                 if (target) {
-                    target.identify();
-                    const revealed = target.getDisplayName ? target.getDisplayName() : target.name;
-                    this.engine.inputManager?.showMessage(`It's a ${revealed}!`);
-                    this.engine.inputManager?.showMessage('The scroll dissolves into ashes.');
-                    this.engine.playSound?.('tap1');
-                    // Remove scroll from inventory (consumable)
-                    if (caster && scroll) {
-                        caster.inventory = caster.inventory.filter(i => i !== scroll);
-                    }
+                    caster.applyScrollTo(scroll, 'identify', target);
                     this.exitIdentifyMode();
                     this.hidePlayerInfo();
                     this.engine.inputManager?.onPlayerAction?.();
@@ -200,32 +191,9 @@ export const UIMenus = {
             if (idx >= 0) {
                 const caster = this.enchantCaster;
                 const scroll = this.enchantScrollItem;
-                const enchantable = this._enchantCandidates(caster, scroll, this.enchantKind);
-                const target = enchantable[idx];
+                const target = caster?.getScrollTargets(scroll, this.enchantKind)[idx];
                 if (target) {
-                    const chargeStat = target.getAttribute('charge_stat');
-                    const cStat = chargeStat ? target.stats?.[chargeStat] : null;
-                    const revealed = target.getDisplayName ? target.getDisplayName() : target.name;
-
-                    if (this.enchantKind === 'protect') {
-                        target.setAttribute('protected', true);
-                        this.engine.inputManager?.showMessage(`A protective sheen coats your ${revealed}.`);
-                    } else if (cStat && cStat.per_turn === 0) {
-                        const uses = target.getAttribute('uses') || 1;
-                        const useCost = cStat.ready_at || Math.floor(cStat.max / uses);
-                        cStat.max += useCost;
-                        cStat.current += useCost;
-                        target.setAttribute('uses', uses + 1);
-                        this.engine.inputManager?.showMessage(`Your ${revealed} surges with new energy!`);
-                    } else {
-                        target.enchantment = (target.enchantment || 0) + 1;
-                        this.engine.inputManager?.showMessage(`Your ${revealed} glows brightly!`);
-                    }
-                    this.engine.inputManager?.showMessage('The scroll dissolves into ashes.');
-                    this.engine.playSound?.('tap1');
-                    if (caster && scroll) {
-                        caster.inventory = caster.inventory.filter(i => i !== scroll);
-                    }
+                    caster.applyScrollTo(scroll, this.enchantKind, target);
                     this.exitEnchantMode();
                     this.hidePlayerInfo();
                     this.engine.inputManager?.onPlayerAction?.();
@@ -508,8 +476,8 @@ export const UIMenus = {
      * @param {'yes'|'no'} [options.primary] - The default choice: drawn on a
      *   contrasting background and chosen by Enter. Without one, any key but the
      *   yes key is No (the safe answer to a hazard warning). With one, only the
-     *   two choice keys, Escape and Enter answer, so a stray key can't pick the
-     *   other choice.
+     *   two choice keys, Escape and Enter answer, so a stray key or a click
+     *   outside the box can't pick the other choice.
      * @param {{yes: string, no: string}} [options.labels] - The two choices as
      *   shown, each with its key letter in parentheses (default '(Y)es' and
      *   '(N)o'). That letter is the key that picks it.
@@ -701,8 +669,9 @@ export const UIMenus = {
                 const hit = this._hitTestBox(box, tileX, tileY);
                 if (hit) {
                     this._handleConfirmClick(box, hit.contentLine, hit.contentCol);
-                } else {
-                    // Outside click dismisses (triggers cancel)
+                } else if (!this.confirmDialog.primary) {
+                    // Outside click dismisses (triggers cancel). With a primary choice,
+                    // No has to be asked for, as in handleConfirmKey.
                     const onCancel = this.confirmDialog.onCancel;
                     this.closeConfirmDialog();
                     if (onCancel) onCancel();

@@ -4,7 +4,6 @@
  * identification). The cast itself is DungeonEngine.castSpell.
  */
 
-import { getLinePath } from '../core/pathfinding.js';
 import { isAreaSpell, spellFromItem } from '../core/spells.js';
 import { TILE_HEIGHT, TILE_WIDTH } from '../core/util.js';
 import { MODIFIER_KEYS, SPELL_DEFAULT_TARGETS } from './interface-manager.js';
@@ -61,7 +60,7 @@ export const UISpells = {
      * The scroll item and caster are stored; actual identification happens on item selection.
      */
     enterIdentifyMode(scrollItem, caster) {
-        const unidentified = (caster.inventory || []).filter(i => i !== scrollItem && i.identified === false);
+        const unidentified = caster.getScrollTargets(scrollItem, 'identify');
         if (unidentified.length === 0) {
             if (scrollItem && !scrollItem.identified) {
                 scrollItem.identify();
@@ -71,9 +70,7 @@ export const UISpells = {
             this.engine.inputManager?.showMessage('You have nothing to identify.');
             this.engine.inputManager?.showMessage('The scroll dissolves into ashes.');
             this.engine.playSound?.('tone1');
-            if (caster && scrollItem) {
-                caster.inventory = caster.inventory.filter(i => i !== scrollItem);
-            }
+            caster.consumeItem(scrollItem);
             return;
         }
 
@@ -151,30 +148,14 @@ export const UISpells = {
         this.updateBoxOverlays();
     },
 
-    /**
-     * Items the enchant picker offers. `kind` is 'enchant' (scroll of enchantment:
-     * anything enchantable) or 'protect' (scroll of protection: weapons and
-     * wearables not yet `protected`).
-     */
-    _enchantCandidates(caster, scrollItem, kind = 'enchant') {
-        return (caster?.inventory || []).filter(i => {
-            if (i === scrollItem) return false;
-            if (kind === 'protect') {
-                return (i.getAttribute('weapon') || i.getAttribute('wearable')) && !i.getAttribute('protected');
-            }
-            return i.getAttribute('enchantable');
-        });
-    },
-
+    /** Open the item picker for a scroll of enchantment ('enchant') or protection ('protect'). */
     enterEnchantMode(scrollItem, caster, kind = 'enchant') {
-        const enchantable = this._enchantCandidates(caster, scrollItem, kind);
+        const enchantable = caster.getScrollTargets(scrollItem, kind);
         if (enchantable.length === 0) {
             this.engine.inputManager?.showMessage(`You have nothing to ${kind}.`);
             this.engine.inputManager?.showMessage('The scroll dissolves into ashes.');
             this.engine.playSound?.('tone1');
-            if (caster && scrollItem) {
-                caster.inventory = caster.inventory.filter(i => i !== scrollItem);
-            }
+            caster.consumeItem(scrollItem);
             return;
         }
 
@@ -338,84 +319,31 @@ export const UISpells = {
             return;
         }
 
-        // Check spell range (only if spell_range is defined). Tiles actually cast to.
-        let castX = targetX;
-        let castY = targetY;
-        const range = this.spellItem.getAttribute('spell_range');
-        if (range) {
-            const dx = targetX - this.spellCaster.x;
-            const dy = targetY - this.spellCaster.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance > range) {
-                if (this.spellItem.identified) {
-                    // Identified item: enforce the known range with a clear message.
-                    const displayName = this.spellItem.getDisplayName ? this.spellItem.getDisplayName() : this.spellItem.name;
-                    this.engine.inputManager?.showMessage(`Target is out of range for ${displayName}.`);
-                    return;
-                }
-                // Unidentified item: don't reveal the range by rejecting the cast (that
-                // would let the player fish for the exact range). Silently clamp the
-                // target to the last in-range tile along the aim line so the effect can't
-                // reach farther than the true range either.
-                const clamped = getLinePath(this.spellCaster.x, this.spellCaster.y, targetX, targetY)
-                    .filter(p => {
-                        const pdx = p.x - this.spellCaster.x;
-                        const pdy = p.y - this.spellCaster.y;
-                        return Math.sqrt(pdx * pdx + pdy * pdy) <= range;
-                    });
-                const endpoint = clamped[clamped.length - 1];
-                if (endpoint) {
-                    castX = endpoint.x;
-                    castY = endpoint.y;
-                }
-            }
+        // Out of range: refuse if the item is identified. Otherwise don't reveal the
+        // range by rejecting the cast (that would let the player fish for the exact
+        // range); cast at the last tile within it instead.
+        const aimed = { x: targetX, y: targetY };
+        const castAt = this.spellCaster.clampToSpellRange(this.spellItem, aimed);
+        if (castAt !== aimed && this.spellItem.identified) {
+            inputManager.showMessage(`Target is out of range for ${this.spellItem.getDisplayName()}.`);
+            return;
         }
 
         const item = this.spellItem;
         const caster = this.spellCaster;
         this.exitSpellAimingMode();
-        this.castItemSpell(item, caster, { x: castX, y: castY });
+        this.castItemSpell(item, caster, castAt ?? aimed);
     },
 
     /**
-     * Cast an item's spell for the player and do what only an item does around
-     * it: identify the item, take the turn, spend a charge.
+     * Cast an item's spell for the player (Actor.castFromItem) and take the turn
+     * once it lands.
      * @param {Item} item
      * @param {Actor} caster
      * @param {{x: number, y: number}|null} target - Aimed tile; null for area spells
      */
     castItemSpell(item, caster, target) {
-        // The cast itself is the engine's (engine/dungeon-engine/spellcasting.js),
-        // shared with monsters; what's left here is what only an item does.
-        const cast = this.engine.castSpell({
-            caster,
-            spell: spellFromItem(item),
-            target,
-            item,
-            onComplete: () => {
-                if (!item.identified) {
-                    item.identify();
-                    const identifiedName = item.getDisplayName ? item.getDisplayName() : item.name;
-                    this.engine.inputManager?.showMessage(`You identified the ${identifiedName}!`);
-                }
-                const spellName = item.getAttribute('spell_name') || (item.getDisplayName ? item.getDisplayName() : item.name);
-                this.engine.inputManager?.showMessage(`You cast ${spellName}!`);
-                // This counts as a player action
-                this.engine.inputManager?.onPlayerAction();
-            }
-        });
-        if (!cast) return;
-
-        // Consume charge from item stat if applicable
-        // Cost per use is max / uses (or ready_at if specified)
-        const chargeStat = item.getAttribute('charge_stat');
-        if (chargeStat && item.stats?.[chargeStat]) {
-            const stat = item.stats[chargeStat];
-            const uses = item.getAttribute('uses') || 1;
-            const useCost = stat.ready_at || Math.floor(stat.max / uses);
-            item.modifyStat(chargeStat, -useCost);
-        }
+        caster.castFromItem(item, target, () => this.engine.inputManager?.onPlayerAction());
     },
 
     /**

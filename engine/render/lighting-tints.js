@@ -182,7 +182,7 @@ export const RenderLighting = {
     },
 
     updateEntityLighting(lightingManager) {
-        const fogOfWar = this.engine.currentPrototype?.config?.mechanics?.fog_of_war;
+        const fogOfWar = this.engine._floorMechanics?.fog_of_war;
 
         for (const actor of this.engine.entityManager.actors) {
             // Skip dead actors - their sprites should stay hidden
@@ -431,7 +431,7 @@ export const RenderLighting = {
 
     updateProximityTransparency() {
         // Anchor proximity fades on the viewpoint actor (controlled player or a
-        // `pov` observer hero) so tall-structure fading tracks whatever we see through.
+        // `player` that plays itself) so tall-structure fading tracks whatever we see through.
         const player = this.engine.entityManager.getPrimaryViewpoint();
         if (!player || player.isDead) return;
 

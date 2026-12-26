@@ -215,7 +215,7 @@ function creatureActorIds() {
 function randomCreatureIds() {
     const segments = new Set(state.mergedActorIds.map(id => actorAttrs(id).chain_segment_type));
     return creatureActorIds().filter(id =>
-        !segments.has(id) && !state.mergedActors[id].lifetime && !actorHasAttr(id, 'controlled'));
+        !segments.has(id) && !state.mergedActors[id].lifetime && state.mergedActors[id].personality !== 'player');
 }
 // Items worth rolling at random: actual items of the usual treasure categories.
 function randomItemIds() {
@@ -276,7 +276,7 @@ function blankPrototype() {
         name: 'New Prototype',
         description: '',
         turn_speed: 50,
-        mechanics: { fog_of_war: true, darkness: true },
+        mechanics: { visibility: 'own_glow', fog_of_war: true },
     };
 }
 

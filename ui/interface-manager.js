@@ -740,9 +740,11 @@ export class InterfaceManager {
     /**
      * Check if a stat should be rendered as a thermometer bar
      * @param {string} key - Stat key name
+     * @param {Object} [stat] - The stat, whose `show_as` decides if it has one
      * @returns {boolean} True if stat should use thermometer display
      */
-    isThermometerStat(key) {
+    isThermometerStat(key, stat) {
+        if (stat?.show_as) return stat.show_as === 'bar';
         return key === 'health' || key === 'nutrition';
     }
 

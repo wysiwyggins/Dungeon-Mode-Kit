@@ -4,6 +4,8 @@
  */
 
 import { findAdjacentWalkable } from '../../core/pathfinding.js';
+import { PLAYER_PERSONALITY } from '../../core/old-settings.js';
+import { isAtLevel, isFurther } from './stat-levels.js';
 import { resolveTemplate } from '../../core/util.js';
 import { Actor } from './actor.js';
 import { Item } from '../item.js';
@@ -141,7 +143,7 @@ export const ActorCombat = {
 
         // The same order applyState uses, and for the same reasons.
         if (stateData.hallucinating || stateData.player_only) {
-            if (!target.hasAttribute('controlled')) return null;
+            if (!target.isPlayerCharacter()) return null;
         } else if (Actor.isMindState(stateData)) {
             if (!target.hasAttribute('sentient') && !target.hasAttribute('controlled')) return null;
         }
@@ -224,7 +226,7 @@ export const ActorCombat = {
         }
 
         result.backstab = !!(defender.isIncapacitated?.()
-            || (defender.personality && !defender._alerted));
+            || defender.isUnaware?.());
         result.canCrit = !!(weapon && this.getWeaponType?.(weapon) === 'critical');
 
         // Typical: the multipliers that are certain right now (backstab is a fact
@@ -308,24 +310,42 @@ export const ActorCombat = {
             }
         }
 
-        // Scale rate by an attribute (e.g., nutrition drain scales with strength)
-        // Multiplier is attribute / 10, so strength 10 = 1x (baseline), 15 = 1.5x
-        if (stat.rate_scaled_by) {
-            let attrValue;
-            const attrName = stat.rate_scaled_by;
-            if (attrName === 'strength') {
-                attrValue = this.getEffectiveStrength();
-            } else if (attrName === 'accuracy') {
-                attrValue = this.getEffectiveAccuracy() ?? 10;
-            } else if (attrName === 'defense') {
-                attrValue = this.getEffectiveDefense() ?? 10;
-            } else {
-                attrValue = this.getAttribute(attrName) ?? 10;
+        perTurn *= this.getRateScale(stat);
+
+        // Levels other stats are at right now ("while thirst is empty, health -1").
+        // Added after scaling: the level says exactly how much it changes.
+        for (const other of Object.values(this.stats)) {
+            for (const level of other.thresholds || []) {
+                if (level.active && typeof level.per_turn?.[statName] === 'number') {
+                    perTurn += level.per_turn[statName];
+                }
             }
-            perTurn = perTurn * (attrValue / 10);
         }
 
         return perTurn;
+    },
+
+    /**
+     * How much `rate_scaled_by` speeds a stat's per-turn change up or slows it down.
+     * It names one of this actor's stats or attributes, which gives normal speed at
+     * 10: "strength" at 15 is 1.5x. The long form moves that point and can make a
+     * higher value slower: { "of": "endurance", "normal": 20, "inverse": true }.
+     * @param {Object} stat
+     * @returns {number} Multiplier, 1 when nothing scales the stat
+     */
+    getRateScale(stat) {
+        const scale = stat.rate_scaled_by;
+        if (!scale) return 1;
+        const { of: name, normal = 10, inverse = false } = typeof scale === 'string' ? { of: scale } : scale;
+
+        const effective = {
+            strength: () => this.getEffectiveStrength(),
+            accuracy: () => this.getEffectiveAccuracy(),
+            defense: () => this.getEffectiveDefense(),
+        };
+        const value = this.stats[name]?.current ?? effective[name]?.() ?? this.getAttribute(name);
+        if (typeof value !== 'number' || !(normal > 0)) return 1;
+        return inverse ? normal / Math.max(1, value) : Math.max(0, value) / normal;
     },
 
     /**
@@ -358,31 +378,21 @@ export const ActorCombat = {
     },
 
     /**
-     * Process per-turn stat changes for this actor
-     * Called at the start of each turn
+     * Change this actor's stats by their per-turn rates, then act on the levels they
+     * have reached. Called at the start of each turn.
      *
-     * Stat config options (set in actor JSON stats block):
+     * Stat config options (set in actor JSON stats block; see docs/ACTORS.md):
      *   per_turn: number - Amount to change each turn (positive or negative)
-     *   fatal: boolean - If true, reaching 0 kills the actor (default: false, except health)
+     *   rate_scaled_by: string|Object - See getRateScale
+     *   restore_from: string - Stat that pays, point for point, for what this one gains
+     *   fatal: true|"full" - Dies when empty, or when full (health always dies when empty)
      *   death_message: string - Message shown when stat causes death (player only)
-     *   warnings: array - Threshold warnings [{threshold: 0.5, message: "Getting low"}]
-     *
-     * Example:
-     *   "nutrition": {
-     *     "max": 100,
-     *     "per_turn": -1,
-     *     "fatal": true,
-     *     "death_message": "You starve to death!",
-     *     "warnings": [
-     *       {"threshold": 0.5, "message": "You are getting hungry."},
-     *       {"threshold": 0.25, "message": "You are very hungry."},
-     *       {"threshold": 0.1, "message": "You are starving!"}
-     *     ]
-     *   }
+     *   thresholds: array - See checkStatLevels
      */
     processPerTurnStats() {
         if (!this.stats || this.isDead) return;
 
+        const healthBefore = this.stats.health?.current;
         for (const [statName, stat] of Object.entries(this.stats)) {
             const rawPerTurn = this.getEffectivePerTurn(statName);
             if (rawPerTurn === 0) continue;
@@ -395,18 +405,16 @@ export const ActorCombat = {
             const perTurn = this.takeWholePerTurn(statName, rawPerTurn);
             if (perTurn === 0) continue;
 
-            const oldValue = stat.current;
-
             // Split into base per-turn (subject to restore_from) and passive bonus (always
             // applies). The split is taken from the quantized total so neither part
             // reintroduces a fraction. The base claims its share first, capped at the total
             // so it can't overshoot and flip the sign of the passive remainder; a fractional
-            // authored per_turn rounds up to a whole point so it still goes through the
-            // restore_from gate rather than leaking past it as a passive bonus.
-            const rawBase = stat.per_turn || 0;
+            // base rounds up to a whole point so it still goes through the restore_from
+            // gate rather than leaking past it as a passive bonus.
+            const rawBase = (stat.per_turn || 0) * this.getRateScale(stat);
             const sign = Math.sign(perTurn);
             const basePerTurn = Math.sign(rawBase) === sign
-                ? Math.ceil(Math.min(Math.abs(rawBase), Math.abs(perTurn))) * sign
+                ? Math.min(Math.ceil(Math.abs(rawBase)), Math.abs(perTurn)) * sign
                 : 0;
             const passivePerTurn = perTurn - basePerTurn;
 
@@ -415,21 +423,12 @@ export const ActorCombat = {
                 const afterBase = Math.max(0, Math.min(stat.max, stat.current + basePerTurn));
                 let baseGain = afterBase - stat.current;
 
-                if (stat.restore_from && baseGain > 0) {
-                    const sourceStat = this.stats[stat.restore_from];
-                    if (sourceStat) {
-                        // Only whole points can be drawn from the source, so a partial
-                        // point left in the source can't bleed a fraction into this stat.
-                        const available = Math.floor(sourceStat.current);
-                        if (available <= 0) {
-                            baseGain = 0;
-                        } else if (available < baseGain) {
-                            baseGain = available;
-                            sourceStat.current -= available;
-                        } else {
-                            sourceStat.current -= baseGain;
-                        }
-                    }
+                const sourceStat = baseGain > 0 && this.stats[stat.restore_from];
+                if (sourceStat) {
+                    // Only whole points can be drawn from the source, so a partial
+                    // point left in the source can't bleed a fraction into this stat.
+                    baseGain = Math.max(0, Math.min(baseGain, Math.floor(sourceStat.current)));
+                    sourceStat.current -= baseGain;
                 }
                 stat.current += baseGain;
             }
@@ -438,60 +437,79 @@ export const ActorCombat = {
             if (passivePerTurn !== 0) {
                 stat.current = Math.max(0, Math.min(stat.max, stat.current + passivePerTurn));
             }
-
-            let newValue = stat.current;
-
-            // Only process if value actually changed
-            if (oldValue === newValue) continue;
-
-            //console.log(`${this.name}'s ${statName} per-turn: ${oldValue} -> ${newValue} (${perTurn >= 0 ? '+' : ''}${perTurn})`);
-
-            // Check for death - health is always fatal, other stats need fatal: true
-            const isFatal = statName === 'health' || stat.fatal === true;
-            if (newValue <= 0 && isFatal) {
-                if (this.isPlayerControlled() && stat.death_message) {
-                    this.engine.inputManager?.showMessage(stat.death_message, { style: 'danger' });
-                }
-                this.die();
-                return; // Stop processing if dead
-            }
-
-            // Show warning messages for player when crossing thresholds
-            if (this.isPlayerControlled() && stat.warnings && this.engine.inputManager) {
-                const oldPercentage = oldValue / stat.max;
-                const newPercentage = newValue / stat.max;
-
-                // Check warnings in order (they should be sorted highest to lowest threshold)
-                for (const warning of stat.warnings) {
-                    // Trigger when crossing below threshold
-                    if (newPercentage <= warning.threshold && oldPercentage > warning.threshold) {
-                        this.engine.inputManager.showMessage(warning.message, { style: 'warning' });
-                        break; // Only show one warning per turn
-                    }
-                }
-            }
-
-            // Apply or remove condition-driven states (e.g., starving when nutrition is low)
-            if (stat.condition_state && this.engine.globalStates) {
-                const { state: condStateName, threshold } = stat.condition_state;
-                const percentage = newValue / stat.max;
-
-                if (percentage <= threshold && !this.states[condStateName]) {
-                    const stateData = this.engine.globalStates[condStateName];
-                    if (stateData) {
-                        this.applyState(condStateName, stateData, { duration: Infinity });
-                    }
-                } else if (percentage > threshold && this.states[condStateName]) {
-                    this.removeState(condStateName);
-                }
-            }
         }
+
+        // Looked at after every stat has changed, so nothing depends on their order.
+        if (this.dieFromStats(healthBefore)) return;
+        this.checkStatLevels();
 
         // Update UI after all per-turn changes
         if (this.isPlayerControlled()) {
             this.engine.interfaceManager?.updatePlayerInfo();
         }
         this.engine.interfaceManager?.updateSidebar();
+    },
+
+    /**
+     * Die if a stat has emptied, or filled, that kills when it does. However it got
+     * there counts: a state draining the last of a fatal stat kills on the next turn.
+     * Health is the exception, since whatever else empties it handles the death itself.
+     * @param {number} healthBefore - Health before this turn's changes
+     * @returns {boolean} True if it died
+     */
+    dieFromStats(healthBefore) {
+        for (const [statName, stat] of Object.entries(this.stats)) {
+            const emptied = stat.current <= 0
+                && (statName === 'health' ? healthBefore > 0 : stat.fatal === true);
+            const filled = stat.fatal === 'full' && stat.max > 0 && stat.current >= stat.max;
+            if (!emptied && !filled) continue;
+            if (this.isPlayerControlled() && stat.death_message) {
+                this.engine.inputManager?.showMessage(stat.death_message, { style: 'danger' });
+            }
+            this.die();
+            return true;
+        }
+        return false;
+    },
+
+    /**
+     * Act on the levels each stat enters or leaves. A level is one entry in a stat's
+     * `thresholds`: `below` or `above` (a fraction of max), plus any of
+     *   message: string - Shown on reaching it (player only)
+     *   state: string - Lasts while the stat is there
+     *   per_turn: Object - Changes to other stats while it's there (getEffectivePerTurn)
+     * `active` is written onto the level, and so saved, to tell arriving from staying.
+     */
+    checkStatLevels() {
+        const ended = [];
+        const caused = new Set();
+        for (const stat of Object.values(this.stats)) {
+            let reached = null;
+            for (const level of stat.thresholds || []) {
+                const active = isAtLevel(stat, level);
+                // One change can pass several levels; only the furthest speaks.
+                if (active && !level.active && level.message && (!reached || isFurther(level, reached))) {
+                    reached = level;
+                }
+                if (level.state) {
+                    if (active) caused.add(level.state);
+                    else if (level.active) ended.push(level.state);
+                }
+                level.active = active;
+            }
+            if (reached && this.isPlayerControlled()) {
+                this.engine.inputManager?.showMessage(reached.message, { style: 'warning' });
+            }
+        }
+
+        // Only states a level caused are ended, and only once no level still causes them.
+        for (const name of ended) {
+            if (!caused.has(name) && this.states[name] && !this.states[name].innate) this.removeState(name);
+        }
+        for (const name of caused) {
+            const stateData = this.engine.globalStates?.[name];
+            if (stateData && !this.states[name]) this.applyState(name, stateData, { duration: Infinity });
+        }
     },
 
     /**
@@ -778,8 +796,8 @@ export const ActorCombat = {
             const def = proto.getActorData(id);
             if (poolNames && !poolNames.includes(id) && !poolNames.includes(def?.type)) return false;
             const attrs = def?.attributes || {};
-            return def?.personality && def.stats?.health !== undefined && attrs.sentient
-                && !attrs.controlled && !attrs.no_polymorph;
+            return def?.personality && def.personality !== PLAYER_PERSONALITY
+                && def.stats?.health !== undefined && attrs.sentient && !attrs.no_polymorph;
         });
         if (candidates.length === 0) return null;
 
@@ -1188,7 +1206,7 @@ export const ActorCombat = {
 
                         // Backstab: bonus damage vs. unaware targets (stacks with crit, before strength scaling)
                         const targetUnaware = target.isIncapacitated?.() ||
-                                              (target.personality && !target._alerted);
+                                              target.isUnaware?.();
                         if (targetUnaware) {
                             finalValue = Math.round(finalValue * BACKSTAB_MULTIPLIER);
                             if (source.sourceActor.isPlayerControlled()) {

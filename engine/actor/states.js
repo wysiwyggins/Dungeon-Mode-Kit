@@ -76,9 +76,9 @@ export const ActorStates = {
 
         // Player-perception states (hallucinating) and states written from the
         // player's point of view (player_only) still only make sense on the
-        // player-controlled actor.
+        // player character.
         if (stateData.hallucinating || stateData.player_only) {
-            if (!this.hasAttribute('controlled')) return false;
+            if (!this.isPlayerCharacter()) return false;
         } else if (Actor.isMindState(stateData)) {
             // Turn-altering states need something that takes turns.
             if (!this.hasAttribute('sentient') && !this.hasAttribute('controlled')) return false;
@@ -178,13 +178,13 @@ export const ActorStates = {
 
         // A vision cap on the player needs the FOV system to show it; a bright
         // level has none, so stand one up for the duration.
-        if (typeof stateData.vision_cap === 'number' && this.isPlayerControlled()) {
+        if (typeof stateData.vision_cap === 'number' && this.isPlayerCharacter()) {
             this.engine.enableRuntimeDarkness?.();
             this.engine.updateLighting?.();
         }
 
         // A vision bonus changes how far the player sees, so recompute FOV now
-        if (typeof stateData.vision_bonus === 'number' && this.isPlayerControlled()) {
+        if (typeof stateData.vision_bonus === 'number' && this.isPlayerCharacter()) {
             this.engine.updateLighting?.();
         }
 
@@ -194,12 +194,12 @@ export const ActorStates = {
         }
 
         // Confusion: apply full-canvas visual effect for player
-        if (stateData.random_movement && this.isPlayerControlled()) {
+        if (stateData.random_movement && this.isPlayerCharacter()) {
             this.engine.renderer?.applyConfusionEffect();
         }
 
         // Hallucination: apply intense visual scrambling for player
-        if (stateData.hallucinating && this.isPlayerControlled()) {
+        if (stateData.hallucinating && this.isPlayerCharacter()) {
             this.engine.renderer?.applyHallucinationEffect();
         }
 
@@ -344,7 +344,7 @@ export const ActorStates = {
         }
 
         // Lifting a vision cap: drop the runtime FOV system unless another cap remains
-        if (typeof state.data.vision_cap === 'number' && this.isPlayerControlled()) {
+        if (typeof state.data.vision_cap === 'number' && this.isPlayerCharacter()) {
             const hasOtherVisionState = Object.entries(this.states).some(
                 ([name, s]) => name !== stateName && typeof s.data.vision_cap === 'number'
             );
@@ -354,7 +354,7 @@ export const ActorStates = {
             this.engine.updateLighting?.();
         }
 
-        if (typeof state.data.vision_bonus === 'number' && this.isPlayerControlled()) {
+        if (typeof state.data.vision_bonus === 'number' && this.isPlayerCharacter()) {
             this.engine.updateLighting?.();
         }
 
@@ -364,12 +364,12 @@ export const ActorStates = {
         }
 
         // Confusion: remove full-canvas visual effect for player
-        if (state.data.random_movement && this.isPlayerControlled()) {
+        if (state.data.random_movement && this.isPlayerCharacter()) {
             this.engine.renderer?.removeConfusionEffect();
         }
 
         // Hallucination: remove visual scrambling for player
-        if (state.data.hallucinating && this.isPlayerControlled()) {
+        if (state.data.hallucinating && this.isPlayerCharacter()) {
             this.engine.renderer?.removeHallucinationEffect();
         }
 
@@ -406,7 +406,7 @@ export const ActorStates = {
         // Telepathy ending: refresh the view so enemies revealed through walls/
         // darkness (and ghosted invisible ones) are re-hidden now that the sense is
         // gone. Done after the delete so hasStateProperty('telepathic') reads false.
-        if (state.data.telepathic && this.isPlayerControlled()) {
+        if (state.data.telepathic && this.isPlayerCharacter()) {
             this.engine.updateLighting?.();
         }
     },
@@ -546,7 +546,7 @@ export const ActorStates = {
             }
 
             // Hallucination: tick per-turn floor tile changes for player
-            if (stateData.hallucinating && this.isPlayerControlled()) {
+            if (stateData.hallucinating && this.isPlayerCharacter()) {
                 this.engine.renderer?.tickHallucination();
             }
 

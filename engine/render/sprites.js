@@ -436,7 +436,7 @@ export const RenderSprites = {
         // Telepathy reveals sentient creatures wherever they are
         if (actor.hasAttribute('sentient') && this.engine.entityManager?.player?.hasStateProperty?.('telepathic')) return;
 
-        const fogOfWar = this.engine.currentPrototype?.config?.mechanics?.fog_of_war;
+        const fogOfWar = this.engine._floorMechanics?.fog_of_war;
         const isStatic = !actor.personality;
         if (!lm.getEntityVisibility(actor.x, actor.y, fogOfWar, isStatic).showBase) {
             this._hideEntitySprites(actor);

@@ -54,7 +54,7 @@ export class LightingManager {
 
         this.ambientLight = config.ambient_light ?? 0.0;
         this.playerLightRadius = config.player_light_radius ?? 6;
-        this.playerAutoLight = config.player_auto_light !== false; // default true
+        this.playerAutoLight = config.visibility === 'own_glow';
 
         this.ambientTint = null;
         if (config.tint) {
@@ -126,7 +126,7 @@ export class LightingManager {
         }
 
         // The cache already excludes see-through actors, so opacity isn't re-tested here.
-        // Viewpoint actors (controlled or `pov`) never block sight: FOV is cast from
+        // Viewpoint actors (see Entity.isViewpoint) never block sight: FOV is cast from
         // their own tile, and rot.js stops there if that tile blocks.
         const actorAtTile = this._sightBlockerCache?.get(x * 10000 + y);
         if (actorAtTile
@@ -177,7 +177,7 @@ export class LightingManager {
                 });
             }
 
-            if ((actor.hasAttribute('controlled') || actor.hasAttribute('pov')) && this.playerAutoLight) {
+            if (actor.isViewpoint() && this.playerAutoLight) {
                 sources.push({
                     x: actor.x,
                     y: actor.y,
@@ -275,11 +275,11 @@ export class LightingManager {
             }
         }
 
-        // Cache whether we have a viewpoint actor (controlled player OR a `pov`
-        // actor). Drives the fog-of-war branch in getDarknessAlpha/
-        // getEntityVisibility — a pov-only observer level must fog correctly too.
+        // Cache whether we have a viewpoint actor (a controlled actor or a `player`
+        // that plays itself). Drives the fog-of-war branch in getDarknessAlpha/
+        // getEntityVisibility.
         this._hasControlledActors = this.engine.entityManager.actors.some(
-            a => (a.hasAttribute('controlled') || a.hasAttribute('pov')) && !a.isDead
+            a => a.isViewpoint() && !a.isDead
         );
 
         // Compute lighting from all light sources BEFORE visibility,
@@ -499,8 +499,8 @@ export class LightingManager {
      * your sight.
      */
     computeVisibility() {
-        // FOV is cast from every viewpoint actor: the controlled player AND any
-        // `pov`-tagged actor (e.g. an AI hero in an observer prototype), so a
+        // FOV is cast from every viewpoint actor: each controlled actor, or a
+        // `player` that plays itself, so a
         // dark/fog level renders around whatever we're seeing through.
         const viewpointActors = this.engine.entityManager.getViewpointActors();
 
@@ -644,7 +644,7 @@ export class LightingManager {
      * room, but it isn't yours and doesn't travel with you.
      */
     getPersonalLightRadius(actor) {
-        if ((actor.hasAttribute('controlled') || actor.hasAttribute('pov')) && this.playerAutoLight) {
+        if (actor.isViewpoint() && this.playerAutoLight) {
             return this.playerLightRadius;
         }
 
@@ -745,12 +745,12 @@ export class LightingManager {
 
     hasControlledActors() {
         // Use cached value from computeLighting() if available. "Controlled" here
-        // means "we have a viewpoint" — controlled player OR a `pov` actor.
+        // means "we have a viewpoint" — see Entity.isViewpoint.
         if (this._hasControlledActors !== undefined) {
             return this._hasControlledActors;
         }
         return this.engine.entityManager.actors.some(
-            a => (a.hasAttribute('controlled') || a.hasAttribute('pov')) && !a.isDead
+            a => a.isViewpoint() && !a.isDead
         );
     }
 
@@ -862,7 +862,7 @@ export class LightingManager {
 
     getLightColorOverlay(x, y) {
         // Only apply colored light overlays on dark levels
-        const darknessEnabled = this.engine._floorMechanics?.darkness;
+        const darknessEnabled = (this.engine._floorMechanics?.visibility ?? 'everything') !== 'everything';
         if (!darknessEnabled) {
             return { tint: 0xFFFFFF, alpha: 0 };
         }

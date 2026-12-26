@@ -14,11 +14,23 @@
   "hero": {
     "name": "Hero",
     "hostile": false,
+    "waits_when_confused": true,
     "behaviors": [
+      "light_torch",
+      "recover",
+      "use_magic",
       "attack_adjacent",
       "defend_self",
+      "engage_hostiles",
+      "restore_stats",
+      "wear_found",
+      "read_scrolls",
+      "search_for_traps",
+      "leave_with_goal",
       "seek_item",
       "explore",
+      "take_stairs",
+      "search_dead_end",
       "random_walk"
     ]
   },
@@ -180,7 +192,6 @@
 
   "guard": {
     "name": "Guard",
-    "controlled": false,
     "hostile": true,
     "tactical": true,
     "patrol_range": 5,
@@ -198,7 +209,6 @@
 
   "sentry": {
     "name": "Sentry",
-    "controlled": false,
     "hostile": true,
     "patrol_points": 4,
     "patrol_radius": 24,

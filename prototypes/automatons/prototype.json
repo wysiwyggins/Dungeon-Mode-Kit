@@ -5,8 +5,7 @@
   "loaded_sound": "tone3",
   "turn_speed": 40,
   "mechanics": {
-    "fog_of_war": false,
-    "darkness": false,
+    "visibility": "everything",
     "observer_mode": true
   },
   "random_actors": {

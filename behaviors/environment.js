@@ -461,7 +461,7 @@ export const BehaviorsEnvironment = {
         for (const dir of ALL_DIRS) {
             const other = entityManager.getSolidActorAt(actor.x + dir.dx, actor.y + dir.dy);
             if (!other || other === actor || other.isDead) continue;
-            if (hostileOnly && !other.hasAttribute('controlled')) continue;
+            if (hostileOnly && !other.isPlayerCharacter()) continue;
             if (ROT.RNG.getPercentage() > auraChance) continue;
 
             const stateData = { ...statesData[auraState] };

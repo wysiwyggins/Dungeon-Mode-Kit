@@ -147,21 +147,27 @@ export class Entity {
     }
 
     /**
-     * Check if this entity is player-controlled
+     * Check if this entity is player-controlled. `controlled` is set by the Actor
+     * constructor from `"personality": "player"`; data files don't state it.
      * @returns {boolean}
      */
     isPlayerControlled() {
         return this.hasAttribute('controlled');
     }
 
-    /**
-     * Whether this actor is a viewpoint — the FOV/camera origin. True for the
-     * controlled player, or any actor tagged `pov` (e.g. an AI hero in an
-     * observer prototype). Distinct from isPlayerControlled(), which governs
-     * input/turn-locking and must stay controlled-only.
-     */
+    /** Whether the game is seen through this actor: the field-of-view and camera origin. */
     isViewpoint() {
-        return this.hasAttribute('controlled') || this.hasAttribute('pov');
+        return this.isPlayerCharacter();
+    }
+
+    /**
+     * Whether this is who the game is about: a controlled actor, or a `player`
+     * that plays itself (an AI personality such as `hero`). Monsters hunt it, and it can take
+     * stairs, fall to the next floor and win. isPlayerControlled() is narrower:
+     * input, turn locking and "you" messages.
+     */
+    isPlayerCharacter() {
+        return this.isPlayerControlled() || this.type === 'player';
     }
 
     /**

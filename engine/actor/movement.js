@@ -194,6 +194,10 @@ export const ActorMovement = {
                 await this.engine.fallToNextFloor(this, cause);
                 return;
             }
+            if (this.isPlayerCharacter()) {
+                await this.engine.changeFloorAfterTurn(() => this.engine.fallToNextFloor(this, cause));
+                return;
+            }
 
             // Queue non-player actor to appear on the next floor
             const targetFloor = this.engine.currentFloor + 1;
@@ -614,7 +618,7 @@ export const ActorMovement = {
                     // amulet (prototype win conditions met) wins the game directly. This
                     // is a deliberate "use the exit" ending, distinct from the auto-fire
                     // path in maybeTriggerGameWin (which bails for via: 'escape').
-                    if (this.isPlayerControlled() &&
+                    if (this.isPlayerCharacter() &&
                         this.engine.isEscapeExitActor(actorAtTarget) &&
                         this.engine.checkPrototypeWinConditions()) {
                         this.engine.triggerGameWin();
@@ -861,7 +865,7 @@ export const ActorMovement = {
         }
 
         // Update lighting if this actor affects it. A viewpoint actor (controlled
-        // player or a `pov` observer hero) drives the FOV, so its moves must
+        // player or a `player` that plays itself) drives the FOV, so its moves must
         // recompute lighting/visibility too.
         if (this.isViewpoint() || this.hasAttribute('light_source')) {
             this.engine.updateLighting();
@@ -931,6 +935,8 @@ export const ActorMovement = {
             // happens, the floor transition re-enables input via startGameplay();
             // re-enabling below is idempotent and covers the no-fall case.
             if (actor.isPlayerControlled()) this.engine.inputManager?.disable();
+            const selfPlaying = actor.isPlayerCharacter() && !actor.isPlayerControlled();
+            if (selfPlaying) this.engine.changingFloor = true;
             setTimeout(async () => {
                 for (const other of collapsibles) {
                     other.collapse();
@@ -938,6 +944,11 @@ export const ActorMovement = {
                 if (!actor.hasFloorAt(newX, newY) && !actor.hasPlatformAt(newX, newY) && !actor.hasStateProperty('flying')) {
                     await new Promise(r => setTimeout(r, 400));
                     await actor.fall('collapse');
+                }
+                if (selfPlaying) {
+                    // The observer loop unlocks the next turn itself.
+                    actor.engine.changingFloor = false;
+                    return;
                 }
                 if (actor.engine.turnEngine) actor.engine.turnEngine.unlock();
                 if (actor.isPlayerControlled()) actor.engine.inputManager?.enable();

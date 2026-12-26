@@ -54,9 +54,9 @@
             <div class="section-body">
                 <div class="checkbox-grid">
                     <label title="Attacks player-controlled actors"><input type="checkbox" id="f-hostile"> hostile</label>
-                    <label title="Player-controlled"><input type="checkbox" id="f-controlled"> controlled</label>
                     <label title="Uses tactical positioning logic"><input type="checkbox" id="f-tactical"> tactical</label>
                     <label title="Alerts nearby allies when spotting an intruder"><input type="checkbox" id="f-alert_allies"> alert_allies</label>
+                    <label title="Stands still while confused instead of stumbling around, unless it's being attacked"><input type="checkbox" id="f-waits_when_confused"> waits_when_confused</label>
                 </div>
                 <div class="field-row">
                     <label title="Health threshold (0-1) below which flee_from_danger activates">flee_threshold</label>
@@ -137,6 +137,7 @@ const BEHAVIOR_CATEGORIES = [
     { name: 'Combat', behaviors: ['attack_adjacent', 'ranged_attack', 'shoot_at_target', 'bolt_attack', 'cast_spell', 'spray_web', 'pickpocket_adjacent', 'defend_self', 'serve_summoner', 'swarm_attack'] },
     { name: 'Movement', behaviors: ['random_walk', 'pursue_target', 'maintain_distance', 'blink_away', 'flee_from_danger', 'flee_with_loot', 'wander_to_wall', 'requires_liquid', 'explore', 'avoid_crowding', 'flee_when_outnumbered', 'regroup'] },
     { name: 'Patrol / Guard', behaviors: ['patrol', 'guard_area', 'pursue_intruders', 'follow_thread', 'ambush', 'hunt'] },
+    { name: 'Automated Player', behaviors: ['light_torch', 'recover', 'use_magic', 'engage_hostiles', 'restore_stats', 'wear_found', 'read_scrolls', 'search_for_traps', 'leave_with_goal', 'take_stairs', 'search_dead_end'] },
     { name: 'Chain Creatures', behaviors: ['chain_head_ai', 'chain_body_follow', 'chain_scatter'] },
     { name: 'Environmental', behaviors: [
         'incinerate_entities', 'steam_generation', 'fire_spread', 'fire_burn_out', 'fire_smoke',
@@ -177,6 +178,17 @@ const BEHAVIOR_HINTS = {
     wander_to_wall: 'Move toward nearest wall',
     requires_liquid: 'Aquatic gate — skip turn (helpless) when stranded out of liquid; place first (eel)',
     explore: 'Auto-explore the level, grabbing items on the way',
+    light_torch: 'Light an unlit torch from the pack when nothing carried is burning',
+    search_for_traps: 'Every search_every turns, stop and search for hidden traps and doors',
+    use_magic: 'Zap unknown wands and staffs at hostile creatures in sight; use known wands and battle scrolls in fights it might lose',
+    read_scrolls: 'When healthy and nothing hostile is in sight, read unknown scrolls and known ones that would help',
+    wear_found: 'Put on wearable items from the pack where the slot is empty, or where it is better armor',
+    restore_stats: 'Eat, or use whatever else restores it, when a stat like nutrition is at low_supply or low enough to do harm',
+    recover: 'Step out of fire and harmful gas; below low_health, drink any potion carried, else teleport or blink away if it knows how, else back away from hostile creatures',
+    engage_hostiles: 'At engage_health or better, attack a visible hostile creature it expects to beat',
+    leave_with_goal: 'Holding what the win needs, carry it to the exit',
+    take_stairs: 'Go down known stairs, or out through the exit if that wins; place after explore',
+    search_dead_end: 'With no way on, try levers and search the walls for hidden doors',
     avoid_crowding: 'Step apart from same-type actors sharing space',
     patrol: 'Walk a random pattern within patrol_range of home',
     guard_area: 'Watch for intruders, alert allies',
@@ -226,6 +238,12 @@ const BEHAVIOR_PARAMS = {
     ambush: ['ambush_radius'],
     explore: ['explore_mark_radius'],
     maintain_distance: ['preferred_distance'],
+    recover: ['low_health'],
+    restore_stats: ['low_supply'],
+    use_magic: ['low_health'],
+    read_scrolls: ['engage_health'],
+    engage_hostiles: ['engage_health', 'low_health'],
+    search_for_traps: ['search_every'],
     flee_from_danger: ['health_threshold'],
     flee_with_loot: ['loot_search_radius'],
     flee_when_outnumbered: ['pack_size', 'pack_radius', 'flee_radius'],
@@ -266,6 +284,10 @@ const PARAM_DEFS = [
     { key: 'patrol_range', type: 'number', label: 'Patrol Range', hint: 'Max distance from home position during patrol' },
     { key: 'memory_duration', type: 'number', label: 'Memory Duration', hint: 'Turns to remember intruder location' },
     { key: 'health_threshold', type: 'number', label: 'Health Threshold', hint: 'Fraction (0-1) below which to flee. Default: 0.3', step: 0.1 },
+    { key: 'low_health', type: 'number', label: 'Low Health', hint: 'Fraction (0-1) of health below which it recovers, and which a fight must leave it with. Default: 0.4', step: 0.1 },
+    { key: 'low_supply', type: 'number', label: 'Low Supply', hint: 'Fraction (0-1) of a stat like nutrition at which it eats, or uses whatever else restores the stat. Default: 0.3', step: 0.1 },
+    { key: 'search_every', type: 'number', label: 'Search Every', hint: 'Turns between stops to search for traps. Default: 25' },
+    { key: 'engage_health', type: 'number', label: 'Engage Health', hint: 'Fraction (0-1) of health it needs to start a fight. Default: 0.6', step: 0.1 },
     { key: 'attack_range', type: 'number', label: 'Attack Range', hint: 'Max distance for ranged attacks' },
     { key: 'ranged_cooldown', type: 'number', label: 'Ranged Cooldown', hint: 'Turns between ranged attacks' },
     { key: 'bolt_cooldown', type: 'number', label: 'Bolt Cooldown', hint: 'Turns between bolt attacks' },
@@ -345,7 +367,7 @@ const PARAM_DEFS = [
     { key: 'countdown_display', type: 'text', ref: 'countdown_display', label: 'Countdown Display', hint: 'Display mode for countdown (e.g. digit)' },
 ];
 
-const FLAG_KEYS = new Set(['name', 'hostile', 'controlled', 'tactical', 'alert_allies', 'flee_threshold', 'provoked_variable', 'preferred_positions', 'behaviors']);
+const FLAG_KEYS = new Set(['name', 'hostile', 'tactical', 'alert_allies', 'waits_when_confused', 'flee_threshold', 'provoked_variable', 'preferred_positions', 'behaviors']);
 const PARAM_KEYS = new Set(PARAM_DEFS.map(p => p.key));
 
 // ---- State ----
@@ -428,9 +450,9 @@ function clearForm() {
     document.getElementById('personality-key').value = '';
     document.getElementById('f-name').value = '';
     document.getElementById('f-hostile').checked = false;
-    document.getElementById('f-controlled').checked = false;
     document.getElementById('f-tactical').checked = false;
     document.getElementById('f-alert_allies').checked = false;
+    document.getElementById('f-waits_when_confused').checked = false;
     document.getElementById('f-flee_threshold').value = '';
     document.getElementById('f-provoked_variable').value = '';
     document.getElementById('preferred-positions-list').innerHTML = '';
@@ -457,9 +479,9 @@ function populateForm(key, data) {
     document.getElementById('personality-key').value = key;
     document.getElementById('f-name').value = data.name || '';
     document.getElementById('f-hostile').checked = !!data.hostile;
-    document.getElementById('f-controlled').checked = !!data.controlled;
     document.getElementById('f-tactical').checked = !!data.tactical;
     document.getElementById('f-alert_allies').checked = !!data.alert_allies;
+    document.getElementById('f-waits_when_confused').checked = !!data.waits_when_confused;
     document.getElementById('f-flee_threshold').value = data.flee_threshold != null ? data.flee_threshold : '';
     document.getElementById('f-provoked_variable').value = data.provoked_variable || '';
 
@@ -896,9 +918,9 @@ function readForm() {
     if (name) obj.name = name;
 
     if (document.getElementById('f-hostile').checked) obj.hostile = true;
-    if (document.getElementById('f-controlled').checked) obj.controlled = true;
     if (document.getElementById('f-tactical').checked) obj.tactical = true;
     if (document.getElementById('f-alert_allies').checked) obj.alert_allies = true;
+    if (document.getElementById('f-waits_when_confused').checked) obj.waits_when_confused = true;
 
     const ft = parseFloat(document.getElementById('f-flee_threshold').value);
     if (!isNaN(ft)) obj.flee_threshold = ft;
@@ -944,9 +966,15 @@ function readForm() {
 
 // ---- JSON output ----
 
+// `player` isn't a personality: on an actor it means the person playing controls it.
+function personalityKey() {
+    const key = document.getElementById('personality-key').value.trim();
+    return key === 'player' ? 'player_ai' : key;
+}
+
 function updateJSONOutput() {
     const obj = readForm();
-    const key = document.getElementById('personality-key').value.trim() || 'new_personality';
+    const key = personalityKey() || 'new_personality';
     document.getElementById('personality-key-field').textContent = `"${key}"`;
     document.getElementById('json-output').value = JSON.stringify(obj, null, 2);
     RefFields.update();   // populateForm sets values without firing input events
@@ -964,7 +992,7 @@ function initPersonalityTabs() {
         populateForm,
         clearForm,
         savedRecord: key => state.mergedPersonalities[key],
-        currentKey: () => document.getElementById('personality-key').value,
+        currentKey: personalityKey,
         currentName: () => document.getElementById('f-name').value,
         newLabel: 'new personality',
         onSwitch: (tab) => {
@@ -1009,7 +1037,7 @@ function initEventListeners() {
     document.getElementById('btn-export').addEventListener('click', updateJSONOutput);
 
     document.getElementById('btn-copy').addEventListener('click', () => {
-        const key = document.getElementById('personality-key').value.trim() || 'new_personality';
+        const key = personalityKey() || 'new_personality';
         const obj = readForm();
         const full = `"${key}": ${JSON.stringify(obj, null, 2)}`;
         navigator.clipboard.writeText(full).then(() => {
@@ -1020,7 +1048,7 @@ function initEventListeners() {
     });
 
     PrototypeSource.bindSave(document.getElementById('btn-save'), 'personalities.json',
-        () => [document.getElementById('personality-key').value.trim(), readForm()],
+        () => [personalityKey(), readForm()],
         async (key) => {
             await loadPrototype();
             document.getElementById('personality-select').value = key;
@@ -1053,6 +1081,7 @@ function initEventListeners() {
         document.getElementById('personality-key').value = key;
         updateJSONOutput();
     });
+    document.getElementById('personality-key').addEventListener('change', (e) => { e.target.value = personalityKey(); });
 
     document.querySelectorAll('#form-panel input[type="text"], #form-panel input[type="number"]').forEach(el => {
         el.addEventListener('input', updateJSONOutput);

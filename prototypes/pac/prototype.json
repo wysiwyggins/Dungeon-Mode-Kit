@@ -5,8 +5,7 @@
   "description": "",
   "turn_speed": 50,
   "mechanics": {
-    "fog_of_war": false,
-    "darkness": false
+    "visibility": "everything"
   },
   "random_items": {
     "pellet": {

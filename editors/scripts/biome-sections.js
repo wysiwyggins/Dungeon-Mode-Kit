@@ -59,81 +59,72 @@ function sectionMechanics(obj, key, opts = {}) {
     EditorTemplate.mountInto(body, 'treasure_room',
         sliderRow('treasure_room %', m, 'treasure_room', { min: 0, max: 100, suffix: '%', def: 0,
             tip: 'Chance per floor that a special locked treasure room is generated.' }));
-    // Ambient light does nothing on a level with no lighting.
-    if (visibilityOf(m, inherits) !== 'all') {
-        EditorTemplate.mountInto(body, 'ambient_light_group', ambientLightGroup(m));
-    }
+    // A level with no lighting has nothing to dim or tint, and a fully lit one only a tint.
+    const visibility = visibilityOf(m, inherits);
+    if (visibility === 'in_view') EditorTemplate.mountInto(body, 'ambient_light_group', colorRow('tint', m, 'tint'));
+    else if (visibility !== 'everything') EditorTemplate.mountInto(body, 'ambient_light_group', ambientLightGroup(m));
     return { det };
 }
 
-/* ---- Visibility ----
-   One choice over the mechanics flags `darkness`, `player_auto_light` and a full
-   `ambient_light`, which only make sense in these combinations. Fog of war lives
-   in the lighting pass, so it means nothing on a level with `darkness: false`. */
+/* ---- Visibility (mechanics.visibility; core/old-settings.js converts the flags it replaced) ---- */
 const VISIBILITY = [
-    { value: 'all', label: 'Everything', hint: 'The whole layout and everything on it, from the first turn.' },
-    { value: 'lit', label: 'What’s in view', hint: 'The level is fully lit, but the player can’t see through walls. The map fills in as they explore.' },
-    { value: 'glow', label: 'What their own glow reaches', hint: 'The level is dark, and the player lights up their surroundings without needing a torch.' },
-    { value: 'sources', label: 'What light sources reach', hint: 'The level is dark. Only torches and glowing things give light.' },
+    { value: 'everything', label: 'Everything', hint: 'The whole layout and everything on it, from the first turn.' },
+    { value: 'in_view', label: 'What’s in view', hint: 'The level is fully lit, but the player can’t see through walls. The map fills in as they explore.' },
+    { value: 'own_glow', label: 'What their own glow reaches', hint: 'The level is dark, and the player lights up their surroundings without needing a torch.' },
+    { value: 'light_sources', label: 'What light sources reach', hint: 'The level is dark. Only torches and glowing things give light.' },
 ];
 
-/* The choice `mechanics` amounts to. `inherits` (a floor or biome) adds 'inherit' when
-   it states neither flag, and 'partial' when it states only one. */
+/* The visibility `mechanics` sets, or the engine's default. A floor or biome
+   (`inherits`) that doesn't set one gives '', for "inherit". */
 function visibilityOf(mechanics, inherits = false) {
-    const { darkness, player_auto_light: autoLight, ambient_light: ambientLight } = mechanics || {};
-    const fullyLit = ambientLight >= 1;
-    if (darkness === false) return 'all';
-    if (inherits) {
-        if (darkness == null && autoLight == null) return 'inherit';
-        if (darkness == null || (autoLight == null && !fullyLit)) return 'partial';
-    }
-    if (fullyLit) return 'lit';
-    return autoLight === false ? 'sources' : 'glow';
+    return mechanics?.visibility || (inherits ? '' : 'own_glow');
 }
 
+/* Set it, dropping the light settings that mean nothing with that choice. */
 function setVisibility(mechanics, value, inherits = false) {
-    if (value === 'partial') return;
-    // Fog meant nothing until now, so a leftover value isn't a choice.
-    if (!inherits && visibilityOf(mechanics) === 'all') delete mechanics.fog_of_war;
-    delete mechanics.darkness; delete mechanics.player_auto_light;
-    if (value === 'inherit') return;
-    mechanics.darkness = value !== 'all';
-    if (value === 'all') {
-        delete mechanics.ambient_light;
-        if (!inherits) delete mechanics.fog_of_war;
-        return;
-    }
-    mechanics.player_auto_light = value === 'glow';
-    if (value === 'lit') mechanics.ambient_light = 1;
-    // A dim level stays dim. A floor states 0 outright, since the prototype's own
-    // ambient light would otherwise still light it.
-    else if (mechanics.ambient_light >= 1 || (inherits && mechanics.ambient_light == null)) {
-        if (inherits) mechanics.ambient_light = 0; else delete mechanics.ambient_light;
-    }
-    if (!inherits && mechanics.fog_of_war == null) mechanics.fog_of_war = true;
+    if (value) mechanics.visibility = value; else delete mechanics.visibility;
+    if (value === 'everything' || value === 'in_view') delete mechanics.ambient_light;
+    if (value === 'everything') delete mechanics.fog_of_war;
+    else if (!inherits && mechanics.fog_of_war == null) mechanics.fog_of_war = true;
 }
+
+const REMEMBER_TIP = 'Places the player has seen stay on screen, dimmed, once out of sight. Off = they go black again. (fog_of_war)';
 
 function rememberExploredLine(mechanics) {
     return toggleLine('Remember explored places', mechanics.fog_of_war === true, (on) => {
         mechanics.fog_of_war = on;
         commit();
-    }, 'Places the player has seen stay on screen, dimmed, once out of sight. Off = they go black again. (fog_of_war)');
+    }, REMEMBER_TIP);
+}
+
+/* The same choice on a floor or biome, which can also leave it to the prototype. */
+function rememberExploredSelect(mechanics) {
+    const select = el('select', { title: REMEMBER_TIP },
+        el('option', { value: '' }, '— inherit —'),
+        el('option', { value: 'true' }, 'yes'),
+        el('option', { value: 'false' }, 'no'));
+    select.value = String(mechanics.fog_of_war ?? '');
+    select.addEventListener('change', () => {
+        if (select.value) mechanics.fog_of_war = select.value === 'true'; else delete mechanics.fog_of_war;
+        commit();
+    });
+    return el('div', { class: 'field-row' }, labelEl('Remember explored places', REMEMBER_TIP), select);
 }
 
 function visibilityControl(mechanics, inherits) {
-    const tip = 'Sets darkness, player_auto_light and full ambient_light together.';
+    const tip = 'What the player can see of the level. (visibility)';
     const current = visibilityOf(mechanics, inherits);
     const select = el('select', { title: tip });
-    if (inherits) select.appendChild(el('option', { value: 'inherit' }, '— inherit —'));
-    if (current === 'partial') select.appendChild(el('option', { value: 'partial' }, '(partly inherited)'));
+    if (inherits) select.appendChild(el('option', { value: '' }, '— inherit —'));
     for (const choice of VISIBILITY) select.appendChild(el('option', { value: choice.value, title: choice.hint }, choice.label));
     select.value = current;
     select.addEventListener('change', () => { setVisibility(mechanics, select.value, inherits); commit(); render(); });
     const control = el('div', {}, el('div', { class: 'field-row' }, labelEl('The player sees', tip), select));
     const chosen = VISIBILITY.find(choice => choice.value === current);
     if (chosen) control.appendChild(el('div', { class: 'hint-inline' }, chosen.hint));
-    // Only read from the top of prototype.json, so a floor doesn't offer it.
-    if (!inherits && current !== 'all') control.appendChild(rememberExploredLine(mechanics));
+    if (current !== 'everything') {
+        control.appendChild(inherits ? rememberExploredSelect(mechanics) : rememberExploredLine(mechanics));
+    }
     return control;
 }
 
@@ -147,11 +138,8 @@ function ambientLightGroup(m) {
         commit(); render();
     }, tip));
     if (on) {
-        const slider = sliderRow('ambient_light', m, 'ambient_light', { min: 0, max: 1, step: 0.05, decimals: 2, def: 0,
-            tip: 'Base brightness applied everywhere (0 = pitch black, 1 = fully lit).' });
-        // Full brightness is its own visibility choice, so show the change there.
-        slider.querySelector('input').addEventListener('change', () => render());
-        wrap.appendChild(slider);
+        wrap.appendChild(sliderRow('ambient_light', m, 'ambient_light', { min: 0, max: 0.95, step: 0.05, decimals: 2, def: 0,
+            tip: 'Dim light everywhere on a dark level (0 = pitch black). For a fully lit one, choose “What’s in view”.' }));
         wrap.appendChild(colorRow('tint', m, 'tint'));
     }
     return wrap;

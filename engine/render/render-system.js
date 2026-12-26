@@ -346,7 +346,7 @@ export class RenderSystem {
         }
     }
 
-    showSplash(viewportWidth, viewportHeight, originX, originY) {
+    showSplash(viewportWidth, viewportHeight, originX, originY, { text = 'Click to Play' } = {}) {
         const tileset = PIXI.Loader.shared.resources.tiles;
         if (!tileset) return;
 
@@ -380,7 +380,6 @@ export class RenderSystem {
             }
         }
 
-        const text = "Click to Play";
         const textX = Math.floor((viewportWidth - text.length) / 2);
         const textY = Math.floor(viewportHeight / 2);
         this.splashTextSprites = [];
@@ -399,6 +398,11 @@ export class RenderSystem {
                 this.splashTextSprites.push(charSprite);
             }
         }
+    }
+
+    /** Draw UI boxes over the splash, for a question asked on the black screen. */
+    raiseUIAboveSplash() {
+        this.uiContainer.zIndex = this.splashContainer.zIndex + 0.5;
     }
 
     dismissSplash(onComplete) {

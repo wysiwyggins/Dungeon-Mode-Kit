@@ -104,8 +104,16 @@ const PrototypeSource = (() => {
         if (!selected) return {};
         if (workspace()) return Workspace.readJSON(file, {});
         const url = `../prototypes/${selected}/${file}`;
-        if (!serverCache.has(url)) serverCache.set(url, fetchJSON(url));
+        if (!serverCache.has(url)) serverCache.set(url, readServerJSON(selected, file));
         return serverCache.get(url);
+    }
+
+    async function readServerJSON(name, file) {
+        const [data, { convertFile }] = await Promise.all([
+            fetchJSON(`../prototypes/${name}/${file}`),
+            import('../../core/old-settings.js'),
+        ]);
+        return convertFile(file, data, () => fetchJSON(`../prototypes/${name}/prototype.json`));
     }
 
     /* A URL an <img> can load one of the prototype's files from, or null. */

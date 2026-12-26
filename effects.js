@@ -1260,6 +1260,7 @@ export class EffectRunner {
         this.renderer = renderer;
         this._effects = {};       // Loaded effect definitions from JSON
         this._active = new Map(); // handleId -> { definition, layerHandles[], target }
+        this._handlesByTarget = new WeakMap(); // target -> handleId[]
         this._nextId = 1;
 
         // Build context object for primitives
@@ -1354,7 +1355,21 @@ export class EffectRunner {
             target
         });
 
+        if (target) {
+            const handles = this._handlesByTarget.get(target) ?? [];
+            this._handlesByTarget.set(target, [...handles, handleId]);
+        }
+
         return handleId;
+    }
+
+    /**
+     * Remove every effect applied to a sprite, before the sprite is destroyed.
+     * @param {Object} target - The sprite passed to apply()
+     */
+    removeForTarget(target) {
+        for (const handleId of this._handlesByTarget.get(target) ?? []) this.remove(handleId);
+        this._handlesByTarget.delete(target);
     }
 
     /**

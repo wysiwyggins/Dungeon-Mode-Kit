@@ -12,7 +12,7 @@ A new blank prototype opens in guided mode. The prototype editor asks one questi
 | Where do the maps come from? | Tiled maps, `map_generator`, or both |
 | What kind of map should be generated? | `map_generator.type` and its options |
 | Who does the player play? | The `player` entry in `actors.json` |
-| What can the player see? | `darkness`, `player_auto_light`, `ambient_light`, `fog_of_war` |
+| What can the player see? | `visibility`, `ambient_light`, `fog_of_war` |
 | Does the view scroll? | `viewport_width`, `viewport_height`. Only asked when the map is bigger than the screen |
 | How is it won? | `goal_item`, `win_state` |
 | Who lives here? | `random_actors`, or biomes by depth |
@@ -22,7 +22,7 @@ A new blank prototype opens in guided mode. The prototype editor asks one questi
 
 ## Automated heroes
 
-Choosing **Nobody: it plays itself** makes a `player` actor with the `hero` personality, `controlled: false` and `pov: true`. The hero can't take stairs, so the choice is only offered for a single level, and **Reach the exit** isn't offered as its win.
+Choosing **Nobody: it plays itself** makes a `player` actor with the `hero` personality. It works for one level or several floors, and with any of the wins on offer. The hero plays by a player's rules and can die, so a hard prototype may take it several tries.
 
 ## Answers that stop applying
 
