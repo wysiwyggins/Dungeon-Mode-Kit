@@ -7,6 +7,8 @@ tags:
 
 ---
 
+**For development prior to 2025, view the repo <https://github.com/wysiwyggins/grotto_roguelike>, and the [studio devlog tag](https://wileywiggins.com//search.html?tag=studio)**
+
 ![DMK test pattern](/images/dmktest.png)
 This is project start for *Dungeon Mode Kit*, a set of tools for prototyping games within the Dungeon Mode.
 
