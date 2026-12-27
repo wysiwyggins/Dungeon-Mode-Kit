@@ -143,7 +143,18 @@ const Workspace = (() => {
         if (!(await exists(name))) throw new Error(`No workspace named "${name}".`);
         active = name;
         setCurrent(name);
+        await convertOldGlow();
         return name;
+    }
+
+    /* The player's glow used to be a setting in prototype.json and is now on the
+       player in actors.json. Pages save those files one at a time, so convert both
+       before any page can save one without the other. actors.json goes first: it's
+       converted by what prototype.json says. */
+    async function convertOldGlow() {
+        const { hasOldGlow } = await import('../../core/old-settings.js');
+        if (!hasOldGlow(await readStoredJSON('prototype.json', null))) return;
+        for (const file of ['actors.json', 'prototype.json']) await writeJSON(file, await readJSON(file, {}));
     }
 
     function close() { active = null; }

@@ -4,6 +4,7 @@
   "splits": "splits in two when wounded",
 
   "dark_vision": "sees in the dark",
+  "omniscient": "knows where everything is",
   "opaque": "blocks your line of sight",
 
   "hostile": { "true": "means you harm" },

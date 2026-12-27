@@ -85,7 +85,8 @@ export const UIPanels = {
                 if (key === 'wealth' && tallyEntries.length > 0) continue;
                 const value = player.attributes.get(key);
                 if (typeof value === 'number' && Number.isInteger(value)) {
-                    regularStats.push(`${this.capitalize(key)}: ${this.formatStatValue(value)}`);
+                    const label = (key === 'score' && this.engine.currentPrototype?.config?.score_label) || key;
+                    regularStats.push(`${this.capitalize(label)}: ${this.formatStatValue(value)}`);
                 }
             }
             for (const [label, amount] of tallyEntries) {

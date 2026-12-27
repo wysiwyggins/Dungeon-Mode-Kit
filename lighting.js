@@ -29,6 +29,9 @@ function coneOf(entity) {
 // so a lantern-bearer isn't standing in black outside the beam.
 const CONE_SPILL = 0.35;
 
+// How bright unlit tiles look to a viewpoint with dark_vision: dim, but readable.
+const DARK_SIGHT_BRIGHTNESS = 0.5;
+
 export class LightingManager {
     constructor(engine) {
         this.engine = engine;
@@ -42,7 +45,8 @@ export class LightingManager {
         this.currentSource = null;
 
         this.ambientLight = 0.0;
-        this.playerLightRadius = 6;
+        this.isDark = false;
+        this._darkSightTiles = new Set();   // tiles the viewpoint sees without light
 
         // Shadow entities cast by actors blocking colored light sources
         this.shadowEntities = new Map(); // "x,y" -> Entity
@@ -53,8 +57,8 @@ export class LightingManager {
         this.height = height;
 
         this.ambientLight = config.ambient_light ?? 0.0;
-        this.playerLightRadius = config.player_light_radius ?? 6;
-        this.playerAutoLight = config.visibility === 'own_glow';
+        this.isDark = config.visibility === 'dark';
+        this.playerGlow = config.player_glow;   // set only by old floor settings (core/old-settings.js)
 
         this.ambientTint = null;
         if (config.tint) {
@@ -130,6 +134,7 @@ export class LightingManager {
         // their own tile, and rot.js stops there if that tile blocks.
         const actorAtTile = this._sightBlockerCache?.get(x * 10000 + y);
         if (actorAtTile
+                && actorAtTile !== this._seer
                 && !actorAtTile.isViewpoint?.()
                 && !actorAtTile.hasStateProperty?.('invisible')) {
             return false;
@@ -177,11 +182,12 @@ export class LightingManager {
                 });
             }
 
-            if (actor.isViewpoint() && this.playerAutoLight) {
+            const glow = actor.isDead ? 0 : this.getGlow(actor);
+            if (glow > 0) {
                 sources.push({
                     x: actor.x,
                     y: actor.y,
-                    radius: this.playerLightRadius,
+                    radius: glow,
                     intensity: 1.0,
                     color: 0xFFFFFF
                 });
@@ -506,6 +512,7 @@ export class LightingManager {
 
         this._gradientRange = 0;
         this._sensedTiles = null;
+        this._darkSightTiles.clear();
 
         // A blinded viewpoint on a dark level sees nothing of the light around it: the
         // lights still burn (monsters still see by them — lightMap is untouched), but
@@ -524,13 +531,14 @@ export class LightingManager {
             // it can't be used to map a level you have no light for: with a torch you
             // read terrain out to full vision range and it fades into black; with
             // nothing at all you're back to feeling your way one tile at a time.
-            const gradientRange = (blindInDark || this.getPersonalLightRadius(actor) > 0) ? range : 1;
+            const seesInDark = actor.hasAttribute('dark_vision') && !blindInDark;
+            const gradientRange = (blindInDark || seesInDark || this.getPersonalLightRadius(actor) > 0) ? range : 1;
             if (gradientRange > this._gradientRange) this._gradientRange = gradientRange;
 
             // dark_vision used to work by dodging the FOV clamp. With the clamp gone
             // that's a no-op, so state it directly: these actors perceive without light.
             // Blind in the dark, the whole capped range is perceived without light too.
-            const darkVision = actor.hasAttribute('dark_vision') || blindInDark;
+            const darkVision = seesInDark || blindInDark;
 
             this.visionFov.compute(actor.x, actor.y, range, (x, y, r, visibility) => {
                 if (x < 0 || x >= this.width || y < 0 || y >= this.height) return;
@@ -546,8 +554,19 @@ export class LightingManager {
                 if (darkVision || r <= 1 || this.lightMap[y][x].intensity > 0) {
                     this.visibilityMap[y][x] = true;
                     this.exploredMap[y][x] = true;
+                    if (seesInDark) this._darkSightTiles.add(x * 10000 + y);
                 }
             });
+
+            if (actor.hasAttribute('omniscient')) {
+                for (let y = 0; y < this.height; y++) {
+                    for (let x = 0; x < this.width; x++) {
+                        this.visibilityMap[y][x] = true;
+                        this.exploredMap[y][x] = true;
+                        this._darkSightTiles.add(x * 10000 + y);
+                    }
+                }
+            }
 
             // Reveal distant, unobstructed light sources as lone beacons in the dark.
             if (!blindInDark) this.revealDistantLightBeacons(actor);
@@ -626,6 +645,24 @@ export class LightingManager {
         });
     }
 
+    /**
+     * The tiles an actor other than the viewpoint can perceive, by the same rule as
+     * the player: within its vision range, not behind anything, and lit, unless it's
+     * next to the tile or has dark vision. Uses the light from the last computeLighting().
+     * @returns {Set<number>} Tiles as y * width + x
+     */
+    computeSight(actor) {
+        const tiles = new Set();
+        const seesInDark = actor.hasAttribute('dark_vision');
+        this._seer = actor;   // its own body doesn't block its view
+        this.visionFov.compute(actor.x, actor.y, actor.getEffectiveVisionRange(), (x, y, r, visibility) => {
+            if (x < 0 || x >= this.width || y < 0 || y >= this.height || visibility <= 0) return;
+            if (seesInDark || r <= 1 || this.lightMap[y][x].intensity > 0) tiles.add(y * this.width + x);
+        });
+        this._seer = null;
+        return tiles;
+    }
+
     getBeaconRange(actor) {
         const configured = this.engine.currentPrototype?.config?.mechanics?.beacon_range;
         if (typeof configured === 'number') return configured;
@@ -633,6 +670,17 @@ export class LightingManager {
         // let a torch on the far side of the level show through as a pinprick regardless
         // of vision range; a beacon you can't see shouldn't be drawn.
         return actor?.getEffectiveVisionRange?.() ?? Math.ceil(Math.hypot(this.width, this.height));
+    }
+
+    /**
+     * Radius of the plain light an actor gives off by itself in the dark (`glow`), or 0.
+     * A lit level has no use for it.
+     */
+    getGlow(actor) {
+        if (!this.isDark) return 0;
+        if (this.playerGlow !== undefined && actor.isViewpoint()) return this.playerGlow;
+        // A game saved before `glow` existed restores a player without it.
+        return Number(actor.getAttribute('glow') ?? actor.data?.attributes?.glow) || 0;
     }
 
     /**
@@ -644,11 +692,7 @@ export class LightingManager {
      * room, but it isn't yours and doesn't travel with you.
      */
     getPersonalLightRadius(actor) {
-        if (actor.isViewpoint() && this.playerAutoLight) {
-            return this.playerLightRadius;
-        }
-
-        let personalLightRadius = 0;
+        let personalLightRadius = this.getGlow(actor);
 
         if (actor.hasAttribute('light_source')) {
             personalLightRadius = Math.max(personalLightRadius, actor.lightRadius || 5);
@@ -685,7 +729,11 @@ export class LightingManager {
                 && !this._sensedTiles?.has(x * 10000 + y)) {
             return this._ambientTile;
         }
-        return this.getLightLevel(x, y);
+        const light = this.getLightLevel(x, y);
+        if (light.intensity < DARK_SIGHT_BRIGHTNESS && this._darkSightTiles.has(x * 10000 + y)) {
+            return { ...light, intensity: DARK_SIGHT_BRIGHTNESS };
+        }
+        return light;
     }
 
     isExplored(x, y) {

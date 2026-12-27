@@ -57,6 +57,7 @@
                     <label title="Uses tactical positioning logic"><input type="checkbox" id="f-tactical"> tactical</label>
                     <label title="Alerts nearby allies when spotting an intruder"><input type="checkbox" id="f-alert_allies"> alert_allies</label>
                     <label title="Stands still while confused instead of stumbling around, unless it's being attacked"><input type="checkbox" id="f-waits_when_confused"> waits_when_confused</label>
+                    <label title="Plays the way you would: explores, picks up and uses gear, and takes stairs. Without it, an actor uses the monster versions of those behaviors."><input type="checkbox" id="f-player_rules"> player_rules</label>
                 </div>
                 <div class="field-row">
                     <label title="Health threshold (0-1) below which flee_from_danger activates">flee_threshold</label>
@@ -367,7 +368,7 @@ const PARAM_DEFS = [
     { key: 'countdown_display', type: 'text', ref: 'countdown_display', label: 'Countdown Display', hint: 'Display mode for countdown (e.g. digit)' },
 ];
 
-const FLAG_KEYS = new Set(['name', 'hostile', 'tactical', 'alert_allies', 'waits_when_confused', 'flee_threshold', 'provoked_variable', 'preferred_positions', 'behaviors']);
+const FLAG_KEYS = new Set(['name', 'hostile', 'tactical', 'alert_allies', 'waits_when_confused', 'player_rules', 'flee_threshold', 'provoked_variable', 'preferred_positions', 'behaviors']);
 const PARAM_KEYS = new Set(PARAM_DEFS.map(p => p.key));
 
 // ---- State ----
@@ -453,6 +454,7 @@ function clearForm() {
     document.getElementById('f-tactical').checked = false;
     document.getElementById('f-alert_allies').checked = false;
     document.getElementById('f-waits_when_confused').checked = false;
+    document.getElementById('f-player_rules').checked = false;
     document.getElementById('f-flee_threshold').value = '';
     document.getElementById('f-provoked_variable').value = '';
     document.getElementById('preferred-positions-list').innerHTML = '';
@@ -482,6 +484,7 @@ function populateForm(key, data) {
     document.getElementById('f-tactical').checked = !!data.tactical;
     document.getElementById('f-alert_allies').checked = !!data.alert_allies;
     document.getElementById('f-waits_when_confused').checked = !!data.waits_when_confused;
+    document.getElementById('f-player_rules').checked = !!data.player_rules;
     document.getElementById('f-flee_threshold').value = data.flee_threshold != null ? data.flee_threshold : '';
     document.getElementById('f-provoked_variable').value = data.provoked_variable || '';
 
@@ -921,6 +924,7 @@ function readForm() {
     if (document.getElementById('f-tactical').checked) obj.tactical = true;
     if (document.getElementById('f-alert_allies').checked) obj.alert_allies = true;
     if (document.getElementById('f-waits_when_confused').checked) obj.waits_when_confused = true;
+    if (document.getElementById('f-player_rules').checked) obj.player_rules = true;
 
     const ft = parseFloat(document.getElementById('f-flee_threshold').value);
     if (!isNaN(ft)) obj.flee_threshold = ft;

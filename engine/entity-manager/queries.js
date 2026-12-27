@@ -4,7 +4,7 @@
  * lookups.
  */
 
-import { getChebyshevDistance } from '../../core/pathfinding.js';
+import { getChebyshevDistance, hasLineOfSight } from '../../core/pathfinding.js';
 import { ALL_DIRS, CARDINAL_DIRS } from '../../core/util.js';
 import { Actor } from '../actor/actor.js';
 import { Item } from '../item.js';
@@ -195,12 +195,13 @@ export const EntityManagerQueries = {
     /**
      * The solid terrain at (x, y) that gas can't occupy — walls, statues, closed
      * doors, chests. Creatures and the player are solid too, but gas engulfs them,
-     * so anything sentient or controlled doesn't count.
+     * so anything sentient or controlled doesn't count, nor does something with
+     * `blocks_gas: false` (a headstone, a fence).
      * @returns {Actor|undefined}
      */
     blocksGasAt(x, y) {
         return this.getActorsAt(x, y).find(a =>
-            !a.isDead && a.hasAttribute('solid') &&
+            !a.isDead && a.hasAttribute('solid') && a.getAttribute('blocks_gas') !== false &&
             !a.hasAttribute('sentient') && !a.hasAttribute('controlled')
         );
     },
@@ -341,6 +342,37 @@ export const EntityManagerQueries = {
         return ways > 1;
     },
 
+    /**
+     * Whether something named by an id (or an actor's type), or by any of a list of
+     * them, is within `radius` of a tile with nothing solid in between.
+     * @param {string|string[]} names
+     */
+    isNear(names, x, y, radius) {
+        return this._findNamed(names).some(e => this._isInSameSpace(e, { x, y }, radius));
+    },
+
+    /** Walkable tiles with nothing solid on them, within `radius` and in sight of whatever `names` names. */
+    openTilesNear(names, radius) {
+        return this.openTilesAround(this._findNamed(names), radius);
+    },
+
+    /** The same, around any of these entities. */
+    openTilesAround(entities, radius) {
+        return (this.engine.mapManager.walkableTiles || []).filter(tile =>
+            !this.getSolidActorAt(tile.x, tile.y) && entities.some(e => this._isInSameSpace(e, tile, radius)));
+    },
+
+    _findNamed(names) {
+        const wanted = [].concat(names ?? []);
+        return this.entities.filter(e => !e.isDead
+            && (e.matchesActorType ? e.matchesActorType(wanted) : wanted.includes(e.type)));
+    },
+
+    _isInSameSpace(entity, tile, radius) {
+        return getChebyshevDistance(entity.x, entity.y, tile.x, tile.y) <= radius
+            && hasLineOfSight(entity.x, entity.y, tile.x, tile.y, (x, y) => !!this.getSolidActorAt(x, y));
+    },
+
     getItemAt(x, y) {
         return this.items.find(i => i.x === x && i.y === y);
     },
@@ -421,9 +453,10 @@ export const EntityManagerQueries = {
     },
 
     /**
-     * Find the nearest player character to a given actor
+     * Find the nearest creature a monster hunts: a player character, or another
+     * actor marked `hunted` (see Entity.isHunted)
      * @param {Actor} fromActor - The actor searching for a target
-     * @returns {Actor|null} The nearest player character, or null if none found
+     * @returns {Actor|null} The nearest one, or null if none found
      */
     findNearestPlayer(fromActor) {
         let nearest = null;
@@ -433,7 +466,7 @@ export const EntityManagerQueries = {
             // Skip dead actors and the searcher itself
             if (actor.isDead || actor === fromActor) continue;
 
-            if (!actor.isPlayerCharacter()) continue;
+            if (!actor.isHunted()) continue;
 
             const distance = getChebyshevDistance(fromActor.x, fromActor.y, actor.x, actor.y);
 

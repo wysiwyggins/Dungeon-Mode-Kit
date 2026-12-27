@@ -56,7 +56,7 @@ While attributes can be arbitrarily invented by designers, here are a few alread
 | `seeks` | string or array | Items the `seek_item` behavior picks up, by id or type like `hunts`. Overrides the personality's `item_type`; absent, the personality's applies (and absent there too, any item). Editable in the actor editor. |
 | `search_radius` | number | How far `seek_item` looks for items. Overrides the personality's `search_radius` (default 10). The item must also be in sight. |
 | `tactician` | boolean | This actor reads fights numerically: info panels it opens include hit chances and hits-to-kill. Default `false`. |
-| `dark_vision` | boolean | Actor can see and act normally without light (bypasses darkness AI penalties) |
+| `dark_vision` | boolean | Sees without light. Shows a player unlit places dimly. See [Senses](#senses) |
 | `opaque` | boolean | Whether this actor blocks line of sight. Independent of `solid`: unset, a solid actor blocks sight and a non-solid one doesn't, so set `opaque: false` for see-through solids (columns, statues, creatures — most types supply it) and `opaque: true` for walkable cover that still hides what's behind it (tall mushrooms). |
 | `inventory` | number | Max items this actor can carry |
 | `remains` | string | Item (from `items.json`, e.g. `skull`) or entity (from `entities.json`, e.g. `rubble`) spawned at this actor's position on death |
@@ -65,6 +65,16 @@ While attributes can be arbitrarily invented by designers, here are a few alread
 | `mass_noun` | boolean | Suppress "the" article — use for clouds, water, etc. |
 | `proper_named` | boolean | Suppress "the" article — use for named characters |
 | `pack` | boolean | Spawn clustered together (within Manhattan distance 2) instead of scattered |
+
+## Senses
+
+What an actor can see is up to the actor. `vision_range` is how far it sees, `dark_vision` lets it see without light, and `omniscient` means it knows the whole floor and where everyone on it is, which suits a hunter that should always find its way. `glow` is a light of the player's own, in tiles, for dark levels; nobody else sees by it. An automated hero sees and remembers the floor for itself, so it doesn't know what the player knows.
+
+## Whose Side
+
+A hostile creature normally goes after the player and leaves everyone else alone. `hunted` changes who that is: `true` marks an actor as someone hostile creatures go after, and `false` on the player means they ignore it until it attacks them. Actors that share a `faction` leave each other alone and fight everyone else. A faction set on the actor overrides its personality's, and scenery with health can have one too, so that faction won't break it.
+
+In `prototypes/mudroom` the player is a dungeon resident with `hunted: false`. The heroes passing through share a faction and are `hunted`, so they fight the monsters and the resident but not each other.
 
 ## Personality
 
@@ -80,7 +90,7 @@ Pack animals take their courage from numbers. `flee_when_outnumbered` makes an a
 
 A confused actor stumbles in random directions. With `waits_when_confused` on its personality it stands still until the confusion passes, and only stumbles while it's being attacked. The `hero` personality sets it.
 
-The `hero` personality plays the game by itself. Give it to the `player` actor; monsters, stairs, falls and wins still treat that actor as the player. It plays by a player's rules: it only knows what it has seen, and equipping and searching take as many turns as they would for a player. Its behaviors run from most to least urgent: light a torch, get out of danger and recover, use magic, fight, eat, wear what it finds, read scrolls, search for traps, leave with the goal item, then explore the floor and take the stairs. `low_health` and `engage_health` (fractions of maximum health) set when it backs off and when it starts a fight, `low_supply` sets how far a stat like nutrition can run down before it eats (or uses whatever else restores that stat), and `search_every` sets how many turns pass between searches. It judges a fight by whether that kind of creature has beaten it back before, or by the numbers if it's a `tactician`. It tries unidentified wands and staffs on enemies and reads unidentified scrolls when it's safe. It swaps armor for better armor, going by the numbers a player is shown. Once it knows a magic item, it uses it only where it would help, and saves wands and battle scrolls for fights it expects to lose. These choices come from the spell's effect, so they work for custom items too. It doesn't take stairs to another prototype.
+The `hero` personality plays the game by itself. Give it to the `player` actor and monsters, stairs, falls and wins still treat that actor as the player. Give it to any other actor and it's a rival hero passing through (see [Spawn Mobs](#spawn-mobs)). It plays by a player's rules: it only knows what it has seen, and equipping and searching take as many turns as they would for a player. Its behaviors run from most to least urgent: light a torch, get out of danger and recover, use magic, fight, eat, wear what it finds, read scrolls, search for traps, leave with the goal item, then explore the floor and take the stairs. `low_health` and `engage_health` (fractions of maximum health) set when it backs off and when it starts a fight, `low_supply` sets how far a stat like nutrition can run down before it eats (or uses whatever else restores that stat), and `search_every` sets how many turns pass between searches. It judges a fight by whether that kind of creature has beaten it back before, or by the numbers if it's a `tactician`. It tries unidentified wands and staffs on enemies and reads unidentified scrolls when it's safe. It swaps armor for better armor, going by the numbers a player is shown. Once it knows a magic item, it uses it only where it would help, and saves wands and battle scrolls for fights it expects to lose. These choices come from the spell's effect, so they work for custom items too. It doesn't take stairs to another prototype.
 
 A personality can also give actors words. `taunts` holds lines a hostile actor says before its first attack on the player and just before it dies. `dialogue` holds a conversation tree: when the player bumps a non-hostile actor that has one, a conversation opens instead of an attack, and talking takes no turn. If the player hurts that actor by any means, it stops talking and is treated as an enemy (it fights back and uses its taunts). An individual actor in `actors.json` can set its own `dialogue` or `taunts`, which take the place of the personality's. `dialogue` is either a small node tree written inline (see [DIALOGUE_ROADMAP.md](DIALOGUE_ROADMAP.md) for the format) or the path, relative to the prototype folder, of an [ink](https://www.inklestudios.com/ink/) story compiled to JSON, such as `"dialogue": "dialogue/kobold_hermit.json"`. Write the `.ink` file beside it and compile it by exporting JSON from Inky or running `npm run ink`. Each actor remembers its ink variables and visit counts between conversations, so a second visit can play out differently, but every conversation starts from the top of the story. An ink story can also act on the game through engine functions it declares with `EXTERNAL`. Dialogue talks about items through slots instead of naming them, so changing an actor's data changes what it offers without editing the story. A talker's slots are its `default_items`, in order, and they're fixed: after slot 1 is given away it stays empty, and slot 2 is still slot 2. The actor's `wants` attribute (an item id or a type such as `"food"`) is what it trades for. `give(1)` hands the player the item in slot 1. `trade(2)` takes one wanted item from the player and gives slot 2, and moves nothing if either half fails (for example if the player has no room). `take()` takes a wanted item as a gift. `speaker_slot(1)`, `has_wanted()` and `can_trade(2)` are checks for choice conditions. Equipped items are never counted or traded.
 
@@ -201,6 +211,23 @@ Items listed in `default_items` are added to the actor's inventory on spawn. Wea
 | `smash_loss` | number | Percent chance *per item* that contents are destroyed when it's broken open |
 | `unlock_conditions` | array | Locked until all conditions are met; re-locks if they stop. See below |
 | `unlock_message` | string | Shown when `unlock_conditions` opens the lock |
+
+### Spawn Mobs
+
+`spawn_mobs` lets an actor bring in creatures, things and items while the game is being played: heroes from a stairway, rats from a nest, dust around a headstone.
+
+```json
+"spawn_mobs": [
+  { "actor": "rodney", "every": [80, 160], "away": [100, 250], "return_chance": 0.6, "returns_with": "amulet" },
+  { "item": "incense_unlit", "radius": 2, "every": [150, 300], "max": 2 }
+]
+```
+
+Each entry names an `actor` or an `item`. It appears where the spawner is (or beside it, if the spawner is solid), or anywhere in sight within `radius` tiles. `every` is the range of turns between them, `first` can set a different wait for the first one, and the count pauses while `max` of them (default 1) are on the floor. Destroying the spawner stops it.
+
+A creature that takes stairs by itself, such as one with the `hero` personality, leaves the game where it is. One that goes up is gone. One that goes down is `away` for that many turns, then has `return_chance` (0 to 1) of coming back up, carrying `returns_with`. Without `away` it doesn't come back. Other floors aren't simulated.
+
+If a prototype's `up_stairway` or `down_stairway` has `spawn_mobs`, every floor gets both stairways, and the player is turned away from any that lead nowhere. `prototypes/mudroom` uses all of this.
 
 ### Machines
 

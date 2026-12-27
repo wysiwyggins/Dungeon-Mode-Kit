@@ -125,7 +125,16 @@ An equipped tool with `mining: true` digs `breakable` walls when you walk into t
 
 ## Used
 
-An item with a `use_verb` gets a button in the pack. What happens is its `use_effect`, which takes one of three forms.
+An item with a `use_verb` gets a button in the pack. What happens is its `use_effect`, which takes one of the forms below.
+
+A prototype can also give a verb a hotkey, in a `keybindings.json` in its own folder. The action is `use:` and the verb, spelled as the item has it, and the description shows on the help screen:
+
+```json
+{
+  "actions": { "w": "use:sweep" },
+  "descriptions": { "use:sweep": "Sweep up dust" }
+}
+```
 
 **Change the user directly** with an object of stats and states:
 
@@ -138,6 +147,14 @@ An item with a `use_verb` gets a button in the pack. What happens is its `use_ef
 - `apply_state` names a state from `data/states.json`.
 - `remove_all_states: true` cures everything.
 
+**Change something next to the user.** `adjacent` lists the actors or actor types it works on, and `target_effect` is what happens to the one the player picks: the same stats and states, or `destroy`. Any other keys still happen to the user. A broom that sweeps up dust:
+
+```json
+"use_effect": { "adjacent": ["dust"], "target_effect": { "destroy": true } }
+```
+
+With one thing in reach there's nothing to pick, and with none, using it costs no turn.
+
 **Run a named action** such as `identify_item`, `teleport` or `enchant_item`. The list of actions lives in `core/use-actions.js`, with a one-line description of each, and the item editor offers them in a dropdown. `node tools/check-use-actions.mjs` checks that the data only uses actions the engine knows.
 
 **Cast a spell.** `targeted_spell` aims the item's `spell` (staffs and wands), and `cast_spell` casts an area spell on the spot (several scrolls). See [SPELLS.md](SPELLS.md).
@@ -147,6 +164,10 @@ Some use options shape the moment itself:
 - `consumable` uses the item up.
 - `deferred` waits for a follow-up choice, like a picker or aiming, before the item counts as used.
 - `use_ceremony` plays a short build-up before a scroll takes effect.
+- `use_requires` limits where it can be used: `near` something, and `without` something else about, each with a radius and a message for when it's refused. With `optional: true` it can be used anywhere, but has no effect where the rest isn't met.
+- `use_cooldown` is how many turns must pass between uses.
+
+A refused use costs no turn. The hassock in `prototypes/mudroom` puts these together: you can pray anywhere, but it only scores beside the headstone, with no dust around it, every 10 turns.
 
 ### Charged items (staffs)
 

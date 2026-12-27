@@ -9,10 +9,9 @@ A prototype's `visibility` mechanic decides how much the player sees. Every valu
 ```json
 {
   "mechanics": {
-    "visibility": "own_glow",
+    "visibility": "dark",
     "fog_of_war": true,
-    "ambient_light": 0.0,
-    "player_light_radius": 6
+    "ambient_light": 0.0
   }
 }
 ```
@@ -30,7 +29,7 @@ Each tile stores:
 
 **Light Sources:**
 - Actors with `light_source` attribute emit light
-- The player emits white light when `visibility` is `own_glow` (radius from config)
+- On a `dark` level the player is lit by its own `glow` attribute, a plain white light
 - Each source contributes its tint color to illuminated tiles
 
 **Light Blocking:**
@@ -77,21 +76,21 @@ A white texture with `PIXI.BLEND_MODES.MULTIPLY` blend mode. When tinted with a 
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `visibility` | `own_glow` | `everything`, `in_view` (fully lit, walls block sight), `own_glow` (dark, the player glows) or `light_sources` (dark, only light sources) |
+| `visibility` | `dark` | `everything`, `in_view` (fully lit, walls block sight) or `dark` (only what light reaches) |
 | `fog_of_war` | `false` | Keep explored tiles on screen, dimmed, once out of sight. Off, they go black again. No effect on `everything` |
-| `ambient_light` | `0.0` | Minimum light level on the two dark choices, below 1 |
-| `player_light_radius` | `6` | Radius of the glow on `own_glow` |
+| `ambient_light` | `0.0` | Minimum light level on a `dark` level, below 1 |
 
 ### Actor Attributes
 
 | Attribute | Description |
 |-----------|-------------|
 | `light_source` | Actor emits light. `true` gives a radius of 5, and a number sets the radius in tiles, as in `"light_source": 9` |
+| `glow` | Radius of the plain light the player gives off by itself on a `dark` level. The base player has 6; 0 leaves it to find its own light |
 | `solid` | Actor blocks light (and movement) |
 
 ### Cone Lights
 
-`light_cone` turns a light into a beam. Its value is the full width of the beam in degrees, as in `"light_cone": 90`. It works on an actor's own `light_source` and on a carried light item such as the lantern. The beam points the way the holder last moved, in any of 8 directions. Before the holder's first move it points the way the sprite faces. Walls still cast shadows inside the beam, and the holder's own tile and the ones next to it get a faint glow. A dropped or thrown cone light keeps pointing the way it was carried. The beam only shows clearly on levels with `player_auto_light: false`, because otherwise the player's own all-around light fills the dark around it.
+`light_cone` turns a light into a beam. Its value is the full width of the beam in degrees, as in `"light_cone": 90`. It works on an actor's own `light_source` and on a carried light item such as the lantern. The beam points the way the holder last moved, in any of 8 directions. Before the holder's first move it points the way the sprite faces. Walls still cast shadows inside the beam, and the holder's own tile and the ones next to it get a faint glow. A dropped or thrown cone light keeps pointing the way it was carried. The beam only shows clearly when the player has no `glow`, because otherwise the player's own all-around light fills the dark around it.
 
 ### Actor Properties
 
@@ -190,7 +189,8 @@ Animated sprites (fire, water, etc.) only play their animations when within a co
 | Property | Default | Description |
 |----------|---------|-------------|
 | `vision_range` | `8` | How far the actor can see, in tiles. Shipped prototypes override this (the dungeon player uses 30). Effective range adds carried items' `passive_effect` bonuses, ring `wear_effect.visionRange` and any state's `vision_bonus`, then is capped by any state's `vision_cap`. |
-| `dark_vision` | `false` | Perceives entities within FOV without needing light |
+| `dark_vision` | `false` | Sees within its FOV without needing light. When it's the player, unlit places show dimly instead of black |
+| `omniscient` | `false` | Sees the whole level, whatever is in the way |
 
 ### Prototype Mechanics
 

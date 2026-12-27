@@ -77,6 +77,8 @@ Extends `Entity.serialize()` with:
 | `isDead` | Whether the actor is dead |
 | `equipment` | Equipment slot → item type mapping (`weapon`, `top`, `middle`, `lower`) |
 | `states` | Active temporary states with durations (burning, poisoned, etc.) |
+| `spawnMobs` | Countdowns for the actor's [`spawn_mobs`](ACTORS.md#spawn-mobs), and who is away |
+| `memory`, `mappedFloor` | What an actor with its own sight remembers of the floor |
 | `isActor` | Always `true` — discriminator for deserialization |
 
 ### Actor.deserialize(data)

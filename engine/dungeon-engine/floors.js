@@ -172,7 +172,7 @@ export const DungeonEngineFloors = {
             // unless it already has a stairway that leads nowhere (exitWinStairway);
             // taking it wins (useExitWin).
             if ((multiFloor && floor < totalFloors) ||
-                (this.isExitWinFloor(floor) && !this.exitWinStairway())) {
+                (this.isExitWinFloor(floor) && !this.exitWinStairway()) || this.stairsSpawnMobs()) {
                 this.ensureDownStairway();
             }
 
@@ -831,7 +831,7 @@ export const DungeonEngineFloors = {
             const r = this._rampRange(biome.fungus, floor);
             // `cluster` passes through as-is; spawnRandomFungus treats undefined as
             // clustered, so only an explicit false turns clustering off.
-            if (r) out.fungus = { ...r, tall_chance: biome.fungus.tall_chance, cluster: biome.fungus.cluster };
+            if (r) out.fungus = { ...r, tall_chance: biome.fungus.tall_chance, kinds: biome.fungus.kinds, cluster: biome.fungus.cluster };
         }
         // Decorations pass through as authored: no depth ramp and no budget raffle,
         // since each row carries its own freq and min/max count.

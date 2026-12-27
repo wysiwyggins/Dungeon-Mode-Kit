@@ -11,6 +11,7 @@
     },
     "death_sound": "ouch",
     "attributes": {
+      "glow": 0,
       "sentient": true,
       "flammable": true,
       "inventory": 10,

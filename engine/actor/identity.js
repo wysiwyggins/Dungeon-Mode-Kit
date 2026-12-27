@@ -27,7 +27,7 @@ export const ActorIdentity = {
         // Re-rolls: this fires on every swing, which is where [attacks.melee_verbs]
         // earns its keep.
         const result = resolveTemplate(template, this, { providers: this._nameProviders(target) });
-        return this._hideAnonymousArticle(result);
+        return this._hideAnonymousArticle(result, target);
     },
 
     /**
@@ -199,7 +199,8 @@ export const ActorIdentity = {
     },
 
     /**
-     * Drop the article in front of an unnamed combatant: "The something" -> "Something".
+     * Drop the article in front of an unnamed combatant: "The something" -> "Something",
+     * or a `proper_named` one: "The Rodney" -> "Rodney".
      * A grammar fix on the finished sentence, so it runs after substitution.
      *
      * Keyed off the text, not off `this`. Either end of a line can be the unnamed one —
@@ -209,10 +210,16 @@ export const ActorIdentity = {
      * authored name is not going to be "something".
      *
      * @param {string} text
+     * @param {Actor} [target] - The other actor the sentence names
      * @returns {string}
      */
-    _hideAnonymousArticle(text) {
+    _hideAnonymousArticle(text, target) {
         if (typeof text !== 'string') return text;
+        for (const actor of [this, target]) {
+            if (!actor?.hasAttribute?.('proper_named')) continue;
+            const name = actor.getDisplayName();
+            text = text.replaceAll(`The ${name}`, name).replaceAll(`the ${name}`, name);
+        }
         return text.replace(/^The something\b/, 'Something').replace(/\bthe something\b/g, 'something');
     },
 
@@ -264,7 +271,7 @@ export const ActorIdentity = {
      * @returns {string|null}
      */
     getFaction() {
-        return this.personality?.faction ?? null;
+        return this.getAttribute('faction') || (this.personality?.faction ?? null);
     },
 
     /**
@@ -275,9 +282,7 @@ export const ActorIdentity = {
      *    enemy — including the player (who has no faction) and unfactioned NPCs.
      *    Same-faction actors are allies.
      *  - If this actor has NO faction (the default for every existing monster),
-     *    the only enemy is the player. This collapses to the engine's original
-     *    `controlled`-means-enemy rule, so unfactioned actors behave exactly as
-     *    before.
+     *    the only enemy is whoever is `hunted`: by default, the player.
      *  - Discord overrides both: if either side is discordant (Brogue's
      *    STATUS_DISCORDANT), they are enemies regardless of faction, so the
      *    victim turns on its allies and they turn on it.
@@ -307,8 +312,8 @@ export const ActorIdentity = {
             return other.getFaction?.() !== myFaction;
         }
 
-        // No faction: only the player is an enemy (legacy behavior).
-        return other.isPlayerCharacter();
+        // A player who isn't hunted is still an enemy once they strike first.
+        return other.isHunted() || (other.isPlayerControlled() && this.isProvokedByPlayer());
     },
 
     /**

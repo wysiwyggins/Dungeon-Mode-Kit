@@ -19,6 +19,7 @@
 function render() {
     renderBiomeSelect();
     renderForm();
+    RefFields.refresh();
     updateJSONOutput();
 }
 
@@ -156,6 +157,8 @@ async function init() {
         textareaRow: 'tpl-textarea-row',
         selectRow: 'tpl-select-row',
     });
+    RefFields.define('actor', { file: 'actors.json', names: () => state.mergedActorIds || [] });
+    RefFields.define('item', { file: 'items.json', names: () => state.mergedItemIds || [] });
 
     // TilePicker.load() pulls the spritesheet tileRow() draws its preview from.
     await Promise.all([loadBaseData(), TilePicker.load()]);

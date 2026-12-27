@@ -15,6 +15,7 @@
     "name": "Hero",
     "hostile": false,
     "waits_when_confused": true,
+    "player_rules": true,
     "behaviors": [
       "light_torch",
       "recover",

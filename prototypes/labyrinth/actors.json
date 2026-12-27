@@ -7,6 +7,7 @@
     "collision_effect": { "health": "-{strength}"},
     "collision_sound": "hit",
     "attributes": {
+      "glow": 0,
       "proper_named": true,
       "inventory": 5,
       "strength": 10,

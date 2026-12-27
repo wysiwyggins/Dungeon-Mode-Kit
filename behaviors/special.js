@@ -401,7 +401,7 @@ export const BehaviorsSpecial = {
 
         for (const dir of ALL_DIRS) {
             const target = entityManager.getActorAt(actor.x + dir.dx, actor.y + dir.dy);
-            if (!target || target.isDead || !target.isPlayerCharacter()) continue;
+            if (!target || target.isDead || !target.isHunted()) continue;
 
             const stealable = target.inventory.filter(i => !target.isItemEquipped(i));
             if (stealable.length === 0) continue;
@@ -523,7 +523,7 @@ export const BehaviorsSpecial = {
 
         for (const other of entityManager.actors) {
             if (other === actor || other.isDead) continue;
-            if (!other.isPlayerCharacter()) continue;
+            if (!other.isHunted()) continue;
             const dist = getChebyshevDistance(actor.x, actor.y, other.x, other.y);
             if (dist <= blinkRange && dist < nearestDist) {
                 nearestDist = dist;
@@ -687,7 +687,7 @@ export const BehaviorsSpecial = {
 
         for (const other of entityManager.actors) {
             if (other === actor || other.isDead) continue;
-            if (!other.isPlayerCharacter()) continue;
+            if (!other.isHunted()) continue;
 
             const dx = other.x - actor.x;
             const dy = other.y - actor.y;

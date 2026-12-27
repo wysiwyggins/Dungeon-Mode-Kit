@@ -276,7 +276,7 @@ function blankPrototype() {
         name: 'New Prototype',
         description: '',
         turn_speed: 50,
-        mechanics: { visibility: 'own_glow', fog_of_war: true },
+        mechanics: { visibility: 'dark', fog_of_war: true },
     };
 }
 

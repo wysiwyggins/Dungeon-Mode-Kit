@@ -238,6 +238,9 @@ export const EntityManagerSpawning = {
      * config block: { min, max, tall_chance?, cluster? }. Places short glowing
      * `fungus` (spore-releasing, walkable) and, per `tall_chance`, solid sight-blocking
      * `tall_fungus`. Modeled on spawnRandomTraps; clusters patches like pack actors.
+     *
+     * `kinds`, a weighted list of { actor | item, weight }, replaces that choice. A kind
+     * keeps its own name and color unless its text uses [fungi_type], as fungus does.
      */
     spawnRandomFungus(getAvailableTiles, floorConfig, tilesIn = null) {
         const fungusConfig = floorConfig?.fungus;
@@ -252,7 +255,20 @@ export const EntityManagerSpawning = {
         // An optional `region` confines the patches to a generator-published area.
         const tiles = tilesIn ? tilesIn(fungusConfig.region) : getAvailableTiles;
 
+        const kinds = fungusConfig.kinds?.length ? fungusConfig.kinds : null;
+        const placeKind = (tile) => {
+            const kind = ROT.RNG.getWeightedValue(
+                Object.fromEntries(kinds.map((k, i) => [i, k.weight ?? 1])));
+            const { actor: type, item } = kinds[kind] || {};
+            if (item) return this.getItemAt(tile.x, tile.y) ? null : this.spawnItem(item, tile.x, tile.y);
+            const actor = type ? this.spawnActor(type, tile.x, tile.y) : null;
+            const { name = '', description = '' } = prototype.getActorData(type) || {};
+            if (actor && (name + description).includes('[fungi_type]')) this.randomizeFungusAppearance(actor);
+            return actor;
+        };
+
         const placeFungus = (tile) => {
+            if (kinds) return placeKind(tile);
             const type = ROT.RNG.getUniform() < tallChance ? 'tall_fungus' : 'fungus';
             const data = prototype.getActorData(type);
             if (!data) return null;
@@ -632,9 +648,18 @@ export const EntityManagerSpawning = {
             // Aquatic actors (eels) may only spawn on a liquid tile — i.e. inside a
             // water/sewage lake. Lava isn't a liquid, so lava lakes are excluded.
             const isAquatic = actorData.attributes?.aquatic === true;
+            // `near` keeps it within `radius` tiles of something already placed, such
+            // as the player, and where it won't plug a doorway if it's solid.
+            const nearbyTiles = () => {
+                const free = new Set(regionTiles().map(t => `${t.x},${t.y}`));
+                const near = this.openTilesNear(spawnConfig.near, spawnConfig.radius ?? 4)
+                    .filter(t => free.has(`${t.x},${t.y}`));
+                const clear = near.filter(t => !this.wouldBlockPassage(t.x, t.y));
+                return clear.length ? clear : near;
+            };
             const tilesForActor = isAquatic
                 ? () => regionTiles().filter(t => this._getLiquidActorAt(t.x, t.y))
-                : regionTiles;
+                : spawnConfig.near ? nearbyTiles : regionTiles;
 
             // Roll how many to place between min and max. At chance 100 every one
             // of them lands; below that each spawn rolls chance on its own.

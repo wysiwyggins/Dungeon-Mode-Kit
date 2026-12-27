@@ -34,7 +34,7 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 
 ```json
 "mechanics": {
-  "visibility": "light_sources",
+  "visibility": "dark",
   "fog_of_war": true,
   "ambient_light": 0.1,
   "tint": "#3355AA",
@@ -51,12 +51,13 @@ The `mechanics` object turns core systems on and off. Every field is optional.
 | --- | --- |
 | `everything` | The whole level |
 | `in_view` | Whatever isn't behind a wall, fully lit |
-| `own_glow` | A dark level, lit by a glow around the player. The default |
-| `light_sources` | A dark level, lit only by torches and other light sources |
+| `dark` | Only what light reaches. The default |
 
-`fog_of_war` keeps explored tiles on screen, dimmed, once they're out of sight. Without it they go black again. On the two dark choices, `ambient_light` is the light level away from any light source, from 0 (pitch black) up to but not including 1, and on `own_glow`, `player_light_radius` is the size of the glow in tiles (default 6). Each is ignored where it has no meaning. `tint` is a hex color laid over the whole level.
+`fog_of_war` keeps explored tiles on screen, dimmed, once they're out of sight. Without it they go black again. On a `dark` level, `ambient_light` is the light level away from any light source, from 0 (pitch black) up to but not including 1. Each is ignored where it has no meaning. `tint` is a hex color laid over the whole level.
 
-The prototype editor calls this setting "The player sees". Prototypes that use the older `darkness` and `player_auto_light` settings still work, and an editor saves them in the new form.
+How well someone sees in the dark belongs to them, not to the level. The player's `glow` attribute is a radius of light around it that only it sees by (6 on the base player, 0 for none), `dark_vision` shows it unlit places dimly, and `omniscient` shows it everything. See [ACTORS.md](ACTORS.md#senses).
+
+The prototype editor calls this setting "The player sees". Prototypes that use the older `own_glow`, `light_sources`, `darkness` and `player_auto_light` settings still work, and an editor saves them in the new form.
 
 See [LIGHTING.md](LIGHTING.md) for more.
 
@@ -251,9 +252,15 @@ Both the default floor and void tile can be picked visually in the prototype edi
 }
 ```
 
-Each entry places a number between `min` and `max` (both default to 1). `chance` (default 100) is rolled separately for each of those, so at 100 they all appear and at 50 about half do. An actor with the `pack` attribute rolls once for the whole group, which spawns close together. Ids can come from the global data files or the prototype's own.
+Each entry places a number between `min` and `max` (both default to 1). `chance` (default 100) is rolled separately for each of those, so at 100 they all appear and at 50 about half do. An actor with the `pack` attribute rolls once for the whole group, which spawns close together. `near` keeps an actor within `radius` tiles (default 4) of something already placed, such as `"player"`. Ids can come from the global data files or the prototype's own.
 
 You can also use an item type like `potion`, `weapon` or `scroll` instead of a specific item id. This spawns a random item of that type. Any item with `"type": "potion"` is part of the potion pool automatically. See [TYPES.md](TYPES.md).
+
+To bring things in while the game is being played, give an actor `spawn_mobs` (see [ACTORS.md](ACTORS.md#spawn-mobs)).
+
+### Fungus
+
+`fungus` scatters patches of it. `tall_chance` (0 to 1) is how much of it is tall enough to hide behind. To choose what grows, give it `kinds` instead, a weighted list of actors and items: `"kinds": [{ "actor": "fungus", "weight": 2 }, { "item": "edible_fungus", "weight": 1 }]`. Biomes take the same list.
 
 ### Traps
 
@@ -341,6 +348,18 @@ You can also compare a stat:
 
 `win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory. With `"via": "exit"`, taking the exit on the last floor (the only floor of a single-level prototype) wins. The exit is a stairway there that leads nowhere: an up stairway on floor 1 when there's no `previous_level`, such as one drawn on the map, or else a down stairway, which is placed if the floor has neither. Its `conditions` are optional: if there are any, they must all hold first, or the player is told they can't leave yet (`locked_message` changes the text). A prototype with a `next_level` leads there instead and never wins this way. Without `via`, the run is won as soon as the conditions are met, unless the prototype has a `next_level` and the floor has a down stairway or portal to reach it.
 
+### Losing and Score
+
+`loss_conditions` takes the same conditions and ends the run when any one of them is met, as if the player had died. They're checked when something dies. `loss_message` says why, and walking into something the run depends on asks before hitting it.
+
+```json
+"loss_conditions": ["killed:headstone"],
+"loss_message": "There is nothing left here to look after.",
+"score_label": "prayers"
+```
+
+For a game with no win, `score_label` names what the player's `score` attribute counts. The total shows in the sidebar, and when the run ends it's shown with the best so far in that browser.
+
 ### Default goal
 
 A prototype that doesn't say otherwise gets a goal item: `goal_item` defaults to `"amulet"`, the Amulet of Yendor. One is placed on the final floor unless that floor already has one, from the map or from `random_items`. With no `win_state` of its own, a single-floor prototype is won by picking the goal item up, as if it had `"win_state": { "conditions": ["holding:amulet"] }`. A prototype with more than one floor uses `"via": "escape"` instead, so the goal has to be carried back up and out through floor 1's exit. Set `goal_item` to another item id to change the goal. Set `"goal_item": null` to turn off the item; the default win then becomes reaching the exit, as if it had `"win_state": { "via": "exit" }`. Set `"win_state": null` for no win at all.
@@ -385,7 +404,7 @@ Add a `levels` list to give a prototype more than one floor. Each entry configur
 ```json
 {
   "name": "A Dungeon",
-  "mechanics": { "visibility": "own_glow", "fog_of_war": true },
+  "mechanics": { "visibility": "dark", "fog_of_war": true },
   "levels": [
     {
       "mechanics": { "ambient_light": 0.7, "tint": "#3355AA" },
@@ -436,7 +455,7 @@ Biomes themselves are defined in `data/biomes.json` or the prototype's own `biom
 
 A biome can have an `actors` list, where each entry is `{ "id", "min", "max", "freq" }`. `min` and `max` are the floors it can appear on, `freq` is how common it is, and an optional `count` range spawns several at once. `actor_budget` sets how many picks to make per floor, using the same `base`, `extra_chance` and `max_extra` fields as the item budget. `items` and `item_budget` work the same way, using item types from the item catalog instead of actor ids.
 
-`traps` and `fungus` grow with depth: `{ "min_depth", "intercept", "slope", "max" }`. From `min_depth` on, each floor gets `intercept` plus `slope` times the floor number, up to `max`. `fungus` also takes `tall_chance`.
+`traps` and `fungus` grow with depth: `{ "min_depth", "intercept", "slope", "max" }`. From `min_depth` on, each floor gets `intercept` plus `slope` times the floor number, up to `max`. `fungus` also takes `tall_chance` or `kinds`.
 
 A biome can also set `map_generator`, `mechanics` and `default_floor` for all its floors. A floor in `levels` can still override any of these.
 

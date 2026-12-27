@@ -670,7 +670,7 @@ export const ActorMovement = {
                         }
                     });
                 this.engine.inputManager?.showMessage(
-                    actorAtTarget._hideAnonymousArticle(bumpText)
+                    actorAtTarget._hideAnonymousArticle(bumpText, this)
                 );
                 return { moved: false, actionTaken: true };
             }

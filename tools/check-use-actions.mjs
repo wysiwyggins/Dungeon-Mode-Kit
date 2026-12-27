@@ -2,7 +2,8 @@
 //
 // Check that core/use-actions.js (what the item editor offers) names exactly
 // the string use_effects Actor.executeItemEffect handles, and that every
-// string use_effect in the data is one of them.
+// string use_effect in the data is one of them. Also that whatever an item acts
+// on beside its user, or needs nearby, is an actor or type that exists.
 //
 //   node tools/check-use-actions.mjs
 //
@@ -26,13 +27,30 @@ for (const name of listed) if (!handled.includes(name)) problems.push(`core/use-
 
 const itemFiles = [join(ROOT, 'data/items.json'), join(ROOT, 'data/types.json'),
     ...readdirSync(join(ROOT, 'prototypes')).flatMap(p => ['items.json', 'types.json'].map(f => join(ROOT, 'prototypes', p, f)))];
-for (const file of itemFiles) {
+const readLibrary = (file) => {
     const text = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
-    if (!text) continue;
-    for (const [id, def] of Object.entries(JSON.parse(text))) {
+    return text ? JSON.parse(text) : {};
+};
+const baseActors = readLibrary(join(ROOT, 'data/actors.json'));
+/** The actor ids and types a file's items can name: the base game's and their own prototype's. */
+function actorNames(file) {
+    const actors = { ...baseActors, ...readLibrary(join(dirname(file), 'actors.json')) };
+    return new Set([...Object.keys(actors), ...Object.values(actors).map(a => a?.type)]);
+}
+
+for (const file of itemFiles) {
+    const actors = actorNames(file);
+    for (const [id, def] of Object.entries(readLibrary(file))) {
         const effect = def?.attributes?.use_effect;
         if (typeof effect === 'string' && !listed.includes(effect)) {
             problems.push(`${file.slice(ROOT.length + 1)}: '${id}' uses unknown action '${effect}'`);
+        }
+        const requires = def?.attributes?.use_requires || {};
+        for (const name of [effect?.adjacent, requires.near, requires.without].flat().filter(Boolean)) {
+            if (!actors.has(name)) problems.push(`${file.slice(ROOT.length + 1)}: '${id}' works on or near unknown actor '${name}'`);
+        }
+        if (effect?.target_effect && !effect.adjacent) {
+            problems.push(`${file.slice(ROOT.length + 1)}: '${id}' has a target_effect but no 'adjacent'`);
         }
     }
 }

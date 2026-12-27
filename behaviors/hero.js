@@ -6,7 +6,7 @@
 
 import { followRoute, looksDangerous, nearestTileStep, routePassable } from './ai.js';
 import { spellWorthCastingOn } from './special.js';
-import { getChebyshevDistance, traceSpellPath } from '../core/pathfinding.js';
+import { getChebyshevDistance, resolveQuarry, traceSpellPath } from '../core/pathfinding.js';
 import { spellFromItem } from '../core/spells.js';
 import {
     ALL_DIRS,
@@ -42,13 +42,18 @@ function healthFraction(actor) {
     return health?.max > 0 ? health.current / health.max : 1;
 }
 
-/** Hostile creatures the actor can see, nearest first. */
+/**
+ * Hostile creatures the actor can see, nearest first. With a faction, those are its
+ * enemies; without one, whatever is hostile to a player.
+ */
 function visibleHostiles(actor) {
+    const isFoe = other => (actor.getFaction()
+        ? actor.isEnemyOf(other) : other.isHostile() && !other.isPlayerAlly());
     const distance = other => getChebyshevDistance(actor.x, actor.y, other.x, other.y);
     return actor.engine.entityManager.actors
         .filter(other => other !== actor && !other.isDead && other.stats?.health !== undefined
-            && other.isHostile() && !other.isPlayerAlly() && !other.isDisguised?.()
-            && !other.isAnonymous() && actor.engine.isTileVisible(other.x, other.y)
+            && isFoe(other) && !other.isDisguised?.()
+            && !other.isAnonymous() && actor.seesTile(other.x, other.y)
             && actor.canSeeTarget(other))
         .sort((a, b) => distance(a) - distance(b));
 }
@@ -84,7 +89,7 @@ function expectsToWin(actor, hostiles, healthToKeep) {
 
 /** Whether the actor has come across this stairway; it doesn't know the map in advance. */
 function knowsOf(actor, stairway) {
-    return actor.engine.isTileExplored(stairway.x, stairway.y);
+    return actor.knowsTile(stairway.x, stairway.y);
 }
 
 /** Walk to a known stairway and take it. False if there's none, or no way to it. */
@@ -92,12 +97,21 @@ function headForStairway(actor, stairway) {
     if (!stairway || !knowsOf(actor, stairway)) return false;
     const engine = actor.engine;
     if (actor.x === stairway.x && actor.y === stairway.y) {
-        engine.changeFloorAfterTurn(() => engine.useStairway(stairway.getAttribute('stairway')));
+        const direction = stairway.getAttribute('stairway');
+        // Only the player character takes the game along.
+        if (actor.isPlayerCharacter()) engine.changeFloorAfterTurn(() => engine.useStairway(direction));
+        else engine.leaveFloor(actor, direction);
         return true;
     }
     // A sealed stairway can't be entered; only the escape exit opens when bumped.
     if (stairway.hasAttribute('solid') && !engine.isEscapeExitActor(stairway)) return false;
     return !!followRoute(actor, stairway.x, stairway.y)?.actionTaken;
+}
+
+/** Whether the actor is carrying what its `seeks` attribute names. */
+function hasWhatItSeeks(actor) {
+    const { itemIds } = resolveQuarry(actor.engine, actor.getAttribute('seeks'));
+    return actor.inventory.some(item => itemIds.has(item.type));
 }
 
 /** Tiles the actor can walk to that have something solid beside them, nearest first. */
@@ -297,7 +311,8 @@ function isScrollUseful(actor, item) {
         case 'recharge_items':
             return actor.inventory.some(i => i.stats?.[i.getAttribute('charge_stat')]?.per_turn > 0 && !actor.isItemCharged(i));
         case 'reveal_map':
-            return !!engine.lightingManager && !engine.mappedFloors.has(engine.currentFloor);
+            return !!engine.lightingManager
+                && !(actor.isViewpoint() ? engine.mappedFloors.has(engine.currentFloor) : actor.knowsWholeFloor());
         default:
             return false;
     }
@@ -339,7 +354,7 @@ function escapeByMagic(actor, threats) {
     let bestDistance = nearest(actor.x, actor.y) + MIN_BLINK_GAIN;
     for (let y = actor.y - range; y <= actor.y + range; y++) {
         for (let x = actor.x - range; x <= actor.x + range; x++) {
-            if (nearest(x, y) < bestDistance || !actor.engine.isTileVisible(x, y)) continue;
+            if (nearest(x, y) < bestDistance || !actor.seesTile(x, y)) continue;
             const tile = { x, y };
             if (!passable(x, y) || isNearDanger(actor, x, y)) continue;
             if (actor.clampToSpellRange(blink, tile) !== tile || !isLineOpen(actor, tile)) continue;
@@ -549,10 +564,15 @@ export const BehaviorsHero = {
     /**
      * Holding what the game's win needs: carry it to the exit. For an escape win
      * that's up to the exit floor's sealed stairs, which open for it; for an exit
-     * win, the last floor's exit.
+     * win, the last floor's exit. A hero who isn't the player character can't win; it
+     * goes up and out with what it `seeks`.
      */
     leave_with_goal: (actor) => {
         const engine = actor.engine;
+        if (!actor.isPlayerCharacter()) {
+            return hasWhatItSeeks(actor)
+                && headForStairway(actor, engine.entityManager.findActorByAttribute('stairway', 'up'));
+        }
         if (!engine.checkPrototypeWinConditions()) return false;
         const winState = engine.currentPrototype.config.win_state;
         const stairs = dir => engine.entityManager.findActorByAttribute('stairway', dir);
@@ -574,7 +594,7 @@ export const BehaviorsHero = {
      */
     take_stairs: (actor) => {
         const engine = actor.engine;
-        if (engine.currentFloor < engine.getTotalFloors()) {
+        if (!actor.isPlayerCharacter() || engine.currentFloor < engine.getTotalFloors()) {
             return headForStairway(actor, engine.entityManager.findActorByAttribute('stairway', 'down'));
         }
         const needsMore = engine.currentPrototype.config.win_state?.conditions?.length > 0

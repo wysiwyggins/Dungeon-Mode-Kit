@@ -162,6 +162,7 @@ function renderForm() {
         root.appendChild(sectionIdentity().det);
         root.appendChild(sectionMechanics(state.proto, 'mechanics', { open: true }).det);
         root.appendChild(sectionWinState().det);
+        root.appendChild(sectionLosing().det);
         root.appendChild(sectionMaps().det);
         // Prototype-level map/items/spawns are the defaults every floor inherits —
         // always shown. The floor plan is the depth-ramping layer: it assigns library
@@ -289,6 +290,23 @@ function sectionWinState() {
         body.appendChild(subTitle('conditions', 'All of these must be true to win. e.g. holding:amulet, killed:minotaur, collected:pellet, or a stat comparison.'));
         body.appendChild(winConditionsEditor(ws, 'conditions'));
     }
+    return { det };
+}
+
+/* Ways to lose besides dying, and what the run is scored by. */
+function sectionLosing() {
+    const p = state.proto;
+    const { det, body } = section('Losing and score');
+    body.appendChild(toggleLine('ways to lose besides dying', Array.isArray(p.loss_conditions), (on) => {
+        if (on) switchOn(p, { loss_conditions: [] }, 'loss_message'); else switchOff(p, 'loss_conditions', 'loss_message');
+        commit(); render();
+    }, 'The run ends as soon as any of these is true. Checked whenever something dies.'));
+    if (Array.isArray(p.loss_conditions)) {
+        body.appendChild(winConditionsEditor(p, 'loss_conditions'));
+        body.appendChild(fieldRow('message', p, 'loss_message', { tip: 'Said when one of the conditions ends the run.' }));
+    }
+    body.appendChild(fieldRow('score is counted in', p, 'score_label', { placeholder: 'e.g. prayers',
+        tip: 'What the player’s score attribute counts. The game shows the total when the run ends, with the best so far. Blank: no score.' }));
     return { det };
 }
 
@@ -504,7 +522,7 @@ function trapsSwitchesBody(obj, body) {
     }, 'Scatter randomly-named/colored fungus patches. Short fungus is walkable and pops into a small spore cloud (random, usually-beneficial effect) when stepped on; tall fungus is a solid, sight-blocking, flammable cluster.'));
     if (obj.fungus) {
         body.appendChild(dualRangeRow('patches', obj.fungus, 'min', 'max', { min: 0, max: 20, tip: 'Min–max number of fungus patches placed on this floor. Each patch is an anchor plus a few clustered neighbors.' }));
-        body.appendChild(fieldRow('tall_chance', obj.fungus, 'tall_chance', { type: 'number', min: 0, max: 1, step: 0.05, tip: 'Probability (0–1) that a given fungus is the tall, solid, sight-blocking variant instead of short walkable fungus. Default 0 (all short).' }));
+        body.appendChild(fungusKindsEditor(obj.fungus));
     }
     // switch_puzzles
     body.appendChild(toggleLine('switch_puzzles', !!obj.switch_puzzles, (on) => {
@@ -647,7 +665,7 @@ function effectsEditor(pat) {
 const KNOWN_TOP_KEYS = new Set([
     'name','description','loaded_sound','turn_speed','next_level','previous_level','intro_cutscene',
     'mechanics','win_state','win_conditions','goal_item','map_generator','default_floor','void_tile','item_catalog','item_budget',
-    'random_actors','random_items','traps','switch_puzzles','levels','cutscene','variables',
+    'random_actors','random_items','traps','fungus','switch_puzzles','loss_conditions','loss_message','score_label','levels','cutscene','variables',
     // Multi-level / biome keys, edited by the Biome plan section.
     'floors','floor_plan','biomes',
 ]);

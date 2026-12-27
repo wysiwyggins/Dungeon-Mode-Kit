@@ -285,94 +285,76 @@ export const UIAiming = {
     },
 
     // ========================================================================
-    // DIG DIRECTION PICKER (Dig use_verb)
+    // ADJACENT TARGET PICKER (the Dig verb, and any item that acts on what's next to you)
     // ========================================================================
 
     /**
-     * Pick a target for the Dig verb: any `breakable` within one tile, including the
-     * tile the digger is standing on (a grave is walkable, so standing on it is the
-     * common case) and including solid walls, which the verb digs exactly as bumping
-     * them while equipped would.
-     *
-     * The tool comes from the inventory, not the equipment slot — you can dig with a
-     * mattock you're only carrying. Equipping it is still what lets you bump walls and
-     * swing it at enemies; this is the deliberate, one-target use.
-     *
-     * The dig itself is just applyCollisionEffects, the same call behaviors/ai.js
-     * `mine_nearby_wall` uses, so the whole mining pipeline (glance roll, progress,
-     * tool wear, loot on break) comes along unchanged.
+     * Pick something within one tile of `caster`, its own tile included, and act on
+     * it. A lone candidate needs no prompt. `onPick` does the work and spends the
+     * turn, so finding nothing or cancelling is free.
+     * @param {Object} options
+     * @param {Actor} options.caster
+     * @param {string} options.verb - Used in the prompt: "Dig where?"
+     * @param {function(Entity): boolean} options.isTarget
+     * @param {function(Entity): void} options.onPick
      */
-    enterDigDirectionMode(item, caster) {
-        if (!caster) return;
+    enterAdjacentMode({ caster, verb, isTarget, onPick }) {
+        // executeUseItem leaves the turn to onPick.
+        this.adjacentUseStarted = true;
 
-        const candidates = [];
-        // The digger's own tile first, so a lone diggable underfoot needs no prompt.
-        const cells = [{ dx: 0, dy: 0 }, ...ALL_DIRS];
-        for (const dir of cells) {
-            const tx = caster.x + dir.dx;
-            const ty = caster.y + dir.dy;
-            const actors = this.engine.entityManager.getActorsAt(tx, ty);
-            for (const actor of actors) {
-                if (actor === caster || actor.isDead) continue;
-                if (!actor.hasAttribute('breakable')) continue;
-                candidates.push({ actor, dir });
-            }
-        }
+        // The user's own tile first, so a lone target underfoot needs no prompt.
+        const candidates = [{ dx: 0, dy: 0 }, ...ALL_DIRS].flatMap(dir => {
+            const x = caster.x + dir.dx;
+            const y = caster.y + dir.dy;
+            return this.engine.entityManager.entities
+                .filter(e => e.x === x && e.y === y && e !== caster && !e.isDead && isTarget(e))
+                .map(target => ({ target, dir }));
+        });
 
         if (candidates.length === 0) {
-            this.engine.inputManager?.showMessage('There is nothing here to dig.');
+            this.engine.inputManager?.showMessage(`There is nothing here to ${verb.toLowerCase()}.`);
             return;
         }
-
         if (candidates.length === 1) {
-            this.applyDigToDirection(item, caster, candidates[0]);
+            onPick(candidates[0].target);
             return;
         }
 
-        this.digDirectionMode = true;
-        this.digItem = item;
-        this.digCaster = caster;
-        this.digCandidates = candidates;
-
+        this.adjacentMode = { caster, verb, candidates, onPick };
         this.closeItemActionMenu();
         this.removeBox('player_info');
         this.inventoryMode = false;
 
         const here = candidates.some(c => c.dir.dx === 0 && c.dir.dy === 0);
-        this.showTextBox('dig_instructions',
+        const what = verb.charAt(0).toUpperCase() + verb.slice(1);
+        this.showTextBox('adjacent_instructions',
             here
-                ? 'Dig where? (movement keys, wait key for here, Esc to cancel)'
-                : 'Dig where? (movement keys, Esc to cancel)',
+                ? `${what} where? (movement keys, wait key for here, Esc to cancel)`
+                : `${what} where? (movement keys, Esc to cancel)`,
             { dismissOnMove: false }
         );
     },
 
-    applyDigToDirection(item, caster, target) {
-        this.exitDigDirectionMode();
-
-        // Pass the tool explicitly: it may be sitting in the pack rather than the
-        // equipment slot, and its own mining_power/dig_chance/condition are the ones
-        // that should count. The tool isn't consumed — digging wears `condition` via
-        // degradeItem inside the mining path, so there's nothing to decrement here.
-        const result = caster.applyCollisionEffects(target.actor, item);
-        if (result?.attackAttempted) {
-            this.engine.inputManager?.onPlayerAction();
-        }
+    exitAdjacentMode() {
+        this.adjacentMode = null;
+        this.removeTextBox('adjacent_instructions');
     },
 
-    exitDigDirectionMode() {
-        this.digDirectionMode = false;
-        this.digItem = null;
-        this.digCaster = null;
-        this.digCandidates = null;
-        this.removeTextBox('dig_instructions');
+    /** Act on the candidate `matches` accepts and close the prompt; false if there's none. */
+    pickAdjacent(matches) {
+        const { candidates, onPick } = this.adjacentMode;
+        const match = candidates.find(matches);
+        if (!match) return false;
+        this.exitAdjacentMode();
+        onPick(match.target);
+        return true;
     },
 
-    handleDigDirectionKey(key) {
-        if (!this.digDirectionMode) return false;
+    handleAdjacentKey(key) {
+        if (!this.adjacentMode) return false;
 
         if (key === 'Escape') {
-            this.exitDigDirectionMode();
+            this.exitAdjacentMode();
             return true;
         }
 
@@ -382,43 +364,59 @@ export const UIAiming = {
         const action = inputMgr?.keyMap?.[key];
         if (!action) return true;
 
-        // The digger's own tile has no direction key, so the wait binding selects it.
+        // The user's own tile has no direction key, so the wait binding selects it.
         const dir = action === 'wait'
             ? { dx: 0, dy: 0 }
             : inputMgr.directions?.[action];
         if (!dir) return true;
 
-        const match = this.digCandidates?.find(
-            c => c.dir.dx === dir.dx && c.dir.dy === dir.dy
-        );
-
-        if (match) {
-            this.applyDigToDirection(this.digItem, this.digCaster, match);
-        } else {
-            this.engine.inputManager?.showMessage("There's nothing to dig that way.");
+        const { verb } = this.adjacentMode;
+        if (!this.pickAdjacent(c => c.dir.dx === dir.dx && c.dir.dy === dir.dy)) {
+            this.engine.inputManager?.showMessage(`There's nothing to ${verb.toLowerCase()} that way.`);
         }
-
         return true;
     },
 
-    handleDigDirectionClick() {
-        if (!this.digDirectionMode || !this.digCaster) return false;
-
-        const inputManager = this.engine.inputManager;
-        if (!inputManager) return false;
-
-        const tx = inputManager.hoveredTile.x;
-        const ty = inputManager.hoveredTile.y;
-
-        const match = this.digCandidates?.find(
-            c => c.actor.x === tx && c.actor.y === ty
-        );
-
-        if (match) {
-            this.applyDigToDirection(this.digItem, this.digCaster, match);
-        }
-
+    handleAdjacentClick() {
+        const tile = this.engine.inputManager?.hoveredTile;
+        if (!this.adjacentMode || !tile) return false;
+        this.pickAdjacent(c => c.target.x === tile.x && c.target.y === tile.y);
         return true;
+    },
+
+    /**
+     * The Dig verb: any `breakable` in reach, including one underfoot (a grave is
+     * walkable, so standing on it is the common case) and solid walls, which it digs
+     * exactly as bumping them while equipped would.
+     *
+     * The tool comes from the inventory, not the equipment slot, so it's passed
+     * explicitly: its own mining_power, dig_chance and condition are the ones that
+     * count. Digging wears `condition` inside applyCollisionEffects.
+     */
+    enterDigMode(item, caster) {
+        if (!caster) return;
+        this.enterAdjacentMode({
+            caster,
+            verb: 'dig',
+            isTarget: target => !!target.applyCollisionEffects && !!target.hasAttribute('breakable'),
+            onPick: (target) => {
+                const result = caster.applyCollisionEffects(target, item);
+                if (result?.attackAttempted) this.engine.inputManager?.onPlayerAction();
+            },
+        });
+    },
+
+    /** An item whose `use_effect` has `adjacent` (Actor.applyItemToAdjacent). */
+    enterAdjacentUseMode(item, caster, effect) {
+        this.enterAdjacentMode({
+            caster,
+            verb: item.getAttribute('use_verb'),
+            isTarget: target => caster.isAdjacentUseTarget(effect, target),
+            onPick: (target) => {
+                caster.applyItemToAdjacent(item, effect, target);
+                this.engine.inputManager?.onPlayerAction();
+            },
+        });
     },
 
     // ========================================================================

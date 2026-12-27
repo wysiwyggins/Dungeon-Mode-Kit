@@ -70,14 +70,15 @@ function sectionMechanics(obj, key, opts = {}) {
 const VISIBILITY = [
     { value: 'everything', label: 'Everything', hint: 'The whole layout and everything on it, from the first turn.' },
     { value: 'in_view', label: 'What’s in view', hint: 'The level is fully lit, but the player can’t see through walls. The map fills in as they explore.' },
-    { value: 'own_glow', label: 'What their own glow reaches', hint: 'The level is dark, and the player lights up their surroundings without needing a torch.' },
-    { value: 'light_sources', label: 'What light sources reach', hint: 'The level is dark. Only torches and glowing things give light.' },
+    { value: 'dark', label: 'What light reaches', hint: 'The level is dark away from torches and glowing things. The player’s own glow, if any, is set in the actor editor (glow), as is seeing without light (dark_vision).' },
 ];
 
 /* The visibility `mechanics` sets, or the engine's default. A floor or biome
    (`inherits`) that doesn't set one gives '', for "inherit". */
 function visibilityOf(mechanics, inherits = false) {
-    return mechanics?.visibility || (inherits ? '' : 'own_glow');
+    const visibility = mechanics?.visibility || (inherits ? '' : 'dark');
+    // A floor or biome that changes the player's glow keeps its old setting (old-settings.js).
+    return ['own_glow', 'light_sources'].includes(visibility) ? 'dark' : visibility;
 }
 
 /* Set it, dropping the light settings that mean nothing with that choice. */
@@ -810,6 +811,53 @@ function depthPreview(rows, keyField, redraw) {
     return wrap;
 }
 
+/* What a fungus block scatters: the usual short and tall fungus (`tall_chance`), or a
+   weighted list of actors and items (`kinds`). One or the other, never both. */
+function fungusKindsEditor(fungus) {
+    const wrap = el('div', {});
+    wrap.appendChild(toggleLine('choose the kinds', Array.isArray(fungus.kinds), (on) => {
+        switchOff(fungus, on ? 'tall_chance' : 'kinds');
+        switchOn(fungus, on ? { kinds: [{ actor: 'fungus', weight: 1 }] } : { tall_chance: 0 });
+        commit(); render();
+    }, 'Scatter these actors and items instead of the usual short and tall fungus.'));
+    if (!Array.isArray(fungus.kinds)) {
+        wrap.appendChild(sliderRow('tall_chance', fungus, 'tall_chance', { min: 0, max: 1, step: 0.05, decimals: 2, def: 0,
+            tip: 'Chance each fungus is the tall, solid, sight-blocking variant.' }));
+        return wrap;
+    }
+    const list = el('div', { class: 'dynamic-list' });
+    const redraw = () => {
+        list.innerHTML = '';
+        fungus.kinds.forEach((kind, i) => {
+            const field = 'item' in kind ? 'item' : 'actor';
+            const what = el('select', { style: 'flex:0 0 80px;' },
+                el('option', { value: 'actor' }, 'actor'), el('option', { value: 'item' }, 'item'));
+            what.value = field;
+            what.addEventListener('change', () => {
+                fungus.kinds[i] = { [what.value]: '', weight: kind.weight ?? 1 };
+                commit(); redraw();
+            });
+            const id = el('input', { type: 'text' });
+            id.value = kind[field] || '';
+            id.addEventListener('input', () => { kind[field] = id.value.trim(); commit(); });
+            RefFields.attach(id, field);
+            const weight = el('input', { type: 'number', min: 0, step: 'any', style: 'flex:0 0 60px;',
+                title: 'How often this kind is picked, compared with the others.' });
+            weight.value = kind.weight ?? 1;
+            weight.addEventListener('input', () => { kind.weight = Number(weight.value) || 0; commit(); });
+            const rm = el('button', { class: 'remove-btn' }, '×');
+            rm.addEventListener('click', () => { fungus.kinds.splice(i, 1); commit(); redraw(); });
+            list.appendChild(el('div', { class: 'list-item' }, what, id, el('span', { class: 'mini-label' }, 'weight'), weight, rm));
+        });
+        const add = el('button', { class: 'add-btn' }, '+ kind');
+        add.addEventListener('click', () => { fungus.kinds.push({ actor: '', weight: 1 }); commit(); redraw(); });
+        list.appendChild(add);
+    };
+    redraw();
+    wrap.appendChild(list);
+    return wrap;
+}
+
 /* Hazard ramp editor: { min_depth, intercept, slope, max } with a live "count at
    depth N" readout so the linear ramp is legible. Toggle to enable/disable. */
 function hazardRampEditor(biome, key, label) {
@@ -832,8 +880,7 @@ function hazardRampEditor(biome, key, label) {
         fieldRow('slope', h, 'slope', { type: 'number', tip: 'Extra count per floor of depth. Unbounded: negative thins the hazard out as you descend.' }),
     ));
     if (key === 'fungus') {
-        wrap.appendChild(sliderRow('tall_chance', h, 'tall_chance', { min: 0, max: 1, step: 0.05, decimals: 2, def: 0,
-            tip: 'Chance each fungus is the tall, solid, sight-blocking variant.' }));
+        wrap.appendChild(fungusKindsEditor(h));
     }
     // count-at-depth preview (depth kept in a closure var, not on the model, so
     // it never leaks into exported JSON).

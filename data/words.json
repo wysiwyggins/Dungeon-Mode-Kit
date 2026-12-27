@@ -1,4 +1,12 @@
 {
+  "prayers": {
+    "for_the_dead": [
+      "\"Na dušičky pamatujme, z očistce jim pomáhejme.\"",
+      "\"You are not forgotten. I am here.\"",
+      "\"Whoever you were, your floor is swept.\"",
+      "\"I have kept your place.\""
+    ]
+  },
   "attacks": {
     "melee_verbs": [
       "advances on",

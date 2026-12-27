@@ -3,7 +3,7 @@
  */
 
 import { BASE_PATH, mergeEntityDef, mergeEntityLibrary, randomElement, resolveTemplate } from '../core/util.js';
-import { convertActors } from '../core/old-settings.js';
+import { convertActors, oldPlayerGlow } from '../core/old-settings.js';
 import { spellAttributes } from '../core/spells.js';
 
 // ============================================================================
@@ -78,7 +78,7 @@ export class Prototype {
 
     async loadAssets() {
 
-        const prototypeActors = convertActors(await this.loadJSON('actors.json', {}));
+        const prototypeActors = convertActors(await this.loadJSON('actors.json', {}), oldPlayerGlow(this.config.mechanics));
         const prototypeItems = await this.loadJSON('items.json', {});
         const prototypePersonalities = await this.loadJSON('personalities.json', {});
         const prototypeEffects = await this.loadJSON('vfx.json', {});

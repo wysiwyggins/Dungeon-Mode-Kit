@@ -83,11 +83,9 @@ export class InterfaceManager {
         this.spikeCaster = null;
         this.spikeAdjacentDoors = null;
 
-        // Dig direction picker state
-        this.digDirectionMode = false;
-        this.digItem = null;
-        this.digCaster = null;
-        this.digCandidates = null;
+        // Adjacent target picker state (enterAdjacentMode)
+        this.adjacentMode = null;
+        this.adjacentUseStarted = false;
 
         // Throw menu mode state (T key menu)
         this.throwMenuMode = false;

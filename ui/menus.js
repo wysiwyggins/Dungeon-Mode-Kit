@@ -431,8 +431,11 @@ export const UIMenus = {
 
     /**
      * Use an item (execute its use_verb action)
+     * @param {Item} item
+     * @param {Object} [options]
+     * @param {boolean} [options.reopenPack=true] - Show the pack again afterwards
      */
-    executeUseItem(item) {
+    executeUseItem(item, { reopenPack = true } = {}) {
         if (!this.currentPlayer) return;
 
         // Close menus and reset inventory mode before executing the effect
@@ -447,12 +450,16 @@ export const UIMenus = {
 
         this.hidePlayerInfo();
 
+        this.adjacentUseStarted = false;
         if (player.useItem) {
             player.useItem(item);
         }
 
+        // Acting on something adjacent spends the turn itself, if there was anything to act on
+        if (this.adjacentUseStarted) return;
+
         // Don't consume turn if we entered spell aiming or identify mode (handled by follow-up interaction)
-        if (this.spellAimingMode || this.identifyMode || this.enchantMode || this.spikeDirectionMode || this.digDirectionMode) {
+        if (this.spellAimingMode || this.identifyMode || this.enchantMode || this.spikeDirectionMode) {
             return;
         }
 
@@ -460,7 +467,7 @@ export const UIMenus = {
         if (player._scrollCeremonyActive) return;
 
         // If the item was consumed, keep the info box closed; otherwise refresh it
-        if (player.inventory.includes(item)) {
+        if (reopenPack && player.inventory.includes(item)) {
             this.showPlayerInfo(player);
         }
         this.engine.inputManager?.onPlayerAction();

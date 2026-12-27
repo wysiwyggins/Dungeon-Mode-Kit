@@ -6,7 +6,7 @@
   "turn_speed": 50,
   "mechanics": {
     "fog_of_war": true,
-    "visibility": "light_sources"
+    "visibility": "dark"
   },
   "random_items": {
     "torch": { "chance": 100 },

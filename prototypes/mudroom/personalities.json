@@ -1,0 +1,12 @@
+{
+  "grave_robber": {
+    "name": "Grave Robber",
+    "hostile": true,
+    "behaviors": [
+      "attack_adjacent",
+      "defend_self",
+      "hunt",
+      "random_walk"
+    ]
+  }
+}

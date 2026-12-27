@@ -1011,6 +1011,7 @@ export class Actor extends Entity {
             this.engine.entityManager.releasePressurePlates();
             // A controlled player's input does this after its action.
             if (!this.isPlayerControlled()) em.tickTemporaryHoles();
+            this.engine.tickSpawnMobs();
         }
 
         // Check if incapacitated by a state (stunned, sleeping, etc.)
@@ -1073,8 +1074,10 @@ export class Actor extends Entity {
         }
 
         // What a controlled player's input does after each action (onPlayerAction)
+        if (this.playsAsHero() && !this.isDead && this.isEquipping() && !this.engine.changingFloor) {
+            this.progressEquipping();
+        }
         if (this.isPlayerCharacter() && !this.isDead && !this.engine.changingFloor) {
-            if (this.isEquipping()) this.progressEquipping();
             this.engine.inputManager?.passiveSearch(this);
         }
 
@@ -1545,7 +1548,7 @@ export class Actor extends Entity {
                 // Any key restarts once the player is dead (see handleKeyDown); the
                 // timestamp gives a short grace so keys already in flight don't.
                 if (this.engine.inputManager) this.engine.inputManager.playerDiedAt = performance.now();
-                this.engine.inputManager?.showMessage(`You die... \n Press any key to restart`, { style: 'danger' });
+                this.engine.inputManager?.showMessage(`You die... \n ${this.engine.finalScoreLine(this)}Press any key to restart`, { style: 'danger' });
             } else if (this.getAttribute('death_description')) {
                 this.engine.inputManager?.showMessage(this.getAttribute('death_description'), { x: this.x, y: this.y });
             } else if (!this.stats || this.stats.health === undefined) {
@@ -1676,6 +1679,7 @@ export class Actor extends Entity {
         // Check if this death satisfies the prototype's game-win conditions
         if (!this.isPlayerControlled()) {
             this.engine.maybeTriggerGameWin();
+            this.engine.maybeTriggerGameLoss(this);
         }
 
         // Update sidebar to reflect death
@@ -1817,6 +1821,7 @@ export class Actor extends Entity {
         if (!target) return false;
 
         if (target.hasStateProperty?.('invisible')) return false;
+        if (this.hasAttribute('omniscient')) return true;
 
         const distance = getEuclideanDistance(this.x, this.y, target.x, target.y);
         let effectiveRange = this.getEffectiveVisionRange();
@@ -1853,6 +1858,44 @@ export class Actor extends Entity {
         };
 
         return hasLineOfSight(this.x, this.y, target.x, target.y, isBlocked);
+    }
+
+    /**
+     * Look around, at most once per turn and position, adding what's in view to what
+     * this actor remembers of the floor. For actors the game isn't seen through.
+     * @returns {Set<number>|null} Tiles in view, or null on a level with no lighting
+     */
+    _lookAround() {
+        const { lightingManager: lm, currentFloor } = this.engine;
+        if (!lm) return null;
+        const key = `${currentFloor}:${this._turnCount}:${this.x},${this.y}`;
+        if (this._sight?.key !== key) {
+            this._sight = { key, tiles: lm.computeSight(this) };
+            if (this._memory?.floor !== currentFloor) this._memory = { floor: currentFloor, tiles: new Set() };
+            for (const tile of this._sight.tiles) this._memory.tiles.add(tile);
+        }
+        return this._sight.tiles;
+    }
+
+    /** Whether this actor can see a tile. The viewpoint's answer is what's on screen. */
+    seesTile(x, y) {
+        if (this.isViewpoint()) return this.engine.isTileVisible(x, y);
+        if (this.hasAttribute('omniscient')) return true;
+        const inView = this._lookAround();
+        return inView ? inView.has(y * this.engine.lightingManager.width + x) : this.canSeeTarget({ x, y });
+    }
+
+    /** Whether this actor has ever seen a tile of this floor. */
+    knowsTile(x, y) {
+        if (this.isViewpoint()) return this.engine.isTileExplored(x, y);
+        if (this.hasAttribute('omniscient')) return true;
+        if (!this._lookAround()) return true;   // no lighting: the whole level is in plain view
+        return this.knowsWholeFloor() || this._memory.tiles.has(y * this.engine.lightingManager.width + x);
+    }
+
+    /** Whether this actor has had the whole floor revealed to it (a scroll of magic mapping). */
+    knowsWholeFloor() {
+        return this._mappedFloor === this.engine.currentFloor;
     }
 
     /**
@@ -2044,6 +2087,9 @@ export class Actor extends Entity {
             provokedByPlayer: (this._provokedByPlayer || this._restoreProvocation) || undefined,
             // An ink talker's memory of earlier conversations (visit counts, VARs).
             dialogueMemory: this._inkDialogue?.controller.getRememberedState() || this._savedDialogueMemory || undefined,
+            memory: this._memory ? { floor: this._memory.floor, tiles: [...this._memory.tiles] } : undefined,
+            mappedFloor: this._mappedFloor,
+            spawnMobs: this._spawnMobs,
             isActor: true
         };
     }
@@ -2096,6 +2142,7 @@ export class Actor extends Entity {
             markStatLevels(this.stats, data.states);
         }
         if (data.templateVars) this.templateVars = { ...data.templateVars };
+        if (data.spawnMobs) this._spawnMobs = JSON.parse(JSON.stringify(data.spawnMobs));
         if (data.isDead !== undefined) this.isDead = data.isDead;
         if (data.facing !== undefined) this.facing = data.facing;
         if (data.heading) this.heading = { ...data.heading };
@@ -2106,6 +2153,8 @@ export class Actor extends Entity {
         if (data.provokedByPlayer) this._restoreProvocation = true;
         // Loaded into the ink controller when it's created (getDialogueController).
         if (data.dialogueMemory) this._savedDialogueMemory = data.dialogueMemory;
+        if (data.memory) this._memory = { floor: data.memory.floor, tiles: new Set(data.memory.tiles) };
+        if (data.mappedFloor !== undefined) this._mappedFloor = data.mappedFloor;
         // Reconstruct inventory items
         if (data.inventory) {
             this.inventory = data.inventory.map(itemData => {

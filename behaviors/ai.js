@@ -186,7 +186,7 @@ function hasStairway(actor, x, y) {
 
 /** Has the actor found a pressure plate on this tile that hasn't gone off? */
 function hasKnownPlate(actor, x, y) {
-    return actor.engine.isTileExplored(x, y) && actor.engine.entityManager.getActorsAt(x, y)
+    return actor.knowsTile(x, y) && actor.engine.entityManager.getActorsAt(x, y)
         .some(a => !a.isDead && a.type === 'pressure_plate'
             && !a.hasAttribute('hidden') && !a.hasAttribute('toggled'));
 }
@@ -194,7 +194,7 @@ function hasKnownPlate(actor, x, y) {
 /** Can the actor see fire, harmful gas or the like on this tile? */
 export function looksDangerous(actor, x, y) {
     const engine = actor.engine;
-    if (!engine.isTileVisible(x, y)) return false;
+    if (!actor.seesTile(x, y)) return false;
     if (actor.isHazardAt(x, y)) return true;
     return engine.entityManager.getActorsAt(x, y).some(other => {
         if (other === actor || other.isDead || other.hasAttribute('solid') || other.hasAttribute('hidden')) return false;
@@ -214,7 +214,7 @@ export function looksDangerous(actor, x, y) {
  */
 function routeChoices(actor) {
     const passable = routePassable(actor);
-    if (!actor.isPlayerCharacter()) return [passable];
+    if (!actor.playsAsHero()) return [passable];
     const isHere = (x, y) => x === actor.x && y === actor.y;
     const safe = (x, y) => passable(x, y) && (isHere(x, y) || !looksDangerous(actor, x, y));
     const careful = (x, y) => safe(x, y)
@@ -227,7 +227,7 @@ function routeChoices(actor) {
  * so being stuck, wards and its weapon's attack style all count.
  */
 function strike(actor, target) {
-    if (actor.isPlayerCharacter()) {
+    if (actor.playsAsHero()) {
         const result = actor.tryMove(target.x, target.y);
         return result.moved || result.actionTaken;
     }
@@ -955,7 +955,7 @@ export const BehaviorsAI = {
         if (dx > 1 || dy > 1 || actor.isCornerBlockedTo(attacker.x, attacker.y)) {
             // Attacker not adjacent, or round a wall corner: close in instead.
             // A self-playing player drops it once it's out of sight or reach.
-            if (actor.isPlayerCharacter()) {
+            if (actor.playsAsHero()) {
                 if (actor.canSeeTarget(attacker) && followRoute(actor, attacker.x, attacker.y)?.actionTaken) return true;
                 actor._lastAttacker = null;
                 return false;
@@ -1016,7 +1016,7 @@ export const BehaviorsAI = {
 
         let nearest = null;
         let nearestDist = Infinity;
-        const selfPlaying = actor.isPlayerCharacter();
+        const selfPlaying = actor.playsAsHero();
 
         for (const item of entityManager.items) {
             if (item.isDead) continue;
@@ -1084,14 +1084,14 @@ export const BehaviorsAI = {
         // Only steer toward items this actor could actually pick up. An actor with
         // no `inventory` (a kobold) or a full pack would otherwise walk up to an
         // item, fail the pickup, and stand beside it forever.
-        const selfPlaying = actor.isPlayerCharacter();
+        const selfPlaying = actor.playsAsHero();
         const isExplored = (x, y) => visited.has(`${x},${y}`) || givenUp.has(`${x},${y}`)
             || (selfPlaying && hasStairway(actor, x, y));
         const wantsItem = (item) => actor.hasRoomFor(item) && item.hasAttribute('pickupable')
             && !givenUp.has(`${item.x},${item.y}`);
         // A player character has to see an item; other creatures sense those nearby.
         const noticesItem = (item) => (selfPlaying
-            ? engine.isTileVisible(item.x, item.y)
+            ? actor.seesTile(item.x, item.y)
             : getChebyshevDistance(actor.x, actor.y, item.x, item.y) <= visionRange);
 
         let target = null;
@@ -1180,6 +1180,11 @@ export const BehaviorsAI = {
         if (bestActor) {
             // moveToward the quarry's tile; when adjacent, tryMove's attack-on-bump
             // bites it (kills over repeated turns). Same mechanism as pursue_target.
+            // An omniscient hunter's quarry may be behind doors, which moveToward
+            // takes for walls.
+            if (actor.hasAttribute('omniscient')) {
+                return !!followRoute(actor, bestActor.x, bestActor.y)?.actionTaken;
+            }
             return actor.moveToward(bestActor.x, bestActor.y);
         }
 

@@ -13,7 +13,7 @@
   },
   "mechanics": {
     "fog_of_war": true,
-    "visibility": "light_sources"
+    "visibility": "dark"
   },
   "traps": {
     "min": 0,

@@ -11,6 +11,14 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Mud Room.** A new prototype where you play a dungeon resident who looks after a grave: sweep up dust, pray for points, burn incense to hold off grave robbers, and keep out of the way of the heroes passing through. There's no win, and the run ends when you or the headstone do.
+- **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.
+- **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes, a nest can send rats and a headstone can gather dust. Heroes who leave by the stairs can come back. The actor editor has a section for it.
+- **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, `use_requires` limits where an item can be used, and `use_cooldown` sets the turns between uses. The item editor's "Use On" builds all of it.
+- **Hotkeys for a prototype's own items.** A `use:<verb>` action in a prototype's `keybindings.json` uses the carried item with that `use_verb`. In Mud Room, `w` sweeps and `p` prays.
+- **Losing and score.** `loss_conditions` ends the run when something dies, and `score_label` shows a score and the best so far.
+- **Choose what fungus grows.** `fungus` takes `kinds`, a weighted list of actors and items, in prototypes and biomes.
+- **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
 - **Heroes can finish a dungeon.** The `hero` personality now relights torches, picks fights it expects to win, drinks potions when hurt, eats when a stat like nutrition runs low, changes into better armor, stops now and then to search for traps, uses wands, staffs and scrolls (trying out unidentified ones), and takes stairs down and back out with the goal item. Monsters treat it as the player, and it plays by the same rules as one.
 - **Prototypes that play themselves.** Guided mode can make an automated hero as the player, and that hero can win the game and open condition locks, which only a controlled player could before.
@@ -25,6 +33,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **Sight belongs to the actor.** `visibility` is now `everything`, `in_view` or `dark`, and the player's `glow` replaces `own_glow`, `light_sources` and `player_light_radius`. `dark_vision` now shows a player unlit places dimly, and `omniscient` shows an actor everything; older prototypes are converted when read.
+- **Digging with nothing in reach is free.** Using a digging tool with nothing to dig, or cancelling, no longer costs a turn.
 - **The catalog names what you've found.** Each item category lists its found items, with their icons, under the count. Weapons, armor and food now count once picked up, and rings and wands once identified; before, most of these never counted. Prototypes with no `item_catalog` list what's been found without a count.
 - **Stat `thresholds`.** One list of levels, high or low, replaces an actor stat's `warnings` and `condition_state`. Older prototypes and saves are converted when read.
 - **Confused heroes wait.** An automated hero now stands still while confused unless it's being attacked. Any personality can do the same with `waits_when_confused`.
@@ -48,6 +58,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **`proper_named` is respected in combat and pickup messages.** They ignored the attribute and said "The Rodney misses"; now they say "Rodney misses".
 - **Starving works however food runs out.** A player whose last nutrition went to healing or nausea never starved, and warnings could be skipped the same way.
 - **The actor editor keeps stat warnings and states.** Saving an actor used to drop them, along with a starting value of 0.
 - **Stairs no longer block the way.** Randomly placed stairs now stay out of corridors and room mouths, where a sealed exit could wall off part of the floor.

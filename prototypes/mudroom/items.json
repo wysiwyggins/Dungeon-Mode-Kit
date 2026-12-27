@@ -11,7 +11,22 @@
       "flammable": true,
       "weapon": true,
       "use_verb": "sweep",
-      "use_sound": "scrub2"
+      "use_sound": "scrub2",
+      "description": "A bundle of twigs on a stick. Good for dust, and not much good for anything else.",
+      "use_effect": {
+        "adjacent": [
+          "dust"
+        ],
+        "target_effect": {
+          "destroy": true
+        }
+      },
+      "use_description": "You sweep up the dust.",
+      "collision_effect": {
+        "health": -3
+      },
+      "collision_sound": "hit",
+      "collision_description": "[actor_name] whacks [attacked_actor_name] with [a-an] [weapon_name]!"
     }
   },
   "hassock": {
@@ -21,7 +36,36 @@
     "attributes": {
       "pickupable": true,
       "flammable": true,
-      "use_verb": "kneel"
+      "use_verb": "kneel",
+      "visible": true,
+      "description": "A cushion for kneeling on.",
+      "use_effect": {
+        "score": 1
+      },
+      "use_requires": {
+        "near": "headstone",
+        "radius": 1,
+        "optional": true,
+        "message": "There is no grave here to hear it.",
+        "without": "dust",
+        "without_radius": 2,
+        "without_message": "The grave is dusty, so it doesn't count. Sweep it first."
+      },
+      "use_cooldown": 10,
+      "use_cooldown_message": "You have only just prayed. Let the quiet settle.",
+      "use_description": "[prayers.for_the_dead]"
+    }
+  },
+  "edible_fungus": {
+    "type": "food",
+    "name": "pale mushrooms",
+    "tileIndex": "THREE_MUSHROOM_CAPS",
+    "tint": "#e8dcc0",
+    "attributes": {
+      "description": "They grow where it is damp and quiet. They taste of nothing much.",
+      "use_effect": {
+        "nutrition": 40
+      }
     }
   }
 }

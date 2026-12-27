@@ -117,6 +117,28 @@ function toggleLine(label, checked, onToggle, tip) {
     return lbl;
 }
 
+// Settings taken out by a toggle, so turning it back on restores them.
+const switchedOff = new WeakMap();
+
+/** Remove a toggle's settings from `obj`, keeping them for switchOn. */
+function switchOff(obj, ...keys) {
+    const kept = { ...switchedOff.get(obj) };
+    for (const key of keys) {
+        if (key in obj) kept[key] = obj[key];
+        delete obj[key];
+    }
+    switchedOff.set(obj, kept);
+}
+
+/** Put back what switchOff removed, or `defaults` the first time. */
+function switchOn(obj, defaults, ...otherKeys) {
+    const kept = switchedOff.get(obj) || {};
+    for (const key of [...Object.keys(defaults), ...otherKeys]) {
+        const value = kept[key] ?? defaults[key];
+        if (value !== undefined) obj[key] = value;
+    }
+}
+
 function selectRow(label, obj, key, options, opts = {}) {
     const sel = el('select', {});
     const blank = opts.allowBlank !== false;

@@ -317,7 +317,7 @@
             <summary>Use Effect</summary>
             <div class="section-body">
                 <div class="hint">
-                    Items with a <b>use_verb</b> appear in the Use menu. Pick a named action, or describe what happens to the user and the creatures nearby.
+                    Items with a <b>use_verb</b> appear in the Use menu. It can act on whoever uses it, act on something beside them, or do one of the built-in actions.
                     Set <b>consumable</b> in Attributes to destroy the item after use. Set <b>deferred</b> when the player must pick a target before the effect fires.
                 </div>
                 <div class="field-row">
@@ -326,15 +326,47 @@
                 </div>
 
                 <!-- An item's use_effect is EITHER a named action (a string) OR an object of
-                     stat changes and states. The action list is built from core/use-actions.js,
+                     stat changes and states, for the user and perhaps something adjacent. The action list is built from core/use-actions.js,
                      the engine's own registry, so it can't fall behind executeItemEffect. -->
                 <div class="field-row">
+                    <label>Use On</label>
+                    <select id="f-use_on">
+                        <option value="user">the user</option>
+                        <option value="adjacent">something next to the user</option>
+                        <option value="action">— a built-in action —</option>
+                    </select>
+                </div>
+                <div class="field-row" id="use-action-row">
                     <label>Action</label>
                     <select id="f-use_effect_string">
                         <option value="">— none: use the fields below —</option>
                     </select>
                 </div>
                 <div class="hint" id="use-action-hint"></div>
+
+                <div id="use-adjacent-fields">
+                    <div class="sub-section-title space-above">What it works on</div>
+                    <div class="hint">Actors, or types of actor. The player picks one within a tile, and using it with nothing in reach costs no turn.</div>
+                    <div id="use-adjacent-list" class="dynamic-list"></div>
+                    <button class="add-btn" id="btn-add-use-adjacent">+ Add Actor or Type</button>
+
+                    <div class="sub-section-title space-above">What happens to it</div>
+                    <div class="field-row">
+                        <label class="label-auto"><input type="checkbox" id="f-ut-destroy"> It's destroyed</label>
+                    </div>
+                    <div id="use-target-fields">
+                        <div id="use-target-stat-list" class="dynamic-list"></div>
+                        <button class="add-btn" id="btn-add-use-target-stat">+ Add Stat Change</button>
+                        <div class="field-row space-above">
+                            <label>Apply State</label>
+                            <input type="text" id="f-ut-apply_state">
+                        </div>
+                        <div class="field-row">
+                            <label>State Duration</label>
+                            <input type="number" id="f-ut-apply_duration" min="1" placeholder="the state's own">
+                        </div>
+                    </div>
+                </div>
 
                 <div id="use-object-fields">
                     <div class="sub-section-title space-above">On the user</div>
@@ -376,6 +408,44 @@
                 <div class="field-row">
                     <label class="label-auto"><input type="checkbox" id="f-deferred"> Deferred (player picks target first)</label>
                 </div>
+
+                <details class="sub-collapsible" id="use-requires-section">
+                    <summary>When it can be used</summary>
+                    <div class="sub-section-title space-above">Only near</div>
+                    <div id="use-near-list" class="dynamic-list"></div>
+                    <button class="add-btn" id="btn-add-use-near">+ Add Actor or Type</button>
+                    <div class="field-row space-above">
+                        <label>Within (tiles)</label>
+                        <input type="number" id="f-ur-radius" min="0" placeholder="1">
+                    </div>
+                    <div class="field-row">
+                        <label>Otherwise Say</label>
+                        <input type="text" id="f-ur-message" placeholder="You can't do that here.">
+                    </div>
+                    <div class="sub-section-title space-above">Not near</div>
+                    <div id="use-without-list" class="dynamic-list"></div>
+                    <button class="add-btn" id="btn-add-use-without">+ Add Actor or Type</button>
+                    <div class="field-row space-above">
+                        <label>Within (tiles)</label>
+                        <input type="number" id="f-ur-without_radius" min="0" placeholder="same">
+                    </div>
+                    <div class="field-row">
+                        <label>Otherwise Say</label>
+                        <input type="text" id="f-ur-without_message" placeholder="Something is in the way.">
+                    </div>
+                    <div class="field-row space-above">
+                        <label class="label-auto" title="It can be used anywhere, taking a turn and saying the same things, but does nothing where the rules above aren't met."><input type="checkbox" id="f-ur-optional"> Elsewhere, allow it but with no effect</label>
+                    </div>
+                    <div class="sub-section-title space-above">Wait between uses</div>
+                    <div class="field-row">
+                        <label>Turns</label>
+                        <input type="number" id="f-use_cooldown" min="0" placeholder="0">
+                    </div>
+                    <div class="field-row">
+                        <label>Too Soon</label>
+                        <input type="text" id="f-use_cooldown_message" placeholder="It's too soon to do that again.">
+                    </div>
+                </details>
 
                 <!-- Targeted spell sub-section -->
                 <div class="conditional-section" id="targeted-spell-section">
@@ -591,6 +661,7 @@ const CAPABILITIES = {
         'breaks_into', 'explode_sound', 'explosion_radius', 'breakable', 'explosive'] },
     equipment: { label: 'Equipment', keys: ['wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range', 'weapon'] },
     use: { label: 'Use Effect', keys: ['use_verb', 'use_effect', 'use_sound', 'use_ceremony', 'deferred',
+        'use_requires', 'use_cooldown', 'use_cooldown_message',
         'spell', 'charge_stat', 'uses'], topKeys: ['use_description'] },
     light: { label: 'Light Source', keys: ['light_source', 'light_cone', 'burns_out_item', 'burnout_message'] },
     pool: { label: 'Random Type Pool', topKeys: ['random_type'] },
@@ -1039,10 +1110,17 @@ function updateConditionalSections() {
     const inheritedEffect = typeof typeAttrs.use_effect === 'string' ? typeAttrs.use_effect : null;
     sel.options[0].textContent = inheritedEffect
         ? `— inherit from type: ${inheritedEffect} —`
-        : '— none (use object below) —';
-    const effectStr = sel.value || (readUseObject() ? '' : inheritedEffect);
-    // The fields below are the object form, so they mean nothing once an action is chosen.
-    document.getElementById('use-object-fields').style.display = effectStr ? 'none' : '';
+        : '— pick one —';
+    // The three forms can't be combined, so only the chosen one's fields show.
+    const useOn = document.getElementById('f-use_on').value;
+    const showIf = (id, shown) => { document.getElementById(id).style.display = shown ? '' : 'none'; };
+    showIf('use-action-row', useOn === 'action');
+    showIf('use-adjacent-fields', useOn === 'adjacent');
+    showIf('use-target-fields', !document.getElementById('f-ut-destroy').checked);
+    showIf('use-object-fields', useOn !== 'action');
+    // Fields left blank still leave the type's action in charge.
+    const effectStr = useOn === 'action' ? sel.value || inheritedEffect
+        : readUseObject() ? '' : inheritedEffect;
     updateUseActionHint(effectStr);
     // cast_spell (scrolls) names a spell too, but has no charges or aiming.
     const castsSpell = effectStr === 'targeted_spell' || effectStr === 'cast_spell';
@@ -1074,7 +1152,9 @@ function updateConditionalSections() {
 // attribute changes, apply_state and remove_all_states. Keys without a field
 // round-trip through "Other keys". Area effects are spells (cast_spell).
 
-const USE_OBJECT_TEXT_FIELDS = ['f-ue-apply_state', 'f-ue-apply_duration'];
+const USE_OBJECT_TEXT_FIELDS = ['f-ue-apply_state', 'f-ue-apply_duration', 'f-ut-apply_state', 'f-ut-apply_duration',
+    'f-ur-radius', 'f-ur-message', 'f-ur-without_radius', 'f-ur-without_message', 'f-use_cooldown', 'f-use_cooldown_message'];
+const USE_OBJECT_LISTS = ['use-stat-list', 'use-effect-list', 'use-adjacent-list', 'use-target-stat-list', 'use-near-list', 'use-without-list'];
 
 /** Fill the action dropdown from the engine's registry (core/use-actions.js). */
 function populateUseActions() {
@@ -1099,7 +1179,17 @@ function updateUseActionHint(actionName) {
 
 function populateUseObject(effect) {
     const val = (id, v) => { document.getElementById(id).value = v ?? ''; };
-    for (const [key, value] of Object.entries(effect)) {
+    const { adjacent, target_effect: targetEffect, ...onUser } = effect;
+    if (adjacent) {
+        document.getElementById('f-use_on').value = 'adjacent';
+        for (const name of [adjacent].flat()) addStringRow('use-adjacent-list', name, 'actor_or_type');
+        const { destroy, apply_state: applied, ...changes } = targetEffect || {};
+        document.getElementById('f-ut-destroy').checked = !!destroy;
+        val('f-ut-apply_state', applied?.state ?? applied);
+        val('f-ut-apply_duration', applied?.duration);
+        for (const [key, value] of Object.entries(changes)) addKVRow('use-target-stat-list', key, value);
+    }
+    for (const [key, value] of Object.entries(onUser)) {
         if (key === 'apply_state' && typeof value === 'string') {
             val('f-ue-apply_state', value);
         } else if (key === 'apply_state' && value && typeof value === 'object' && !Array.isArray(value)) {
@@ -1120,20 +1210,63 @@ function populateUseObject(effect) {
 function readUseObject() {
     const val = id => document.getElementById(id).value.trim();
     const num = id => { const n = parseFloat(val(id)); return isNaN(n) ? undefined : n; };
-    const effect = { ...(readKVList('use-stat-list') || {}) };
-    if (val('f-ue-apply_state')) {
-        const duration = num('f-ue-apply_duration');
-        effect.apply_state = duration === undefined ? val('f-ue-apply_state')
-            : { state: val('f-ue-apply_state'), duration };
+    const stateIn = (prefix) => {
+        const applied = val(prefix + '-apply_state');
+        const duration = num(prefix + '-apply_duration');
+        if (!applied) return {};
+        return { apply_state: duration === undefined ? applied : { state: applied, duration } };
+    };
+    const effect = {};
+    if (val('f-use_on') === 'adjacent') {
+        const adjacent = readStringList('use-adjacent-list');
+        if (adjacent.length) {
+            effect.adjacent = adjacent;
+            effect.target_effect = document.getElementById('f-ut-destroy').checked ? { destroy: true }
+                : { ...(readKVList('use-target-stat-list') || {}), ...stateIn('f-ut') };
+        }
     }
+    Object.assign(effect, readKVList('use-stat-list') || {}, stateIn('f-ue'));
     if (document.getElementById('f-ue-remove_all_states').checked) effect.remove_all_states = true;
     Object.assign(effect, readKVList('use-effect-list') || {});
     return Object.keys(effect).length ? effect : undefined;
 }
 
+/** Fill the "When it can be used" fields from an item's attributes. */
+function populateUseRequires(attrs) {
+    const { near, without, ...rest } = attrs.use_requires || {};
+    for (const name of [near].flat().filter(Boolean)) addStringRow('use-near-list', name, 'actor_or_type');
+    for (const name of [without].flat().filter(Boolean)) addStringRow('use-without-list', name, 'actor_or_type');
+    for (const key of ['radius', 'message', 'without_radius', 'without_message']) {
+        document.getElementById('f-ur-' + key).value = rest[key] ?? '';
+    }
+    document.getElementById('f-ur-optional').checked = !!rest.optional;
+    document.getElementById('f-use_cooldown').value = attrs.use_cooldown ?? '';
+    document.getElementById('f-use_cooldown_message').value = attrs.use_cooldown_message || '';
+    document.getElementById('use-requires-section').open = !!(attrs.use_requires || attrs.use_cooldown);
+}
+
+/** Write the "When it can be used" fields into `attrs`, leaving out what's blank. */
+function readUseRequires(attrs) {
+    const val = id => document.getElementById(id).value.trim();
+    const requires = {};
+    for (const [key, radius, message] of [['near', 'radius', 'message'], ['without', 'without_radius', 'without_message']]) {
+        const names = readStringList(`use-${key}-list`);
+        if (!names.length) continue;
+        requires[key] = names.length === 1 ? names[0] : names;
+        if (val('f-ur-' + radius)) requires[radius] = Number(val('f-ur-' + radius));
+        if (val('f-ur-' + message)) requires[message] = val('f-ur-' + message);
+    }
+    if (Object.keys(requires).length) {
+        if (document.getElementById('f-ur-optional').checked) requires.optional = true;
+        attrs.use_requires = requires;
+    }
+    if (Number(val('f-use_cooldown')) > 0) attrs.use_cooldown = Number(val('f-use_cooldown'));
+    if (val('f-use_cooldown_message')) attrs.use_cooldown_message = val('f-use_cooldown_message');
+}
+
 /** Stat-change keys suggest the stats and numeric attributes items already change. */
 function attachUseStatRefs() {
-    for (const inp of document.querySelectorAll('#use-stat-list .list-item input:first-child')) {
+    for (const inp of document.querySelectorAll('#use-stat-list .list-item input:first-child, #use-target-stat-list .list-item input:first-child')) {
         RefFields.attach(inp, 'use_stat');
     }
 }
@@ -1375,14 +1508,19 @@ function readKVList(containerId) {
     return Object.keys(obj).length ? obj : undefined;
 }
 
-function addStringRow(containerId, val) {
+/** The filled-in rows of an addStringRow list. */
+function readStringList(containerId) {
+    return [...document.querySelectorAll(`#${containerId} .list-item input`)].map(i => i.value.trim()).filter(Boolean);
+}
+
+function addStringRow(containerId, val, source = 'item') {
     const container = document.getElementById(containerId);
     const row = document.createElement('div');
     row.className = 'list-item';
     const inp = document.createElement('input');
     inp.type = 'text'; inp.value = val || '';
     inp.addEventListener('input', updatePreview);
-    RefFields.attach(inp, 'item');
+    RefFields.attach(inp, source);
     const btn = document.createElement('button');
     btn.className = 'remove-btn'; btn.textContent = 'x';
     btn.addEventListener('click', () => { row.remove(); updatePreview(); });
@@ -1606,10 +1744,12 @@ function clearForm() {
     document.getElementById('stats-list').innerHTML = '';
     document.getElementById('wear-effects-list').innerHTML = '';
     document.getElementById('requires-stat-list').innerHTML = '';
-    document.getElementById('use-effect-list').innerHTML = '';
-    document.getElementById('use-stat-list').innerHTML = '';
+    for (const id of USE_OBJECT_LISTS) document.getElementById(id).innerHTML = '';
     for (const id of USE_OBJECT_TEXT_FIELDS) document.getElementById(id).value = '';
     document.getElementById('f-ue-remove_all_states').checked = false;
+    for (const id of ['f-ut-destroy', 'f-ur-optional']) document.getElementById(id).checked = false;
+    document.getElementById('f-use_on').value = 'user';
+    document.getElementById('use-requires-section').open = false;
     document.getElementById('spell-effect-list').innerHTML = '';
     document.getElementById('pickup-effect-list').innerHTML = '';
     document.getElementById('random-type-list').innerHTML = '';
@@ -1796,8 +1936,14 @@ function populateForm(key, data) {
 
     // Use effect
     if (attrs.use_verb) document.getElementById('f-use_verb').value = attrs.use_verb;
+    populateUseRequires(attrs);
+    // An action the type supplies (a staff's) shows as one the item inherits.
+    if (!attrs.use_effect && typeof state.types?.[data.type]?.attributes?.use_effect === 'string') {
+        document.getElementById('f-use_on').value = 'action';
+    }
     if (attrs.use_effect) {
         if (typeof attrs.use_effect === 'string') {
+            document.getElementById('f-use_on').value = 'action';
             const sel = document.getElementById('f-use_effect_string');
             // An action the engine doesn't list still shows, flagged, rather than
             // silently reading as "none" and being dropped on save.
@@ -1864,6 +2010,7 @@ function populateForm(key, data) {
         'burst_into', 'burst_description',
         'wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range',
         'use_verb', 'use_effect', 'use_sound', 'use_ceremony',
+        'use_requires', 'use_cooldown', 'use_cooldown_message',
         'spell', 'charge_stat', 'uses', 'spell_range', 'spell_name', 'cast_sound',
         'spell_effect', 'projectile_tile', 'projectile_tint',
         'burns_out_item', 'burnout_message', 'break_sound', 'breaks_into',
@@ -2040,10 +2187,10 @@ function readForm() {
     // Use effect
     const uv = document.getElementById('f-use_verb').value.trim();
     if (uv) attrs.use_verb = uv;
-    const ues = document.getElementById('f-use_effect_string').value.trim();
-    const ueo = readUseObject();
-    if (ues) attrs.use_effect = ues;
-    else if (ueo) attrs.use_effect = ueo;
+    const use = document.getElementById('f-use_on').value === 'action'
+        ? document.getElementById('f-use_effect_string').value : readUseObject();
+    if (use) attrs.use_effect = use;
+    readUseRequires(attrs);
     const usound = document.getElementById('f-use_sound').value.trim();
     if (usound) attrs.use_sound = usound;
     if (document.getElementById('f-use_ceremony').checked) attrs.use_ceremony = true;
@@ -2500,6 +2647,13 @@ function initEventListeners() {
         addKVRow('use-stat-list', '', '');
         attachUseStatRefs();
     });
+    document.getElementById('btn-add-use-target-stat').addEventListener('click', () => {
+        addKVRow('use-target-stat-list', '', '');
+        attachUseStatRefs();
+    });
+    for (const list of ['use-adjacent', 'use-near', 'use-without']) {
+        document.getElementById('btn-add-' + list).addEventListener('click', () => addStringRow(list + '-list', '', 'actor_or_type'));
+    }
     document.getElementById('btn-add-spell-effect').addEventListener('click', () => addKVRow('spell-effect-list', '', ''));
     document.getElementById('btn-add-pickup-effect').addEventListener('click', () => addKVRow('pickup-effect-list', '', ''));
     document.getElementById('btn-add-random-type').addEventListener('click', () => addStringRow('random-type-list', ''));
@@ -2545,6 +2699,7 @@ const REF_FIELDS = {
     'f-use_verb': 'use_verb',
     'f-use_sound': 'sound',
     'f-ue-apply_state': 'state',
+    'f-ut-apply_state': 'state',
     'f-spell': 'spell',
     'f-charge_stat': 'stat',
     'f-cast_sound': 'sound',
@@ -2560,6 +2715,10 @@ function initRefFields() {
     const { keysOf, valuesInUse } = RefFields;
     RefFields.define('actor', { file: 'actors.json', names: () => keysOf(state.mergedActors),
         label: (k) => state.mergedActors[k]?.name });
+    RefFields.define('actor_or_type', { file: 'actors.json', noun: 'actor or type', names: () => [
+        ...keysOf(state.mergedActors),
+        ...new Set(Object.values(state.mergedActors || {}).map(d => d?.type).filter(Boolean)),
+    ], label: (k) => state.mergedActors[k]?.name });
     RefFields.define('state', { file: 'states.json', names: () => RefFields.actorStateKeysOf(state.mergedStates),
         label: (k) => state.mergedStates[k]?.name });
     RefFields.define('sound', { file: 'sounds.json', names: () => state.soundNames || [] });

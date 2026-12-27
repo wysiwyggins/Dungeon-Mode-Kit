@@ -153,6 +153,7 @@ export const DungeonEngineStairways = {
                 else if (this.isExitWinFloor(this.currentFloor)) this.useExitWin();
             } else {
                 console.log(`No ${direction === 'down' ? 'next' : 'previous'} level configured`);
+                this.refuseStairs();
             }
             return;
         }
@@ -181,8 +182,17 @@ export const DungeonEngineStairways = {
                 // dungeon's floor-1 escape exit stays solid/locked, so it's bumped (see
                 // the locked-stairway path), never walked onto, and never reaches here.
                 this.triggerGameWin();
+            } else {
+                this.refuseStairs();
             }
+        } else {
+            this.refuseStairs();
         }
+    },
+
+    /** Stairs that others come and go by, but that lead nowhere for the player. */
+    refuseStairs() {
+        if (this.stairsSpawnMobs()) this.inputManager?.showMessage('These stairs lead nowhere you can go.');
     },
 
     /**
@@ -578,7 +588,7 @@ export const DungeonEngineStairways = {
         // (locked) escape exit, so we fall through and spawn it.
         const isTopFloor = this.getTotalFloors() <= 1 || this.currentFloor === 1;
         const escapeExit = this.isEscapeExitFloor(this.currentFloor);
-        if (isTopFloor && !this.currentPrototype.config.previous_level && !escapeExit) {
+        if (isTopFloor && !this.currentPrototype.config.previous_level && !escapeExit && !this.stairsSpawnMobs()) {
             return;
         }
 

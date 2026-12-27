@@ -215,6 +215,7 @@
                     <div class="attr-group-body">
                         <div class="checkbox-grid"></div>
                         <div class="typed-attrs"></div>
+                        <span class="hint" data-typical="accuracy,defense,strength"></span>
                         <div class="attr-group-extra">
                             <div class="sub-section-title" title="player_kill_sets: prototype or level variables (prototype.json variables) to set when the player kills or breaks this actor. Variables the current floor doesn't declare are skipped, so one definition can serve every floor.">Player Kill Sets Variables</div>
                             <div id="player-kill-sets-list" class="dynamic-list"></div>
@@ -352,6 +353,7 @@
             <summary>Stats</summary>
             <div class="section-body">
                 <span class="hint">Numbers that go up and down, like health, thirst or heat. Stats change over time only on actors that take turns.</span>
+                <span class="hint" data-typical="health"></span>
                 <div id="stats-list"></div>
                 <button class="add-btn" id="btn-add-stat">+ Add Stat</button>
 
@@ -521,6 +523,80 @@
             </div>
         </details>
 
+        <!-- Spawn Mobs -->
+        <details class="section" id="spawn-mobs-section">
+            <summary>Spawn Mobs</summary>
+            <div class="section-body">
+                <span class="hint">Creatures, things and items this actor brings in while the game is played: heroes from a stairway, rats from a nest, dust around a headstone. It stops when this actor is destroyed.</span>
+                <div id="spawn-mobs-list"></div>
+                <button class="add-btn" id="btn-add-spawn-mob">+ Add Mob</button>
+
+                <!-- One row of spawn_mobs (scripts/spawn-mobs-form.js) -->
+                <template id="spawn-mob-card">
+                    <div class="sub-section">
+                        <div class="field-row">
+                            <label>Spawns</label>
+                            <select data-mob="kind">
+                                <option value="actor">an actor</option>
+                                <option value="item">an item</option>
+                            </select>
+                            <button class="remove-btn" data-mob="remove" title="Remove mob">x</button>
+                        </div>
+                        <div class="field-row" data-mob="actor-row">
+                            <label>Actor</label>
+                            <input type="text" data-mob="actor">
+                        </div>
+                        <div class="field-row" data-mob="item-row">
+                            <label>Item</label>
+                            <input type="text" data-mob="item">
+                        </div>
+                        <div class="field-row">
+                            <label title="No more spawn while this many are on the floor">At most</label>
+                            <input type="number" data-mob="max" min="1" placeholder="1">
+                        </div>
+                        <div class="field-row">
+                            <label title="How far away it can appear, in tiles and in sight. Blank: right here, or beside this actor if it's solid.">Within</label>
+                            <input type="number" data-mob="radius" min="0" placeholder="right here">
+                        </div>
+                        <div class="field-row">
+                            <label title="Turns between one and the next">Every</label>
+                            <input type="number" data-mob="every-min" min="1" placeholder="50">
+                            <label class="label-auto">to</label>
+                            <input type="number" data-mob="every-max" min="1" placeholder="100">
+                            <label class="label-auto">turns</label>
+                        </div>
+                        <div class="field-row">
+                            <label title="Turns before the first one. Blank: the same as the rest.">First after</label>
+                            <input type="number" data-mob="first-min" min="1" placeholder="same">
+                            <label class="label-auto">to</label>
+                            <input type="number" data-mob="first-max" min="1" placeholder="same">
+                            <label class="label-auto">turns</label>
+                        </div>
+                        <div class="field-row" data-mob="returns-toggle">
+                            <label class="label-auto" title="For actors that take stairs, such as ones with the hero personality"><input type="checkbox" data-mob="returns"> May come back after going down the stairs</label>
+                        </div>
+                        <div data-mob="returns-fields">
+                            <div class="field-row">
+                                <label>Away for</label>
+                                <input type="number" data-mob="away-min" min="1">
+                                <label class="label-auto">to</label>
+                                <input type="number" data-mob="away-max" min="1">
+                                <label class="label-auto">turns</label>
+                            </div>
+                            <div class="field-row">
+                                <label>Chance (%)</label>
+                                <input type="number" data-mob="return_chance" min="0" max="100">
+                            </div>
+                            <div class="field-row">
+                                <label title="An item it carries when it comes back">Returns with</label>
+                                <input type="text" data-mob="returns_with">
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
         <!-- Misc -->
         <details class="section">
             <summary>Misc</summary>
@@ -563,6 +639,7 @@
 <script src="scripts/tile-picker.js"></script>
 <script src="scripts/ref-fields.js"></script>
 <script src="scripts/stat-form.js"></script>
+<script src="scripts/spawn-mobs-form.js"></script>
 <script src="scripts/sound-preview.js"></script>
 <script src="scripts/color-picker.js"></script>
 <script src="scripts/effect-params.js"></script>
@@ -577,10 +654,10 @@ const TILE_DATA_PATH = '../data/static-tiles.json';
 // checkboxes, `typed` name TYPED_ATTRS entries. Each id matches a data-group shell
 // in the markup; 'core' is always shown, the rest collapse.
 const ATTR_GROUPS = [
-    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient'], typed: ['opaque','light_cone'] },
+    { id: 'core', bools: ['solid','visible','blocks_diagonal','hostile','sentient'], typed: ['opaque','blocks_gas','light_cone'] },
     { id: 'combat', bools: ['breakable','pushable','splits'],
-      typed: ['accuracy','defense','strength','remains','lode','lode_chance','split_min_health','chain_segment_type','provoked_variable','wants'] },
-    { id: 'movement', bools: ['flies','aquatic','web_immune','dark_vision','follows_thread','pack','conceals_when_submerged'], typed: [] },
+      typed: ['accuracy','defense','strength','faction','hunted','remains','lode','lode_chance','split_min_health','chain_segment_type','provoked_variable','wants'] },
+    { id: 'movement', bools: ['flies','aquatic','web_immune','dark_vision','omniscient','follows_thread','pack','conceals_when_submerged'], typed: ['glow'] },
     { id: 'terrain', bools: ['liquid','deep','hazard','flammable','ignites','platform','collapsible','consume_on_escape'],
       typed: ['conductive','damage_type','apply_state','entry_sound'] },
     { id: 'locks', bools: ['openable','lockable','locked','color_locked','gate'], typed: ['lock_color'] },
@@ -613,7 +690,8 @@ const BOOL_HINTS = {
     blocks_diagonal: 'No moving or melee diagonally past this actor\'s corner. Only counts while solid. Supplied by the terrain and doorway types.',
     breakable: 'Can be destroyed by attacks.',
     pushable: 'Can be pushed by collisions.',
-    dark_vision: 'AI ignores darkness for targeting.',
+    dark_vision: 'Sees without light. When you play this actor, dark places show dimly instead of black.',
+    omniscient: 'Knows the whole floor and sees every actor on it, whatever is in the way.',
     flies: 'Hovers above ground — grants the flying state (skips fall/drown/ground hazards).',
     pack: 'Spawns in clusters via random_actors.',
     follows_thread: 'AI uses thread-following pathfinding.',
@@ -653,13 +731,17 @@ const BOOL_DEFAULTS = { solid: true, visible: true };
 const boolDefault = (attr) => BOOL_DEFAULTS[attr] === true;
 
 const TYPED_ATTRS = [
-    { key: 'accuracy', type: 'number', label: 'Accuracy', hint: 'Base hit chance (%). Formula: accuracy × 0.987^defense. Typical: 35-80. No accuracy = always hits.' },
-    { key: 'defense', type: 'number', label: 'Defense', hint: 'Each point reduces incoming hit chance by ~1.3%. Typical: 3-20.' },
-    { key: 'strength', type: 'number', label: 'Strength', hint: 'Melee damage when using "-{strength}" in collision_effect. Typical: 1-18.' },
+    { key: 'accuracy', type: 'number', label: 'Accuracy', hint: 'Base hit chance (%). Formula: accuracy × 0.987^defense. No accuracy = always hits.' },
+    { key: 'defense', type: 'number', label: 'Defense', hint: 'Each point reduces incoming hit chance by ~1.3%.' },
+    { key: 'strength', type: 'number', label: 'Strength', hint: 'Melee damage when using "-{strength}" in collision_effect.' },
+    { key: 'faction', type: 'text', ref: 'faction', label: 'Faction', hint: 'Actors in the same faction leave each other alone and fight the rest. Overrides the personality\'s faction.' },
+    { key: 'hunted', type: 'tribool', label: 'Hunted', hint: 'Whether hostile actors with no faction go after this one. Default: true for the player character, false for everyone else.' },
+    { key: 'glow', type: 'number', label: 'Glow (tiles)', hint: 'How far this actor lights its own surroundings when you play it on a dark level. Only you see it: it is not a light source. 0 or empty: no glow.' },
     { key: 'inventory', type: 'number', label: 'Inventory slots' },   // its field is in Carrying
     { key: 'lode_chance', type: 'number', label: 'Lode Chance (0-100)', hint: 'Percent chance to drop a lode item when broken. Requires breakable + lode.' },
     // Three-way: unset, true and false each mean something different, so a checkbox can't hold them.
     { key: 'opaque', type: 'tribool', label: 'Opaque', hint: 'Blocks line of sight for lighting/FOV. Default: solid actors block sight and others don\'t; true makes a non-solid actor block it (tall fungus), false lets sight through a solid one (a creature, a gate).' },
+    { key: 'blocks_gas', type: 'tribool', label: 'Blocks gas', hint: 'Default: solid things keep gas and smoke out of their tile, and creatures don\'t. false lets it drift around a solid one (a headstone, a fence).' },
     { key: 'light_cone', type: 'number', label: 'Light Cone', hint: 'Full cone width in degrees for a light_source; the light points the way the actor last moved. Empty for all-around light.' },
     { key: 'conductive', type: 'tribool', label: 'Conductive', hint: 'false: bolts stop at or bounce off it, as off a wall. Terrain and doorways supply false; true undoes that (a hedge). Unset: bolts pass through.' },
     { key: 'density', type: 'number', label: 'Density', hint: 'Gas with a density spreads puff to puff, each new puff one lower, creeping about this many tiles out.' },
@@ -703,6 +785,7 @@ let state = {
     entities: {},
     currentTiles: {},
     statedFlips: {},   // flips the actor states itself (the rest follow its type)
+    copiedLook: null,  // statedLook() as copyTypeLook left it
     baseTypes: {},
 };
 
@@ -855,6 +938,7 @@ async function loadPrototype() {
     populateAnimDropdowns();
     populateSpriteEffectSelect(document.getElementById('f-tint_effect'), state.mergedEffects);
     RefFields.refresh();
+    showTypicalValues();
 }
 
 // ---- Dropdowns ----
@@ -1356,6 +1440,78 @@ function applyInheritedLook() {
     }
 }
 
+/** The look the form states itself, in the shape copyTypeLook compares. */
+function statedLook() {
+    return JSON.stringify({
+        tiles: TILE_FIELDS.map(f => state.currentTiles[f] || null),
+        flips: FLIPS.map(f => state.statedFlips[f] ?? null),
+        tint: document.getElementById('f-tint-hex').value.trim(),
+    });
+}
+
+/**
+ * Give an actor with no tiles a starting look when its type is picked. Most types
+ * have no tiles of their own, so this copies those of an actor of the type. A copy
+ * that hasn't been edited is replaced when the type changes again.
+ */
+function copyTypeLook() {
+    const unedited = state.copiedLook && state.copiedLook === statedLook();
+    if (!unedited && TILE_FIELDS.some(f => state.currentTiles[f])) return;
+    if (unedited) {
+        state.currentTiles = {};
+        state.statedFlips = {};
+        for (const f of FLIPS) document.getElementById('f-' + f).checked = false;
+        document.getElementById('f-tint-hex').value = '';
+    }
+    state.copiedLook = null;
+
+    const type = document.getElementById('f-type').value;
+    if (!type || TILE_FIELDS.some(f => inheritedLook()[f])) return;
+    const own = document.getElementById('actor-key').value.trim();
+    const model = Object.entries(state.mergedActors).find(([key, def]) =>
+        key !== own && def.type === type && TILE_FIELDS.some(f => def[f]))?.[1];
+    if (!model) return;
+    for (const f of TILE_FIELDS) state.currentTiles[f] = model[f] || null;
+    for (const f of FLIPS) if (typeof model[f] === 'boolean') {
+        state.statedFlips[f] = model[f];
+        document.getElementById('f-' + f).checked = model[f];
+    }
+    const hex = document.getElementById('f-tint-hex');
+    if (model.tint && !hex.value.trim()) {
+        hex.value = model.tint;
+        document.getElementById('f-tint').value = model.tint;
+    }
+    state.copiedLook = statedLook();
+}
+
+// ---- Typical values ----
+
+/** One number an actor starts with, counting its type's attributes. */
+function startingValue(def, key) {
+    if (key === 'health') return def.stats?.health?.max ?? def.stats?.health;
+    return def.attributes?.[key] ?? state.types?.[def.type]?.attributes?.[key];
+}
+
+/** "health 8–30 (goblin 25, ogre 80)": the middle of the base game's creatures. */
+function describeTypical(key) {
+    const known = Object.entries(state.baseActors)
+        .filter(([, def]) => def.attributes?.sentient ?? state.types?.[def.type]?.attributes?.sentient)
+        .map(([id, def]) => [id, startingValue(def, key)])
+        .filter(([, v]) => typeof v === 'number' && v > 0)
+        .sort((a, b) => a[1] - b[1]);
+    if (!known.length) return '';
+    const at = (part) => known[Math.round((known.length - 1) * part)][1];
+    const examples = known.filter(([id]) => id === 'goblin' || id === 'ogre').map(([id, v]) => `${id} ${v}`);
+    return `${key} ${at(0.2)}–${at(0.8)}` + (examples.length ? ` (${examples.join(', ')})` : '');
+}
+
+function showTypicalValues() {
+    for (const el of document.querySelectorAll('[data-typical]')) {
+        const known = el.dataset.typical.split(',').map(describeTypical).filter(Boolean);
+        el.textContent = known.length ? `Typical for a creature: ${known.join('; ')}.` : '';
+    }
+}
+
 function initTileSlots() {
     document.querySelectorAll('.tile-slot').forEach(slot => {
         slot.addEventListener('click', (e) => {
@@ -1593,6 +1749,10 @@ function initRefFields() {
         ...keysOf(state.entities),
     ], label: (k) => state.mergedItems[k]?.name || state.entities[k]?.name });
     RefFields.define('machine_id', { kind: 'label', names: () => valuesInUse(state.mergedActors, 'machine_id') });
+    RefFields.define('faction', { kind: 'label', names: () => [
+        ...valuesInUse(state.mergedActors, 'faction'),
+        ...valuesInUse(state.mergedPersonalities, 'faction'),
+    ] });
     RefFields.define('variable', { file: 'prototype.json variables', names: () => RefFields.variablesIn(state.protoConfig) });
     RefFields.define('item_or_type', { file: 'items.json', noun: 'item or type', names: () => [
         ...keysOf(state.mergedItems),
@@ -1964,6 +2124,7 @@ function clearForm() {
     document.getElementById('f-sideOffset-dy').value = '0';
     FLIPS.forEach(id => { document.getElementById('f-' + id).checked = false; });
     state.statedFlips = {};
+    state.copiedLook = null;
     document.getElementById('f-tint').value = '#ffffff';
     document.getElementById('f-tint-hex').value = '';
     document.getElementById('f-tint_effect').value = '';
@@ -1983,6 +2144,7 @@ function clearForm() {
     }
     document.getElementById('custom-attrs').innerHTML = '';
     StatForm.clear();
+    SpawnMobsForm.clear();
     document.getElementById('innate-states-list').innerHTML = '';
     document.getElementById('default-items-list').innerHTML = '';
     document.getElementById('hunts-list').innerHTML = '';
@@ -2104,7 +2266,9 @@ function populateForm(key, data) {
     // Root-level fields some older actors put inside attributes. They load from
     // either place and save at root, where the engine reads them.
     const ROOT_FIELDS_IN_ATTRS = ['collision_description', 'death_sound', 'vision_range', 'flying'];
-    const knownKeys = new Set([...BOOL_ATTRS, ...TYPED_ATTRS.map(t => t.key), 'hunts', 'seeks', 'search_radius', 'unlock_conditions', 'unlock_message', 'player_kill_sets', ...ROOT_FIELDS_IN_ATTRS]);
+    const knownKeys = new Set([...BOOL_ATTRS, ...TYPED_ATTRS.map(t => t.key), 'hunts', 'seeks', 'search_radius', 'unlock_conditions', 'unlock_message', 'player_kill_sets', 'spawn_mobs', ...ROOT_FIELDS_IN_ATTRS]);
+    for (const row of [attrs.spawn_mobs].flat().filter(Boolean)) SpawnMobsForm.add(row);
+    document.getElementById('spawn-mobs-section').open = !!attrs.spawn_mobs;
     if (attrs.player_kill_sets && typeof attrs.player_kill_sets === 'object') {
         for (const [name, value] of Object.entries(attrs.player_kill_sets)) addPlayerKillSetRow(name, value);
     }
@@ -2371,6 +2535,8 @@ function readForm() {
     if (unlockConds.length) attrs.unlock_conditions = unlockConds;
     const killSets = readPlayerKillSets();
     if (Object.keys(killSets).length) attrs.player_kill_sets = killSets;
+    const spawnMobs = SpawnMobsForm.read();
+    if (spawnMobs) attrs.spawn_mobs = spawnMobs;
     const unlockMsg = document.getElementById('f-unlock_message').value.trim();
     if (unlockMsg) attrs.unlock_message = unlockMsg;
     if (Object.keys(attrs).length) obj.attributes = attrs;
@@ -2556,6 +2722,8 @@ function openLinkedActor() {
 
 function initEventListeners() {
     StatForm.init({ list: document.getElementById('stats-list'), attributes: numberAttributes, onChange: updatePreview });
+    SpawnMobsForm.init({ list: document.getElementById('spawn-mobs-list'), onChange: updatePreview });
+    document.getElementById('btn-add-spawn-mob').addEventListener('click', () => { SpawnMobsForm.add(); updatePreview(); });
     // Prototype change. A different prototype has a different set of actors,
     // so the open tabs close (asking first if any have unsaved edits; cancel
     // keeps the old prototype).
@@ -2581,6 +2749,7 @@ function initEventListeners() {
     // Randomize appearance
     document.getElementById('f-type').addEventListener('change', () => {
         updateTypeHint();
+        copyTypeLook();
         applyInheritedLook();
         updatePreview();
     });

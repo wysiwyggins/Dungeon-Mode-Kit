@@ -112,6 +112,46 @@ export const DungeonEngineProgression = {
         this.triggerGameWin();
     },
 
+    /**
+     * End the run if a death meets one of the prototype's `loss_conditions`: the
+     * player dies too, after `loss_message`. A `killed:` condition only counts when
+     * it's one of those that just died, so a floor that never had any isn't lost.
+     * @param {Actor} dead - Who or what just died
+     */
+    maybeTriggerGameLoss(dead) {
+        const config = this.currentPrototype?.config;
+        const player = this.entityManager?.player;
+        const conditions = config?.loss_conditions;
+        if (!Array.isArray(conditions) || !this.gameplayStarted || this.gameOver || !player || player.isDead) return;
+        const isLost = conditions.some(condition => {
+            if (typeof condition === 'string' && condition.startsWith('killed:')
+                && condition !== `killed:${dead.type}`) return false;
+            return this.checkWinCondition(condition, player);
+        });
+        if (!isLost) return;
+        if (config.loss_message) this.inputManager?.showMessage(config.loss_message, { style: 'danger' });
+        player.die();
+    },
+
+    /**
+     * For a prototype with a `score_label`, how the run that just ended went, against
+     * the best one in this browser: "5 prayers. Your best is 9." Otherwise ''.
+     */
+    finalScoreLine(player) {
+        const label = this.currentPrototype?.config?.score_label;
+        if (!label) return '';
+        const score = player.getAttribute('score') || 0;
+        const key = `dmk.best.${this.currentPrototype.name}`;
+        let best = 0;
+        // Storage can be switched off, as in some embedded pages.
+        try {
+            best = Number(localStorage.getItem(key)) || 0;
+            if (score > best) localStorage.setItem(key, String(score));
+        } catch { /* the score still shows, without a best */ }
+        const comparison = score > best ? ' A new best!' : best > 0 ? ` Your best is ${best}.` : '';
+        return `${score} ${label}.${comparison} \n `;
+    },
+
     /** Does the current floor have a down-stairway or portal leading on? */
     hasOnwardExit() {
         return (this.entityManager?.actors || []).some(a =>

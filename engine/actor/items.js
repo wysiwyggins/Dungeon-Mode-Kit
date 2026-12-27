@@ -3,7 +3,7 @@
  * equipping/unequipping, degrading, and using items (executeItemEffect).
  */
 
-import { getLinePath } from '../../core/pathfinding.js';
+import { getChebyshevDistance, getLinePath } from '../../core/pathfinding.js';
 import { isAreaSpell, spellFromItem } from '../../core/spells.js';
 import { Actor } from './actor.js';
 import { Item } from '../item.js';
@@ -765,7 +765,8 @@ export const ActorItems = {
 
     /**
      * Why this actor can't use `item` right now, or null if it can. A state with
-     * `cannot_read` (blinded) blocks anything whose use_verb is "Read".
+     * `cannot_read` (blinded) blocks anything whose use_verb is "Read". So do an
+     * unmet `use_requires`, unless it's `optional`, and a `use_cooldown` still running.
      * @param {Item} item
      * @returns {string|null} Message explaining the refusal
      */
@@ -774,6 +775,30 @@ export const ActorItems = {
             return this.isPlayerControlled()
                 ? "You can't see to read!"
                 : `${this.getNameWithArticle(true)} can't see to read.`;
+        }
+        const unmet = this.getUnmetUseRequirement(item);
+        // Used without its effect, an optional one doesn't have to wait either.
+        if (unmet) return item.getAttribute('use_requires').optional ? null : unmet;
+        if (item?.getAttribute('cooldown_left') > 0) {
+            return item.getAttribute('use_cooldown_message') || "It's too soon to do that again.";
+        }
+        return null;
+    },
+
+    /**
+     * What an item's `use_requires` says when it isn't met, or null: something has to
+     * be near (`near`, `radius`), or mustn't be (`without`, `without_radius`).
+     */
+    getUnmetUseRequirement(item) {
+        const requires = item?.getAttribute('use_requires');
+        if (!requires) return null;
+        const em = this.engine.entityManager;
+        const { near, without, radius = 1, without_radius = radius } = requires;
+        if (near && !em.isNear(near, this.x, this.y, radius)) {
+            return requires.message || "You can't do that here.";
+        }
+        if (without && em.isNear(without, this.x, this.y, without_radius)) {
+            return requires.without_message || requires.message || 'Something is in the way.';
         }
         return null;
     },
@@ -805,6 +830,18 @@ export const ActorItems = {
             return false;
         }
 
+        // An `optional` requirement that isn't met: go through the motions, to no effect.
+        const unmet = this.getUnmetUseRequirement(item);
+        if (unmet) {
+            if (this.isPlayerControlled()) {
+                this.engine.playSound(item.getAttribute('use_sound') || 'tone1');
+                for (const message of [item.getUseDescription(), unmet]) {
+                    if (message) this.engine.inputManager?.showMessage(message);
+                }
+            }
+            return true;
+        }
+
         const useEffect = item.getAttribute('use_effect');
 
         // Drink-at-self: some potions have no drinkable effect of their own and
@@ -830,7 +867,7 @@ export const ActorItems = {
 
         // Use ceremony — data-driven dramatic effect before item activation
         const ceremonySetting = item.getAttribute('use_ceremony');
-        if (this.isPlayerControlled() && ceremonySetting) {
+        if (this.isPlayerControlled() && ceremonySetting && !useEffect?.adjacent) {
             const ceremony = typeof ceremonySetting === 'object' ? ceremonySetting : {};
             this._scrollCeremonyActive = true;
             this.engine.turnEngine?.lock();
@@ -865,6 +902,17 @@ export const ActorItems = {
             return true;
         }
 
+        // Acting on something adjacent: once it's picked, applyItemToAdjacent does the rest.
+        if (useEffect?.adjacent) {
+            if (this.isPlayerControlled()) {
+                this.engine.interfaceManager?.enterAdjacentUseMode(item, this, useEffect);
+                return true;
+            }
+            const target = this.engine.entityManager.entities.find(e => !e.isDead
+                && getChebyshevDistance(this.x, this.y, e.x, e.y) <= 1 && this.isAdjacentUseTarget(useEffect, e));
+            return !!target && this.applyItemToAdjacent(item, useEffect, target);
+        }
+
         // Play use sound if this is the player
         if (this.isPlayerControlled()) {
             const useSound = item.getAttribute('use_sound') || 'tone1';
@@ -889,6 +937,36 @@ export const ActorItems = {
 
         this._completeItemUse(item, success);
         return success;
+    },
+
+    /** Whether an item's `use_effect` can act on this: `adjacent` names it by id or type. */
+    isAdjacentUseTarget(effect, target) {
+        const names = [].concat(effect.adjacent);
+        if (target === this || target instanceof Item || target.hasAttribute('hidden')) return false;
+        return target.matchesActorType ? target.matchesActorType(names) : names.includes(target.type);
+    },
+
+    /**
+     * Use an item on something beside this actor. `target_effect` is what happens to
+     * it: `destroy`, or the same stat changes and states a use_effect can have. The
+     * effect's other keys happen to the user.
+     * @returns {boolean} True, since the turn is spent
+     */
+    applyItemToAdjacent(item, effect, target) {
+        const { adjacent: _adjacent, target_effect: targetEffect = {}, ...ownEffect } = effect;
+        const { destroy, ...changes } = targetEffect;
+        if (this.isPlayerControlled()) this.engine.playSound(item.getAttribute('use_sound') || 'tone1');
+        if (Object.keys(changes).length > 0) {
+            target._lastAttacker = this;
+            target.executeItemEffect?.(item, changes);
+        }
+        if (destroy && !target.isDead) {
+            target._killedBy = this;
+            target.die();
+        }
+        if (Object.keys(ownEffect).length > 0) this.executeItemEffect(item, ownEffect);
+        this._completeItemUse(item, true);
+        return true;
     },
 
     /** Whether a staff or wand has a charge to spend. Anything without charges always does. */
@@ -1005,6 +1083,10 @@ export const ActorItems = {
     },
 
     _completeItemUse(item, success) {
+        // processInventoryItemStats counts this down.
+        const cooldown = item.getAttribute('use_cooldown');
+        if (success && cooldown > 0) item.setAttribute('cooldown_left', cooldown);
+
         if (success && item.hasAttribute('consumable')) {
             this.consumeItem(item);
             console.log(`${item.name} was consumed`);
@@ -1180,6 +1262,8 @@ export const ActorItems = {
                 // Brogue's potion of detect magic: sense the polarity of every item on
                 // this level (lying on the floor or carried by a creature) and in the
                 // pack. Detected items show a red/blue eye in the pack and on the map.
+                // It marks items on screen, which only means something for the viewpoint.
+                if (!this.isViewpoint()) return true;
                 const em = this.engine.entityManager;
                 let onLevel = false;
                 let inPack = false;
@@ -1212,6 +1296,10 @@ export const ActorItems = {
             }
 
             case 'reveal_map': {
+                if (!this.isViewpoint()) {
+                    this._mappedFloor = this.engine.currentFloor;
+                    return true;
+                }
                 // Mark the floor mapped: this is a lasting reveal of this level, not a
                 // timed sense, so it persists across leaving and returning (see
                 // saveFloorState/restoreFloor) and drives the machine-link overlay.
@@ -1375,7 +1463,7 @@ export const ActorItems = {
             }
 
             case 'dig': {
-                this.engine.interfaceManager?.enterDigDirectionMode(item, this);
+                this.engine.interfaceManager?.enterDigMode(item, this);
                 return true;
             }
 

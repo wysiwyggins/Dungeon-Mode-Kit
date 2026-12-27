@@ -171,6 +171,23 @@ export class Entity {
     }
 
     /**
+     * Whether this creature is bound by a player's rules on its own turns: it goes by
+     * what it has seen, steps onto items and bumps to attack. True of any player
+     * character, and of any actor whose personality sets `player_rules` (`hero`).
+     */
+    playsAsHero() {
+        return this.isPlayerCharacter() || !!this.personality?.data?.player_rules;
+    }
+
+    /**
+     * Whether creatures with no faction go after this one. That's the player
+     * character unless the `hunted` attribute says otherwise.
+     */
+    isHunted() {
+        return !!(this.getAttribute('hunted') ?? this.isPlayerCharacter());
+    }
+
+    /**
      * Show a message to the player (only if this entity is player-controlled)
      * @param {string} message - The message to display
      */

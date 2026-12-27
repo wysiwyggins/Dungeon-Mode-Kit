@@ -584,8 +584,8 @@ export class InputManager {
             return;
         }
 
-        // Check if in dig direction mode
-        if (this.engine.interfaceManager?.handleDigDirectionClick()) {
+        // Check if picking something adjacent
+        if (this.engine.interfaceManager?.handleAdjacentClick()) {
             event.preventDefault();
             return;
         }
@@ -883,7 +883,7 @@ export class InputManager {
 
         // Don't show path if UI is open
         const ui = this.engine.interfaceManager;
-        if (ui?.inventoryMode || ui?.confirmDialog || ui?.throwMenuMode || ui?.equipmentMenuMode || ui?.identifyMode || ui?.spikeDirectionMode || ui?.digDirectionMode) {
+        if (ui?.inventoryMode || ui?.confirmDialog || ui?.throwMenuMode || ui?.equipmentMenuMode || ui?.identifyMode || ui?.spikeDirectionMode || ui?.adjacentMode) {
             renderer.hideWalkPath();
             return;
         }
@@ -2087,6 +2087,7 @@ export class InputManager {
             }
             return displayName;
         }
+        if (entity.hasAttribute?.('proper_named')) return displayName;
         const article = this.getIndefiniteArticle(displayName);
         return `${capitalize ? article.charAt(0).toUpperCase() + article.slice(1) : article} ${displayName}`;
     }
@@ -2183,8 +2184,8 @@ export class InputManager {
             return;
         }
 
-        // Check if dig direction mode wants to handle this key
-        if (this.engine.interfaceManager?.handleDigDirectionKey(event.key)) {
+        // Check if the adjacent target picker wants to handle this key
+        if (this.engine.interfaceManager?.handleAdjacentKey(event.key)) {
             event.preventDefault();
             return;
         }
@@ -2394,6 +2395,11 @@ export class InputManager {
             return;
         }
 
+        if (action.startsWith('use:')) {
+            this.useItemByVerb(player, action.slice('use:'.length));
+            return;
+        }
+
         // Handle other actions
         switch (action) {
             // Commit whatever is currently targeted. The aiming modes intercept this
@@ -2558,6 +2564,24 @@ export class InputManager {
         }
     }
 
+    /**
+     * `use:<verb>` in keybindings.json: use the carried item with that `use_verb`,
+     * asking which only if there are several. Lets a prototype give its own items hotkeys.
+     */
+    useItemByVerb(player, verb) {
+        const im = this.engine.interfaceManager;
+        if (!im) return;
+        const items = player.inventory.filter(item => item.getAttribute('use_verb') === verb);
+        if (items.length === 1) {
+            im.currentPlayer = player;
+            im.executeUseItem(items[0], { reopenPack: false });
+        } else {
+            im.showUseMenu(player, verb, 'Use which?', {
+                emptyMessage: `You have nothing to ${verb.toLowerCase()} with.`,
+            });
+        }
+    }
+
     onPlayerAction() {
         // The info panel is large enough to cover much of the map, so anything that
         // spends a turn closes it — you cannot usefully play behind it, and having to
@@ -2655,10 +2679,11 @@ export class InputManager {
 
     /**
      * The peaceful creature a bump onto (targetX, targetY) would attack, or null.
-     * Peaceful means a visible, living creature (`sentient`, as the creature types set it) that isn't
-     * hostile (personality or attribute), hasn't been provoked, isn't discordant,
-     * and has no friendlier bump (talking, swapping with an ally,
-     * pushing, opening, toggling). Walls, doors and terrain never ask.
+     * That's a visible, living creature (`sentient`, as the creature types set it) that
+     * isn't hostile (personality or attribute), hasn't been provoked, isn't discordant,
+     * and has no friendlier bump (talking, swapping with an ally, pushing, opening,
+     * toggling). Anything whose death would lose the run counts too. Walls, doors and
+     * other terrain never ask.
      * @param {Actor} player
      * @param {number} targetX
      * @param {number} targetY
@@ -2666,7 +2691,9 @@ export class InputManager {
      */
     getPeacefulBumpTarget(player, targetX, targetY) {
         const target = this.engine.entityManager.getSolidActorAt(targetX, targetY);
-        if (!target || target === player || target.isDead || !target.hasAttribute('sentient')) return null;
+        if (!target || target === player || target.isDead) return null;
+        const wouldLose = this.engine.currentPrototype?.config?.loss_conditions?.includes?.(`killed:${target.type}`);
+        if (!target.hasAttribute('sentient') && !wouldLose) return null;
         if (target._attackConfirmed) return null;
         if (!this.engine.isTileVisible(targetX, targetY) || target.isDisguised?.()) return null;
         if (target.isHostile() || target.isProvokedByPlayer() || target.isDiscordant?.()) return null;

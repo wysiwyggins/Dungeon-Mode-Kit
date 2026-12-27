@@ -8,6 +8,7 @@
     "death_sound": "ouch",
     "vision_range": 20,
     "attributes": {
+      "glow": 6,
       "flammable": true,
       "sentient": true,
       "inventory": 1
