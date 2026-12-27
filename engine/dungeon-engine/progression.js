@@ -3,6 +3,8 @@
  * win, stairway and condition locks, portal reveal.
  */
 
+import { readBestScore, writeBestScore } from '../../core/headstones.js';
+
 export const DungeonEngineProgression = {
     async transitionToPrototype(prototypeName, saveState = true, entryDirection = null, fromCutscene = false) {
         if (saveState) {
@@ -135,21 +137,18 @@ export const DungeonEngineProgression = {
 
     /**
      * For a prototype with a `score_label`, how the run that just ended went, against
-     * the best one in this browser: "5 prayers. Your best is 9." Otherwise ''.
+     * the best one in this browser: "5 prayers. Your best is 9." Keeps a new best.
+     * @returns {{score: number, line: string, isNewBest: boolean}} `line` is '' with
+     *   no `score_label`; `isNewBest` only if it could be saved
      */
-    finalScoreLine(player) {
-        const label = this.currentPrototype?.config?.score_label;
-        if (!label) return '';
+    recordFinalScore(player) {
+        const { name, config } = this.currentPrototype;
         const score = player.getAttribute('score') || 0;
-        const key = `dmk.best.${this.currentPrototype.name}`;
-        let best = 0;
-        // Storage can be switched off, as in some embedded pages.
-        try {
-            best = Number(localStorage.getItem(key)) || 0;
-            if (score > best) localStorage.setItem(key, String(score));
-        } catch { /* the score still shows, without a best */ }
+        if (!config?.score_label) return { score, line: '', isNewBest: false };
+        const best = readBestScore(name);
+        const isNewBest = score > best && writeBestScore(name, score);
         const comparison = score > best ? ' A new best!' : best > 0 ? ` Your best is ${best}.` : '';
-        return `${score} ${label}.${comparison} \n `;
+        return { score, line: `${score} ${config.score_label}.${comparison} \n `, isNewBest };
     },
 
     /** Does the current floor have a down-stairway or portal leading on? */

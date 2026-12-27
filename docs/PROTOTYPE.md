@@ -360,6 +360,14 @@ You can also compare a stat:
 
 For a game with no win, `score_label` names what the player's `score` attribute counts. The total shows in the sidebar, and when the run ends it's shown with the best so far in that browser.
 
+```json
+"headstones": { "max": 10 }
+```
+
+With `headstones`, a player who dies with a new best score can inscribe a headstone with a name and an epitaph. In later runs it stands where they died, or on the nearest open tile if a generated map has put something else there, and can be read by stepping on it or hovering over it. `max` is how many are kept; past that, the lowest score's goes. They stay in that browser and aren't part of an exported prototype.
+
+Each one is a `player_headstone` actor, so a prototype can restyle it in its own `actors.json`, and items can name it: praying in `prototypes/mudroom` counts beside one. `clearHeadstones()` in the browser console removes a prototype's headstones and best score.
+
 ### Default goal
 
 A prototype that doesn't say otherwise gets a goal item: `goal_item` defaults to `"amulet"`, the Amulet of Yendor. One is placed on the final floor unless that floor already has one, from the map or from `random_items`. With no `win_state` of its own, a single-floor prototype is won by picking the goal item up, as if it had `"win_state": { "conditions": ["holding:amulet"] }`. A prototype with more than one floor uses `"via": "escape"` instead, so the goal has to be carried back up and out through floor 1's exit. Set `goal_item` to another item id to change the goal. Set `"goal_item": null` to turn off the item; the default win then becomes reaching the exit, as if it had `"win_state": { "via": "exit" }`. Set `"win_state": null` for no win at all.

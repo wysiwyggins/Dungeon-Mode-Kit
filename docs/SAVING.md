@@ -179,6 +179,10 @@ These are permadeath games, so there are no slots and no manual saving:
 
 `resumeGame(snapshot)` loads the prototype's data, puts all of that back, and restores the current floor with `restoreFloor(floor, player, 'resume')`, which places the player where they stood instead of at a stairway. AI memory (who was hunting whom) isn't saved, the same as on a floor change.
 
+## Scores and Headstones
+
+A scored prototype's best score and its players' headstones outlast the run, so they're kept apart from the saved game, in `localStorage` as `dmk.best.<prototype>` and `dmk.headstones.<prototype>` (`core/headstones.js`). Headstones are placed when a floor is first generated, and from then on are saved with it like any other actor. See [PROTOTYPE.md](PROTOTYPE.md#losing-and-score).
+
 ## Not Yet Implemented
 
 - State compression and URL export (`?state=` parameter)

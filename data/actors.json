@@ -1016,6 +1016,15 @@
       "walk_description": "A low mound of turned earth. Something is buried here."
     }
   },
+  "player_headstone": {
+    "name": "headstone",
+    "tileIndexBase": "GRAVESTONE",
+    "tint": "#9aa4b0",
+    "attributes": {
+      "solid": false,
+      "render_layer": "bottom"
+    }
+  },
   "rock_wall": {
     "type": "terrain",
     "name": "rock",

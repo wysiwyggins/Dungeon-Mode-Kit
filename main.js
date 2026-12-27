@@ -8,6 +8,7 @@ import { DungeonEngine } from './engine/dungeon-engine.js';
 import { Item } from './engine/item.js';
 import { Prototype } from './engine/prototype.js';
 import { isWorkspacePrototype, ensureWorkspaceServer } from './core/workspace-playtest.js';
+import { clearScores } from './core/headstones.js';
 import { readSavedGame, removeSavedGame, savedGamesSupported } from './core/saved-games.js';
 
 // ============================================================================
@@ -230,6 +231,17 @@ window.giveItem = (itemType, count = 1) => {
     console.log(`Gave ${count}x ${itemData.name || itemType} to ${player.name}`);
 };
 
+// Forget the current prototype's headstones and best score in this browser.
+window.clearHeadstones = () => {
+    const name = engine?.currentPrototype?.name;
+    if (!name) {
+        console.error('Engine not initialized.');
+        return;
+    }
+    clearScores(name);
+    console.log(`Headstones and best score cleared for "${name}".`);
+};
+
 window.goToFloor = async (floorNumber) => {
     if (!engine) {
         console.error('Engine not initialized.');
@@ -320,7 +332,7 @@ window.testBook = async (count = 60) => {
 // };
 
 console.log('Dungeon Mode Kit loaded. Call initializeGame() to start.');
-console.log('Level utilities: listLevels(), loadLevel("prototypeName"), giveItem("itemType", count), goToFloor(n)');
+console.log('Level utilities: listLevels(), loadLevel("prototypeName"), giveItem("itemType", count), goToFloor(n), clearHeadstones()');
 console.log('Debug: testWinScreen("optional custom message") — render the win screen to test line-wrapping.');
 console.log('Debug: testBook(count) — open the book view with generated entries to test pagination.');
 // console.log('Debug: testTextInput({ prompt, maxLength, width, buttons }) — open the text input window.');

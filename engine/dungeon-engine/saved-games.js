@@ -146,6 +146,7 @@ export const DungeonEngineSavedGames = {
         this.gameOver = false;
         this.gameWon = false;
         this.runEnded = false;
+        this.inscribingHeadstone = false;
     },
 
     /** Death or a win: the run is over, so its save goes. */

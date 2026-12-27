@@ -17,6 +17,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, `use_requires` limits where an item can be used, and `use_cooldown` sets the turns between uses. The item editor's "Use On" builds all of it.
 - **Hotkeys for a prototype's own items.** A `use:<verb>` action in a prototype's `keybindings.json` uses the carried item with that `use_verb`. In Mud Room, `w` sweeps and `p` prays.
 - **Losing and score.** `loss_conditions` ends the run when something dies, and `score_label` shows a score and the best so far.
+- **Player headstones.** With `headstones`, dying with a new best score lets the player inscribe a name and epitaph, and the headstone stands where they died in later runs in that browser. Mud Room uses it, and praying beside one counts.
 - **Choose what fungus grows.** `fungus` takes `kinds`, a weighted list of actors and items, in prototypes and biomes.
 - **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.

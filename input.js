@@ -2153,7 +2153,9 @@ export class InputManager {
             const tooSoon = event.timeStamp - (this.playerDiedAt ?? 0) < 500;
             if (!event.repeat && !modifierOnly && !tooSoon && !event.metaKey && !event.ctrlKey) {
                 event.preventDefault();
-                this.engine.reloadPrototype();
+                // A headstone's Inscribe/Skip question gets the key instead.
+                if (this.engine.inscribingHeadstone) this.engine.interfaceManager?.handleConfirmKey(event.key);
+                else this.engine.reloadPrototype();
             }
             return;
         }
@@ -2836,7 +2838,8 @@ export class InputManager {
             e.stopPropagation();
             if (e.key === 'Enter') {
                 e.preventDefault();
-                this.submitTextInput();
+                // A held Enter shouldn't also submit the window that opens next.
+                if (!e.repeat) this.submitTextInput();
             } else if (e.key === 'Escape') {
                 e.preventDefault();
                 this.closeTextInput(null);

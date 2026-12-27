@@ -90,6 +90,9 @@
     ]
   },
   "score_label": "prayers",
+  "headstones": {
+    "max": 10
+  },
   "loss_conditions": [
     "killed:headstone"
   ],
