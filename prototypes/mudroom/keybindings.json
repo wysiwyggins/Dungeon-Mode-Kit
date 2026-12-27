@@ -1,8 +1,0 @@
-{
-  "actions": {
-    "w": "use:sweep"
-  },
-  "descriptions": {
-    "use:sweep": "Sweep up dust"
-  }
-}
