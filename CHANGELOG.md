@@ -12,6 +12,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Added
 
 - **Hold to zoom.** Holding `+` (or `=`) shows the map at double size, centered on the player, with windows and menus hidden until you let go. The key is `magnify` in `data/keybindings.json`.
+- **Rodney in guided mode.** A new prototype can start with The Dungeon's player, who has health, hunger and combat stats. Guided mode explains what each one does.
 - **Mud Room.** A small example prototype where you play a dungeon resident with a broom, sweeping up the dust that visiting heroes track in.
 - **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.
 - **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes and a nest can send rats. Heroes who leave by the stairs can come back. The actor editor has a section for it.

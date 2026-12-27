@@ -177,7 +177,8 @@ const GUIDED_STEPS = [
         applies: isLevel,
         question: 'Who does the player play?',
         choices: () => [
-            { value: 'default', label: 'The default adventurer', hint: 'The kit’s own player character.' },
+            { value: 'default', label: 'The default adventurer', hint: 'The kit’s own player character. It has no stats, so no health or hunger to manage.' },
+            { value: 'dungeon', label: 'Rodney, from The Dungeon', hint: 'A roguelike hero with health, hunger and combat stats: strength, accuracy and defense. Starts with a butter knife, torches and spikes.' },
             { value: 'own', label: 'Your own', hint: 'Make a player actor for this prototype in the actor editor.' },
             { value: 'hero', label: 'Nobody: it plays itself', hint: 'An automated hero explores, fights and tries to win while you watch.' },
         ],
@@ -185,6 +186,7 @@ const GUIDED_STEPS = [
         apply: guidedSetPlayer,
         summary: a => ({
             default: 'The default adventurer',
+            dungeon: 'Rodney, from The Dungeon',
             own: state.protoActors.player ? 'Your own' : 'Your own (not made yet)',
             hero: 'Nobody: an automated hero',
         })[guidedPlayer(a)],
@@ -194,9 +196,12 @@ const GUIDED_STEPS = [
             const { det, body } = section('Player');
             body.appendChild(el('div', { class: 'hint-inline' }, who === 'hero'
                 ? 'The hero is this prototype’s “player” actor. Edit it to change its looks, stats and starting items.'
+                : who === 'dungeon'
+                    ? 'This prototype has its own copy of Rodney. Editing it won’t change The Dungeon.'
                 : state.protoActors.player
                     ? 'This prototype has its own player actor.'
                     : 'An actor with the key “player” replaces the default adventurer in this prototype.'));
+            if (who === 'dungeon') body.appendChild(guidedDungeonPlayerNotes());
             body.appendChild(editorLinkButton('actor-editor.html',
                 state.protoActors.player ? { actor: 'player' } : { new: 'player' },
                 !state.protoActors.player ? 'Make the player' : who === 'hero' ? 'Edit the hero' : 'Edit the player'));
@@ -436,12 +441,26 @@ function isSelfPlaying(player) {
     return !!player.personality && player.personality !== 'player';
 }
 
+/* How the Dungeon player's stats work. No starting values: those can be edited. */
+function guidedDungeonPlayerNotes() {
+    const notes = [
+        ['Hunger', 'Nutrition runs down every turn, faster with more strength. Warnings appear as it gets low, then starving brings fainting and nausea, and at zero the player dies. Eating restores it, so include food when you choose what can be found.'],
+        ['Health', 'Heals a little each turn, and each point healed uses a point of nutrition.'],
+        ['Strength', 'Scales the damage the player deals. 10 is normal, and Rodney starts at half that.'],
+        ['Accuracy', 'The percent chance to hit, before the target’s defense.'],
+        ['Defense', 'Each point makes the player a little harder to hit. Armor adds to it.'],
+    ];
+    return el('ul', { class: 'hint-inline' },
+        ...notes.map(([name, text]) => el('li', {}, el('strong', {}, name + ': '), text)));
+}
+
 /* Who plays, from the workspace's actors.json: 'hero' for an AI-run `player`,
-   'own' for any other `player` (or one still to be made), else 'default'.
+   'dungeon' for one copied from The Dungeon (edited or not), 'own' for any
+   other `player` (or one still to be made), else 'default'.
    undefined until the step is answered. */
 function guidedPlayer(answers) {
     const player = state.protoActors.player;
-    if (player) return isSelfPlaying(player) ? 'hero' : 'own';
+    if (player) return isSelfPlaying(player) ? 'hero' : answers.player === 'dungeon' ? 'dungeon' : 'own';
     if (answers.player === undefined) return undefined;
     return answers.player === 'own' ? 'own' : 'default';
 }
@@ -456,7 +475,15 @@ async function guidedSetPlayer(value) {
         delete state.protoActors.player;
     } else {
         let player;
-        if (value === 'hero') {
+        if (value === 'dungeon') {
+            if (existing) {
+                // Already Rodney: keep any edits.
+                if (guidedPlayer(guidedAnswers()) === 'dungeon') return;
+                if (!window.confirm('This prototype’s own player actor will be replaced. Use Rodney from The Dungeon?')) return false;
+            }
+            player = (await fetchJSON('../prototypes/dungeon/actors.json')).player;
+            if (!player) throw new Error('The Dungeon’s player couldn’t be loaded');
+        } else if (value === 'hero') {
             player = structuredClone(existing || {
                 ...state.baseActors.player,
                 stats: { health: 10 },

@@ -20,6 +20,13 @@ A new blank prototype opens in guided mode. The prototype editor asks one questi
 | Any hazards or puzzles? | `traps`, `fungus`, `switch_puzzles` |
 | Finishing touches? | Sound, speed, linked prototypes, floor tiles, variables |
 
+## The Dungeon's player
+
+Choosing **Rodney, from The Dungeon** copies that prototype's player into yours, where you can edit it freely.
+
+- **Hunger:** `nutrition` runs down every turn, faster with more strength. Running low brings warnings, then starvation, then death. Healing uses it up too, so make sure there's food to find.
+- **Combat:** `accuracy` is the percent chance to hit, `defense` makes the player harder to hit, and `strength` scales damage (10 is normal).
+
 ## Automated heroes
 
 Choosing **Nobody: it plays itself** makes a `player` actor with the `hero` personality. It works for one level or several floors, and with any of the wins on offer. The hero plays by a player's rules and can die, so a hard prototype may take it several tries.
