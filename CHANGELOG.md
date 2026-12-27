@@ -7,23 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 These versions are pretty arbitrary, I know. When (if) other folks get involved, I'll formalize it a little.
 
-## [Unreleased]
+## [unreleased]
 
 ### Added
 
 - **Hold to zoom.** Holding `+` (or `=`) shows the map at double size, centered on the player, with windows and menus hidden until you let go. The key is `magnify` in `data/keybindings.json`.
-- **Rodney in guided mode.** A new prototype can start with The Dungeon's player, who has health, hunger and combat stats. Guided mode explains what each one does.
-- **Mud Room.** A small example prototype where you play a dungeon resident with a broom, sweeping up the dust that visiting heroes track in.
 - **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.
 - **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes and a nest can send rats. Heroes who leave by the stairs can come back. The actor editor has a section for it.
 - **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, such as a broom that sweeps up dust. The item editor has a "Use On" choice for it.
-- **Hotkeys for a prototype's own items.** A `use:<verb>` action in a prototype's `keybindings.json` uses the carried item with that `use_verb`. In Mud Room, `w` sweeps.
 - **Score.** `score_label` names what a prototype's score counts, and the run ends by showing it with the best so far.
 - **Choose what fungus grows.** `fungus` takes `kinds`, a weighted list of actors and items, in prototypes and biomes.
 - **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
-- **Heroes can finish a dungeon.** The `hero` personality now relights torches, picks fights it expects to win, drinks potions when hurt, eats when a stat like nutrition runs low, changes into better armor, stops now and then to search for traps, uses wands, staffs and scrolls (trying out unidentified ones), and takes stairs down and back out with the goal item. Monsters treat it as the player, and it plays by the same rules as one.
-- **Prototypes that play themselves.** Guided mode can make an automated hero as the player, and that hero can win the game and open condition locks, which only a controlled player could before.
+
+## [1.24b]
+
+### Added
+
 - **Add a biome's creatures.** Creature lists in the prototype editor can take all of a biome's creatures at once, one editable row each. Bears now live in the caves biome.
 - **Randomize buttons.** Creatures, items, map generator options, and traps and fungus can be rolled at random in the prototype editor, and map options in the biome editor too.
 - **Monsters can know several spells.** A personality's `spells` list gives `cast_spell` several spells in priority order, each with its own cooldown; the personality editor has a Spells list for it. A new `paralysis` spell holds its target for 4 turns.
@@ -32,11 +32,11 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Record tabs in the editors.** In the item, actor, spell, personality, entity and VFX editors, each record you open gets its own tab, named after it, with a close button; picking an open one switches to its tab. Each tab keeps its unsaved edits when you switch away, marks them with a dot, and asks before closing them.
 - **Multiple playable actors take turns.** When a level has more than one `controlled` actor, each one gets its own turn: input, camera and sidebar follow the active one, and a "[name] turn-" message announces it. If one dies the others keep playing. Floor changes and saves still carry only the active actor.
 - **Behaviors can describe themselves in the info panel.** A `behaviors` block in `data/attribute-info.json` maps a behavior name to a trait phrase, so every personality using it gets the line (rats now "prefer to attack in groups" via `swarm_attack`).
+- **Sight belongs to the actor.** `visibility` is now `everything`, `in_view` or `dark`, and the player's `glow` replaces `own_glow`, `light_sources` and `player_light_radius`. `dark_vision` now shows a player unlit places dimly, and `omniscient` shows an actor everything; older prototypes are converted when read.
+- **Digging with nothing in reach is free.** Using a digging tool with nothing to dig, or cancelling, no longer costs a turn.
 
 ### Changed
 
-- **Sight belongs to the actor.** `visibility` is now `everything`, `in_view` or `dark`, and the player's `glow` replaces `own_glow`, `light_sources` and `player_light_radius`. `dark_vision` now shows a player unlit places dimly, and `omniscient` shows an actor everything; older prototypes are converted when read.
-- **Digging with nothing in reach is free.** Using a digging tool with nothing to dig, or cancelling, no longer costs a turn.
 - **The catalog names what you've found.** Each item category lists its found items, with their icons, under the count. Weapons, armor and food now count once picked up, and rings and wands once identified; before, most of these never counted. Prototypes with no `item_catalog` list what's been found without a count.
 - **Stat `thresholds`.** One list of levels, high or low, replaces an actor stat's `warnings` and `condition_state`. Older prototypes and saves are converted when read.
 - **Confused heroes wait.** An automated hero now stands still while confused unless it's being attacked. Any personality can do the same with `waits_when_confused`.
