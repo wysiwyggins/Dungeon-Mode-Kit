@@ -10,6 +10,7 @@ import { installMethods } from '../core/mixin.js';
 import { BASE_PATH, SPRITESHEET_PATH, TILE_HEIGHT, TILE_WIDTH, buildWordRegistry, shuffleArray } from '../core/util.js';
 import { DungeonEngineSpawnMobs } from './dungeon-engine/spawn-mobs.js';
 import { DungeonEngineFloors } from './dungeon-engine/floors.js';
+import { DungeonEngineMagnify } from './dungeon-engine/magnify.js';
 import { DungeonEnginePersistence } from './dungeon-engine/persistence.js';
 import { DungeonEngineProgression } from './dungeon-engine/progression.js';
 import { DungeonEngineSavedGames } from './dungeon-engine/saved-games.js';
@@ -59,6 +60,8 @@ export class DungeonEngine {
         this.pendingConditionRelocks = new Set(); // re-locked unlock_conditions actors held open by an occupant; closed once clear
         this.mappedFloors = new Set();   // floor#s revealed by magic mapping; a lasting per-level reveal (layout + machine links) that survives leaving and returning
         this.gameplayStarted = false;    // false during the load sequence; gates sounds/messages so load-time state changes don't leak feedback before the player begins play
+
+        this.magnified = null;           // the hold-to-zoom view while it's on (see magnify.js)
 
         // Configuration
         this.config = {
@@ -923,4 +926,5 @@ export class DungeonEngine {
 }
 
 installMethods(DungeonEngine, DungeonEngineFloors, DungeonEngineProgression, DungeonEngineStairways, DungeonEnginePersistence,
-    DungeonEngineSpellcasting, DungeonEngineSavedGames, DungeonEngineVariables, DungeonEngineSpawnMobs);
+    DungeonEngineSpellcasting, DungeonEngineSavedGames, DungeonEngineVariables, DungeonEngineSpawnMobs,
+    DungeonEngineMagnify);

@@ -79,6 +79,7 @@ export const DungeonEngineFloors = {
     async loadFloor(floor, entryDirection, playerState = null) {
         // Silence feedback until the player begins play
         this.gameplayStarted = false;
+        this.stopMagnify();
 
         // Passive-search memory is keyed by bare coordinates, so it has to go when
         // the coordinates start meaning somewhere else — otherwise a new floor
@@ -409,6 +410,7 @@ export const DungeonEngineFloors = {
         }
 
         this.gameplayStarted = false;
+        this.stopMagnify();
 
         // Full-map, no scrolling.
         this.viewportWidth = tiledData.width;
@@ -472,6 +474,7 @@ export const DungeonEngineFloors = {
     async restoreFloor(floor, playerState, entryDirection) {
         // Silence feedback until the player begins play (see loadFloor).
         this.gameplayStarted = false;
+        this.stopMagnify();
         const saved = this.floorStates.get(floor);
 
         // Restore RNG state if available

@@ -389,6 +389,7 @@ export const DungeonEnginePersistence = {
             this.interfaceManager.clear();
         }
 
+        this.stopMagnify();
         if (this.app) {
             this.app.destroy(true, { children: true, texture: false, baseTexture: false });
             this.app = null;
@@ -444,6 +445,7 @@ export const DungeonEnginePersistence = {
             this.interfaceManager.clear();
         }
 
+        this.stopMagnify();
         if (this.app) {
             this.app.destroy(true, { children: true, texture: false, baseTexture: false });
             this.app = null;

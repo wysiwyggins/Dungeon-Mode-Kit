@@ -50,7 +50,9 @@
   },
 
   "global": {
-    "R": "reload"
+    "R": "reload",
+    "+": "magnify",
+    "=": "magnify"
   },
 
   "descriptions": {
@@ -71,6 +73,7 @@
     "confirm_target": "Confirm target (throw / zap)",
     "discovery":      "Discovery progress",
     "toggle_pause":   "Toggle pause",
-    "reload":         "Reload / restart"
+    "reload":         "Reload / restart",
+    "magnify":        "Zoom in (hold)"
   }
 }

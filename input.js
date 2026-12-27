@@ -198,6 +198,11 @@ export class InputManager {
         this.textInput = null;
         this.textInputElement = null;
 
+        // Hold-to-zoom. See handleMagnifyKey().
+        this.magnifyKey = null;           // event.code of the key being held
+        this.magnifyMouseMove = null;     // latest mouse move ignored while zoomed
+        this.magnifyHadHighlight = false; // a tile was highlighted when it started
+
         // Mouse tracking
         this.hoveredTile = { x: -1, y: -1 };
         this.descriptionElement = document.getElementById('description');
@@ -427,6 +432,15 @@ export class InputManager {
 
     setupListeners() {
         document.addEventListener('keydown', (e) => this.handleKeyDown(e));
+        document.addEventListener('keyup', (e) => {
+            // By physical key: letting go of Shift first turns "+" into "=".
+            if (e.code === this.magnifyKey) this.endMagnify();
+        });
+        // The key's release never arrives if it happens in another window.
+        window.addEventListener('blur', () => this.endMagnify());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') this.endMagnify();
+        });
 
         // Setup mouse listeners once the canvas is available
         this.setupMouseListeners();
@@ -473,8 +487,59 @@ export class InputManager {
         checkCanvas();
     }
 
+    /**
+     * The hold-to-zoom key. While zoomed, every other key is ignored: the UI is
+     * hidden, so a key could act on a menu the player can't see.
+     * @param {KeyboardEvent} event
+     * @returns {boolean} True if the key was used up
+     */
+    handleMagnifyKey(event) {
+        // Cmd/Ctrl with + is the browser's own zoom. macOS can also drop a key's
+        // release while Cmd is down, so end ours rather than leave it stuck.
+        if (event.metaKey || event.ctrlKey) {
+            this.endMagnify();
+            return this.getActionForKey(event) === 'magnify';   // leave it to the browser
+        }
+
+        if (this.engine.magnified) {
+            event.preventDefault();
+            return true;
+        }
+
+        if (this.getActionForKey(event) !== 'magnify') return false;
+        event.preventDefault();
+        if (event.repeat) return true;
+
+        const hadHighlight = this.engine.renderer?.highlightedSprites.length > 0;
+        if (this.engine.startMagnify()) {
+            this.magnifyKey = event.code;
+            this.magnifyHadHighlight = hadHighlight;
+            this.handleTouchCancel();
+        }
+        return true;
+    }
+
+    /** Leave the zoomed view and catch up with where the pointer is now. */
+    endMagnify() {
+        const wasMagnified = !!this.engine.magnified;
+        const move = this.magnifyMouseMove;
+        this.magnifyKey = null;
+        this.magnifyMouseMove = null;
+        this.engine.stopMagnify();
+        if (!wasMagnified) return;
+
+        if (this.magnifyHadHighlight && this.hoveredTile.x >= 0) {
+            this.updateTileHighlight(this.hoveredTile.x, this.hoveredTile.y);
+        }
+        if (move) this.handleMouseMove(move);
+    }
+
     handleMouseMove(event) {
         if (!this.enabled) return;
+        if (this.engine.magnified) {
+            this.magnifyMouseMove = event;   // for endMagnify
+            return;
+        }
 
         const canvas = this.engine.app?.view;
         if (!canvas) return;
@@ -528,6 +593,7 @@ export class InputManager {
     }
 
     handleMouseLeave() {
+        this.magnifyMouseMove = null;
         this.hoveredTile.x = -1;
         this.hoveredTile.y = -1;
         // Clear hover description and redisplay turn history
@@ -555,7 +621,7 @@ export class InputManager {
     }
 
     handleMouseClick(event) {
-        if (!this.enabled) return;
+        if (!this.enabled || this.engine.magnified) return;
 
         // Suppress synthetic mouse events fired after touch
         if (Date.now() - this.lastTouchTime < 500) return;
@@ -723,6 +789,7 @@ export class InputManager {
     handleTouchStart(event) {
         if (!this.enabled) return;
         event.preventDefault();
+        if (this.engine.magnified) return;
 
         const touch = event.touches[0];
         this.touchStartPos = { x: touch.clientX, y: touch.clientY };
@@ -2142,6 +2209,8 @@ export class InputManager {
         // The text input window owns the keyboard. Keys go to its hidden <input>
         // natively; nothing here should also treat them as game commands.
         if (this.textInput) return;
+
+        if (this.handleMagnifyKey(event)) return;
 
         // The player is dead: any key restarts. Only a player that existed and died
         // counts — an observer prototype has no player and keeps its pause keys.
