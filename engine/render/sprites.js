@@ -444,6 +444,22 @@ export const RenderSprites = {
     },
 
     /**
+     * Put a new tile sprite at a pixel position. A flipped one is anchored at its
+     * center, so it turns over within its own tile.
+     * @param {PIXI.Sprite} sprite - Static or animated
+     * @param {number} x - Left edge of the tile
+     * @param {number} y - Top edge of the tile
+     * @param {Object} flips - {flipH: boolean, flipV: boolean}
+     */
+    _placeTileSprite(sprite, x, y, { flipH, flipV }) {
+        sprite.position.set(x, y);
+        if (!flipH && !flipV) return;
+        sprite.anchor.set(0.5, 0.5);
+        sprite.position.set(x + TILE_WIDTH / 2, y + TILE_HEIGHT / 2);
+        sprite.scale.set(flipH ? -1 : 1, flipV ? -1 : 1);
+    },
+
+    /**
      * Create a sprite for an actor tile (base or top)
      * @param {Actor} actor - The actor this sprite belongs to
      * @param {Object|null} tileIndex - Static tile coordinates {x, y} or null
@@ -460,8 +476,7 @@ export const RenderSprites = {
             const animFrames = this.engine.animationFrames[animationName];
             if (animFrames && animFrames.length > 0) {
                 const animSprite = new PIXI.AnimatedSprite(animFrames);
-                animSprite.x = x;
-                animSprite.y = y;
+                this._placeTileSprite(animSprite, x, y, options);
                 // Per-animation `speed` from the manifest, else the long-standing
                 // default. A two-frame sheet like pac's chomp wants a different rate
                 // from an eight-frame flame, and only the data knows which is which.
@@ -495,22 +510,7 @@ export const RenderSprites = {
             sprite.zIndex = zIndex;
             sprite.tint = actor.getDisplayTint?.() ?? actor.tint;
 
-            // Apply horizontal/vertical flip using anchor and scale
-            // Set anchor to center for flipping, then adjust position
-            if (options.flipH || options.flipV) {
-                sprite.anchor.set(0.5, 0.5);
-                sprite.x = x + TILE_WIDTH / 2;
-                sprite.y = y + TILE_HEIGHT / 2;
-                if (options.flipH) {
-                    sprite.scale.x = -1;
-                }
-                if (options.flipV) {
-                    sprite.scale.y = -1;
-                }
-            } else {
-                sprite.x = x;
-                sprite.y = y;
-            }
+            this._placeTileSprite(sprite, x, y, options);
 
             // Asks the actor rather than reading actor.effect directly: a sprite
             // rebuilt while a state with an `effect` is running (floor transition,

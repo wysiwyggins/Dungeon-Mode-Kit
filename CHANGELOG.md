@@ -12,6 +12,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Added
 
 - **Hold to zoom.** Holding `+` (or `=`) shows the map at double size, centered on the player, with windows and menus hidden until you let go. The key is `magnify` in `data/keybindings.json`.
+- **Your own actors come first.** Creature lists in the prototype editor show every actor saved in the workspace in a group of its own, including ones that aren't sentient.
 - **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.
 - **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes and a nest can send rats. Heroes who leave by the stairs can come back. The actor editor has a section for it.
 - **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, such as a broom that sweeps up dust. The item editor has a "Use On" choice for it.
@@ -19,6 +20,10 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Choose what fungus grows.** `fungus` takes `kinds`, a weighted list of actors and items, in prototypes and biomes.
 - **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
+
+### Fixed
+
+- **Flipped animated tiles.** An actor's flip settings now apply in the game when its tile is animated, as the actor editor already showed.
 
 ## [1.24b] 2026-12-25
 

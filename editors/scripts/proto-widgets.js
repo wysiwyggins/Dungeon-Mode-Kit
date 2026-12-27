@@ -582,16 +582,19 @@ const nonEmpty = (table) => (table && Object.keys(table).length ? table : null);
 const withoutUndefined = (obj) =>
     Object.fromEntries(Object.entries(obj).filter(([, value]) => value !== undefined));
 
-/* Fill a spawn dropdown: item ids flat, actors as Creatures and Other actors
-   (walls, gas, furniture). creaturesOnly leaves the second group out. */
+/* Fill a spawn dropdown: item ids flat, actors as the workspace's own, then the
+   kit's Creatures and Other actors (walls, gas, furniture). creaturesOnly leaves
+   out the last group, but never one of the workspace's own actors. */
 function addSpawnOptions(select, ids, kind, creaturesOnly) {
     const addOptions = (parent, optionIds) => {
         for (const id of optionIds) parent.appendChild(el('option', { value: id }, id));
     };
     if (kind !== 'actor') { addOptions(select, ids); return; }
     const creatures = new Set(creatureActorIds());
-    const groups = [['Creatures', ids.filter(id => creatures.has(id))]];
-    if (!creaturesOnly) groups.push(['Other actors', ids.filter(id => !creatures.has(id))]);
+    const own = ids.filter(id => id !== 'player' && Object.hasOwn(state.protoActors, id));
+    const kit = ids.filter(id => !own.includes(id));
+    const groups = [['In this workspace', own], ['Creatures', kit.filter(id => creatures.has(id))]];
+    if (!creaturesOnly) groups.push(['Other actors', kit.filter(id => !creatures.has(id))]);
     for (const [label, groupIds] of groups) {
         if (!groupIds.length) continue;
         const group = el('optgroup', { label });
