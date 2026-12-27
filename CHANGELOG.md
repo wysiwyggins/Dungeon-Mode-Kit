@@ -20,7 +20,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
 
-## [1.24b]
+## [1.24b] 2026-12-25
 
 ### Added
 
