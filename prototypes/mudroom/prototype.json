@@ -1,6 +1,6 @@
 {
   "name": "Mudroom",
-  "description": "",
+  "description": "You live here. Adventurers keep coming through, and they never wipe their feet. Press w to sweep up beside you.",
   "turn_speed": 50,
   "mechanics": {
     "visibility": "dark",
@@ -89,20 +89,8 @@
       }
     ]
   },
-  "score_label": "prayers",
-  "headstones": {
-    "max": 10
-  },
-  "loss_conditions": [
-    "killed:headstone"
-  ],
-  "loss_message": "There is nothing left here to look after.",
+  "score_label": "dust swept",
   "random_actors": {
-    "headstone": {
-      "chance": 100,
-      "near": "player",
-      "radius": 6
-    },
     "goblin": {
       "chance": 11,
       "min": 1,

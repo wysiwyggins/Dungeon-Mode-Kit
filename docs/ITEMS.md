@@ -164,10 +164,6 @@ Some use options shape the moment itself:
 - `consumable` uses the item up.
 - `deferred` waits for a follow-up choice, like a picker or aiming, before the item counts as used.
 - `use_ceremony` plays a short build-up before a scroll takes effect.
-- `use_requires` limits where it can be used: `near` something, and `without` something else about, each with a radius and a message for when it's refused. With `optional: true` it can be used anywhere, but has no effect where the rest isn't met.
-- `use_cooldown` is how many turns must pass between uses.
-
-A refused use costs no turn. The hassock in `prototypes/mudroom` puts these together: you can pray anywhere, but it only scores beside the headstone, with no dust around it, every 10 turns.
 
 ### Charged items (staffs)
 

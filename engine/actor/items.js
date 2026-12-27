@@ -765,8 +765,7 @@ export const ActorItems = {
 
     /**
      * Why this actor can't use `item` right now, or null if it can. A state with
-     * `cannot_read` (blinded) blocks anything whose use_verb is "Read". So do an
-     * unmet `use_requires`, unless it's `optional`, and a `use_cooldown` still running.
+     * `cannot_read` (blinded) blocks anything whose use_verb is "Read".
      * @param {Item} item
      * @returns {string|null} Message explaining the refusal
      */
@@ -775,30 +774,6 @@ export const ActorItems = {
             return this.isPlayerControlled()
                 ? "You can't see to read!"
                 : `${this.getNameWithArticle(true)} can't see to read.`;
-        }
-        const unmet = this.getUnmetUseRequirement(item);
-        // Used without its effect, an optional one doesn't have to wait either.
-        if (unmet) return item.getAttribute('use_requires').optional ? null : unmet;
-        if (item?.getAttribute('cooldown_left') > 0) {
-            return item.getAttribute('use_cooldown_message') || "It's too soon to do that again.";
-        }
-        return null;
-    },
-
-    /**
-     * What an item's `use_requires` says when it isn't met, or null: something has to
-     * be near (`near`, `radius`), or mustn't be (`without`, `without_radius`).
-     */
-    getUnmetUseRequirement(item) {
-        const requires = item?.getAttribute('use_requires');
-        if (!requires) return null;
-        const em = this.engine.entityManager;
-        const { near, without, radius = 1, without_radius = radius } = requires;
-        if (near && !em.isNear(near, this.x, this.y, radius)) {
-            return requires.message || "You can't do that here.";
-        }
-        if (without && em.isNear(without, this.x, this.y, without_radius)) {
-            return requires.without_message || requires.message || 'Something is in the way.';
         }
         return null;
     },
@@ -828,18 +803,6 @@ export const ActorItems = {
                 this.engine.inputManager?.showMessage(blocker, { style: 'warning' });
             }
             return false;
-        }
-
-        // An `optional` requirement that isn't met: go through the motions, to no effect.
-        const unmet = this.getUnmetUseRequirement(item);
-        if (unmet) {
-            if (this.isPlayerControlled()) {
-                this.engine.playSound(item.getAttribute('use_sound') || 'tone1');
-                for (const message of [item.getUseDescription(), unmet]) {
-                    if (message) this.engine.inputManager?.showMessage(message);
-                }
-            }
-            return true;
         }
 
         const useEffect = item.getAttribute('use_effect');
@@ -1083,10 +1046,6 @@ export const ActorItems = {
     },
 
     _completeItemUse(item, success) {
-        // processInventoryItemStats counts this down.
-        const cooldown = item.getAttribute('use_cooldown');
-        if (success && cooldown > 0) item.setAttribute('cooldown_left', cooldown);
-
         if (success && item.hasAttribute('consumable')) {
             this.consumeItem(item);
             console.log(`${item.name} was consumed`);

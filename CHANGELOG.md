@@ -11,13 +11,12 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
-- **Mud Room.** A new prototype where you play a dungeon resident who looks after a grave: sweep up dust, pray for points, burn incense to hold off grave robbers, and keep out of the way of the heroes passing through. There's no win, and the run ends when you or the headstone do.
+- **Mud Room.** A small example prototype where you play a dungeon resident with a broom, sweeping up the dust that visiting heroes track in.
 - **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.
-- **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes, a nest can send rats and a headstone can gather dust. Heroes who leave by the stairs can come back. The actor editor has a section for it.
-- **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, `use_requires` limits where an item can be used, and `use_cooldown` sets the turns between uses. The item editor's "Use On" builds all of it.
-- **Hotkeys for a prototype's own items.** A `use:<verb>` action in a prototype's `keybindings.json` uses the carried item with that `use_verb`. In Mud Room, `w` sweeps and `p` prays.
-- **Losing and score.** `loss_conditions` ends the run when something dies, and `score_label` shows a score and the best so far.
-- **Player headstones.** With `headstones`, dying with a new best score lets the player inscribe a name and epitaph, and the headstone stands where they died in later runs in that browser. Mud Room uses it, and praying beside one counts.
+- **Spawn Mobs.** An actor's `spawn_mobs` brings in creatures, things and items during play, so stairs can send heroes and a nest can send rats. Heroes who leave by the stairs can come back. The actor editor has a section for it.
+- **Items that act on what's next to you.** A `use_effect` can now work on something adjacent, such as a broom that sweeps up dust. The item editor has a "Use On" choice for it.
+- **Hotkeys for a prototype's own items.** A `use:<verb>` action in a prototype's `keybindings.json` uses the carried item with that `use_verb`. In Mud Room, `w` sweeps.
+- **Score.** `score_label` names what a prototype's score counts, and the run ends by showing it with the best so far.
 - **Choose what fungus grows.** `fungus` takes `kinds`, a weighted list of actors and items, in prototypes and biomes.
 - **Typical values and starting tiles in the actor editor.** The editor shows the usual range for health, accuracy, defense and strength, and picking a type for an actor with no tiles copies the look of one that has it.
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.

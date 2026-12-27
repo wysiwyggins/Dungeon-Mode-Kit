@@ -8,7 +8,6 @@
 
 import { installMethods } from '../core/mixin.js';
 import { BASE_PATH, SPRITESHEET_PATH, TILE_HEIGHT, TILE_WIDTH, buildWordRegistry, shuffleArray } from '../core/util.js';
-import { DungeonEngineHeadstones } from './dungeon-engine/headstones.js';
 import { DungeonEngineSpawnMobs } from './dungeon-engine/spawn-mobs.js';
 import { DungeonEngineFloors } from './dungeon-engine/floors.js';
 import { DungeonEnginePersistence } from './dungeon-engine/persistence.js';
@@ -924,5 +923,4 @@ export class DungeonEngine {
 }
 
 installMethods(DungeonEngine, DungeonEngineFloors, DungeonEngineProgression, DungeonEngineStairways, DungeonEnginePersistence,
-    DungeonEngineSpellcasting, DungeonEngineSavedGames, DungeonEngineVariables, DungeonEngineSpawnMobs,
-    DungeonEngineHeadstones);
+    DungeonEngineSpellcasting, DungeonEngineSavedGames, DungeonEngineVariables, DungeonEngineSpawnMobs);

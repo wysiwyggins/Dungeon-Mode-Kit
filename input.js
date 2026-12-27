@@ -2153,9 +2153,7 @@ export class InputManager {
             const tooSoon = event.timeStamp - (this.playerDiedAt ?? 0) < 500;
             if (!event.repeat && !modifierOnly && !tooSoon && !event.metaKey && !event.ctrlKey) {
                 event.preventDefault();
-                // A headstone's Inscribe/Skip question gets the key instead.
-                if (this.engine.inscribingHeadstone) this.engine.interfaceManager?.handleConfirmKey(event.key);
-                else this.engine.reloadPrototype();
+                this.engine.reloadPrototype();
             }
             return;
         }
@@ -2684,8 +2682,7 @@ export class InputManager {
      * That's a visible, living creature (`sentient`, as the creature types set it) that
      * isn't hostile (personality or attribute), hasn't been provoked, isn't discordant,
      * and has no friendlier bump (talking, swapping with an ally, pushing, opening,
-     * toggling). Anything whose death would lose the run counts too. Walls, doors and
-     * other terrain never ask.
+     * toggling). Walls, doors and other terrain never ask.
      * @param {Actor} player
      * @param {number} targetX
      * @param {number} targetY
@@ -2694,8 +2691,7 @@ export class InputManager {
     getPeacefulBumpTarget(player, targetX, targetY) {
         const target = this.engine.entityManager.getSolidActorAt(targetX, targetY);
         if (!target || target === player || target.isDead) return null;
-        const wouldLose = this.engine.currentPrototype?.config?.loss_conditions?.includes?.(`killed:${target.type}`);
-        if (!target.hasAttribute('sentient') && !wouldLose) return null;
+        if (!target.hasAttribute('sentient')) return null;
         if (target._attackConfirmed) return null;
         if (!this.engine.isTileVisible(targetX, targetY) || target.isDisguised?.()) return null;
         if (target.isHostile() || target.isProvokedByPlayer() || target.isDiscordant?.()) return null;

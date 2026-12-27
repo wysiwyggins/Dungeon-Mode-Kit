@@ -3,7 +3,7 @@
 // Check that core/use-actions.js (what the item editor offers) names exactly
 // the string use_effects Actor.executeItemEffect handles, and that every
 // string use_effect in the data is one of them. Also that whatever an item acts
-// on beside its user, or needs nearby, is an actor or type that exists.
+// on beside its user is an actor or type that exists.
 //
 //   node tools/check-use-actions.mjs
 //
@@ -45,9 +45,8 @@ for (const file of itemFiles) {
         if (typeof effect === 'string' && !listed.includes(effect)) {
             problems.push(`${file.slice(ROOT.length + 1)}: '${id}' uses unknown action '${effect}'`);
         }
-        const requires = def?.attributes?.use_requires || {};
-        for (const name of [effect?.adjacent, requires.near, requires.without].flat().filter(Boolean)) {
-            if (!actors.has(name)) problems.push(`${file.slice(ROOT.length + 1)}: '${id}' works on or near unknown actor '${name}'`);
+        for (const name of [effect?.adjacent].flat().filter(Boolean)) {
+            if (!actors.has(name)) problems.push(`${file.slice(ROOT.length + 1)}: '${id}' works on unknown actor '${name}'`);
         }
         if (effect?.target_effect && !effect.adjacent) {
             problems.push(`${file.slice(ROOT.length + 1)}: '${id}' has a target_effect but no 'adjacent'`);

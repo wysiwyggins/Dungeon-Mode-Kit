@@ -527,7 +527,7 @@
         <details class="section" id="spawn-mobs-section">
             <summary>Spawn Mobs</summary>
             <div class="section-body">
-                <span class="hint">Creatures, things and items this actor brings in while the game is played: heroes from a stairway, rats from a nest, dust around a headstone. It stops when this actor is destroyed.</span>
+                <span class="hint">Creatures, things and items this actor brings in while the game is played: heroes from a stairway, rats from a nest, dust around a doorway. It stops when this actor is destroyed.</span>
                 <div id="spawn-mobs-list"></div>
                 <button class="add-btn" id="btn-add-spawn-mob">+ Add Mob</button>
 
@@ -741,7 +741,7 @@ const TYPED_ATTRS = [
     { key: 'lode_chance', type: 'number', label: 'Lode Chance (0-100)', hint: 'Percent chance to drop a lode item when broken. Requires breakable + lode.' },
     // Three-way: unset, true and false each mean something different, so a checkbox can't hold them.
     { key: 'opaque', type: 'tribool', label: 'Opaque', hint: 'Blocks line of sight for lighting/FOV. Default: solid actors block sight and others don\'t; true makes a non-solid actor block it (tall fungus), false lets sight through a solid one (a creature, a gate).' },
-    { key: 'blocks_gas', type: 'tribool', label: 'Blocks gas', hint: 'Default: solid things keep gas and smoke out of their tile, and creatures don\'t. false lets it drift around a solid one (a headstone, a fence).' },
+    { key: 'blocks_gas', type: 'tribool', label: 'Blocks gas', hint: 'Default: solid things keep gas and smoke out of their tile, and creatures don\'t. false lets it drift around a solid one (a fence, a grille).' },
     { key: 'light_cone', type: 'number', label: 'Light Cone', hint: 'Full cone width in degrees for a light_source; the light points the way the actor last moved. Empty for all-around light.' },
     { key: 'conductive', type: 'tribool', label: 'Conductive', hint: 'false: bolts stop at or bounce off it, as off a wall. Terrain and doorways supply false; true undoes that (a hedge). Unset: bolts pass through.' },
     { key: 'density', type: 'number', label: 'Density', hint: 'Gas with a density spreads puff to puff, each new puff one lower, creeping about this many tiles out.' },

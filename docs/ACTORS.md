@@ -214,12 +214,12 @@ Items listed in `default_items` are added to the actor's inventory on spawn. Wea
 
 ### Spawn Mobs
 
-`spawn_mobs` lets an actor bring in creatures, things and items while the game is being played: heroes from a stairway, rats from a nest, dust around a headstone.
+`spawn_mobs` lets an actor bring in creatures, things and items while the game is being played: heroes from a stairway, rats from a nest, dust around a doorway.
 
 ```json
 "spawn_mobs": [
   { "actor": "rodney", "every": [80, 160], "away": [100, 250], "return_chance": 0.6, "returns_with": "amulet" },
-  { "item": "incense_unlit", "radius": 2, "every": [150, 300], "max": 2 }
+  { "actor": "dust", "radius": 4, "every": [40, 80], "max": 6 }
 ]
 ```
 

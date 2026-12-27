@@ -216,8 +216,6 @@ export const DungeonEngineFloors = {
         // Run cellular automata behaviors once to pre-calculate initial state
         this.entityManager.runCellularAutomataStep();
 
-        this.placeHeadstones();
-
         this.mapManager.addBaseAndShadows();
 
         this.entityManager.initializeSwitchTints();

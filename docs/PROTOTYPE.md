@@ -348,25 +348,13 @@ You can also compare a stat:
 
 `win_state` is different. It wins the whole game rather than unlocking a floor: `{ "via": "escape", "exit_floor": 1, "conditions": [...], "message": "..." }`. Reaching the exit on `exit_floor` with the conditions met ends the run in victory. With `"via": "exit"`, taking the exit on the last floor (the only floor of a single-level prototype) wins. The exit is a stairway there that leads nowhere: an up stairway on floor 1 when there's no `previous_level`, such as one drawn on the map, or else a down stairway, which is placed if the floor has neither. Its `conditions` are optional: if there are any, they must all hold first, or the player is told they can't leave yet (`locked_message` changes the text). A prototype with a `next_level` leads there instead and never wins this way. Without `via`, the run is won as soon as the conditions are met, unless the prototype has a `next_level` and the floor has a down stairway or portal to reach it.
 
-### Losing and Score
-
-`loss_conditions` takes the same conditions and ends the run when any one of them is met, as if the player had died. They're checked when something dies. `loss_message` says why, and walking into something the run depends on asks before hitting it.
+### Score
 
 ```json
-"loss_conditions": ["killed:headstone"],
-"loss_message": "There is nothing left here to look after.",
-"score_label": "prayers"
+"score_label": "pellets"
 ```
 
-For a game with no win, `score_label` names what the player's `score` attribute counts. The total shows in the sidebar, and when the run ends it's shown with the best so far in that browser.
-
-```json
-"headstones": { "max": 10 }
-```
-
-With `headstones`, a player who dies with a new best score can inscribe a headstone with a name and an epitaph. In later runs it stands where they died, or on the nearest open tile if a generated map has put something else there, and can be read by stepping on it or hovering over it. `max` is how many are kept; past that, the lowest score's goes. They stay in that browser and aren't part of an exported prototype.
-
-Each one is a `player_headstone` actor, so a prototype can restyle it in its own `actors.json`, and items can name it: praying in `prototypes/mudroom` counts beside one. `clearHeadstones()` in the browser console removes a prototype's headstones and best score.
+For a game about doing well rather than winning, `score_label` names what the player's `score` attribute counts. The total shows in the sidebar, and when the run ends it's shown with the best so far in that browser.
 
 ### Default goal
 

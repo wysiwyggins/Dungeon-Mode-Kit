@@ -196,7 +196,7 @@ export const EntityManagerQueries = {
      * The solid terrain at (x, y) that gas can't occupy — walls, statues, closed
      * doors, chests. Creatures and the player are solid too, but gas engulfs them,
      * so anything sentient or controlled doesn't count, nor does something with
-     * `blocks_gas: false` (a headstone, a fence).
+     * `blocks_gas: false` (a fence, a grille).
      * @returns {Actor|undefined}
      */
     blocksGasAt(x, y) {
@@ -343,15 +343,9 @@ export const EntityManagerQueries = {
     },
 
     /**
-     * Whether something named by an id (or an actor's type), or by any of a list of
-     * them, is within `radius` of a tile with nothing solid in between.
-     * @param {string|string[]} names
+     * Walkable tiles with nothing solid on them, within `radius` and in sight of
+     * anything `names` names: an id or an actor's type, or a list of them.
      */
-    isNear(names, x, y, radius) {
-        return this._findNamed(names).some(e => this._isInSameSpace(e, { x, y }, radius));
-    },
-
-    /** Walkable tiles with nothing solid on them, within `radius` and in sight of whatever `names` names. */
     openTilesNear(names, radius) {
         return this.openTilesAround(this._findNamed(names), radius);
     },

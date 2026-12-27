@@ -1540,8 +1540,6 @@ export class Actor extends Entity {
             }
         }
 
-        let headstoneScore = null;   // set if the player may inscribe a headstone
-
         // Show death message for visible actors (skip for mass nouns like clouds)
         if (this.hasAttribute('visible') && !this.hasAttribute('mass_noun')) {
             if (this.hasAttribute('spiked') && this.hasAttribute('openable')) {
@@ -1550,10 +1548,7 @@ export class Actor extends Entity {
                 // Any key restarts once the player is dead (see handleKeyDown); the
                 // timestamp gives a short grace so keys already in flight don't.
                 if (this.engine.inputManager) this.engine.inputManager.playerDiedAt = performance.now();
-                const { score, line, isNewBest } = this.engine.recordFinalScore(this);
-                if (isNewBest && this.engine.canInscribeHeadstone()) headstoneScore = score;
-                const restart = headstoneScore === null ? 'Press any key to restart' : '';
-                this.engine.inputManager?.showMessage(`You die... \n ${line}${restart}`, { style: 'danger' });
+                this.engine.inputManager?.showMessage(`You die... \n ${this.engine.finalScoreLine(this)}Press any key to restart`, { style: 'danger' });
             } else if (this.getAttribute('death_description')) {
                 this.engine.inputManager?.showMessage(this.getAttribute('death_description'), { x: this.x, y: this.y });
             } else if (!this.stats || this.stats.health === undefined) {
@@ -1671,7 +1666,6 @@ export class Actor extends Entity {
         // otherwise the surviving controlled actors keep taking turns.
         if (this.isPlayerControlled()) {
             this.engine.onControlledActorDeath(this);
-            if (headstoneScore !== null) this.engine.offerHeadstone(this, headstoneScore);
         }
 
         // Check if this death triggers win conditions
@@ -1685,7 +1679,6 @@ export class Actor extends Entity {
         // Check if this death satisfies the prototype's game-win conditions
         if (!this.isPlayerControlled()) {
             this.engine.maybeTriggerGameWin();
-            this.engine.maybeTriggerGameLoss(this);
         }
 
         // Update sidebar to reflect death

@@ -1,10 +1,8 @@
 {
   "actions": {
-    "w": "use:sweep",
-    "p": "use:kneel"
+    "w": "use:sweep"
   },
   "descriptions": {
-    "use:sweep": "Sweep up dust",
-    "use:kneel": "Pray"
+    "use:sweep": "Sweep up dust"
   }
 }

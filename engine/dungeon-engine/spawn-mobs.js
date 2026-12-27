@@ -107,7 +107,7 @@ export const DungeonEngineSpawnMobs = {
         if (row.item) return !!em.spawnItem(row.item, tile.x, tile.y);
         const actor = em.spawnActor(row.actor, tile.x, tile.y);
         if (!actor) return false;
-        this._announceStairs(actor, spawner);
+        if (!row.radius) this._announceStairs(actor, spawner);
         if (actor.hasAttribute('light_source') || actor.hasAttribute('solid')) this.updateLighting();
         return true;
     },
@@ -129,7 +129,7 @@ export const DungeonEngineSpawnMobs = {
         return tiles.length ? randomElement(tiles) : null;
     },
 
-    /** Say so when someone uses a stairway. What other actors spawn just turns up. */
+    /** Say so when someone uses a stairway. What appears around one, or by anything else, just turns up. */
     _announceStairs(actor, stairs) {
         const direction = stairs.getAttribute('stairway');
         if (!direction) return;

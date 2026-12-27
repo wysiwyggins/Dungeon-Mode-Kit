@@ -544,8 +544,6 @@ export const ActorCombat = {
             if (item.processPerTurnStats) {
                 item.processPerTurnStats();
             }
-            const cooldown = item.getAttribute('cooldown_left');
-            if (cooldown > 0) item.setAttribute('cooldown_left', cooldown - 1);
 
             // Handle items that burn out (burns stat hits 0). Only something actively
             // consuming fuel can burn out — an item holding a dormant fuel reserve (an

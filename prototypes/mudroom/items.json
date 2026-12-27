@@ -19,7 +19,8 @@
         ],
         "target_effect": {
           "destroy": true
-        }
+        },
+        "score": 1
       },
       "use_description": "You sweep up the dust.",
       "collision_effect": {
@@ -27,36 +28,6 @@
       },
       "collision_sound": "hit",
       "collision_description": "[actor_name] whacks [attacked_actor_name] with [a-an] [weapon_name]!"
-    }
-  },
-  "hassock": {
-    "name": "Hassock",
-    "tileIndex": "PARTIAL_WHITE_UNDERSCORE",
-    "tint": "#a96800",
-    "attributes": {
-      "pickupable": true,
-      "flammable": true,
-      "use_verb": "kneel",
-      "visible": true,
-      "description": "A cushion for kneeling on.",
-      "use_effect": {
-        "score": 1
-      },
-      "use_requires": {
-        "near": [
-          "headstone",
-          "player_headstone"
-        ],
-        "radius": 1,
-        "optional": true,
-        "message": "There is no grave here to hear it.",
-        "without": "dust",
-        "without_radius": 2,
-        "without_message": "The grave is dusty, so it doesn't count. Sweep it first."
-      },
-      "use_cooldown": 10,
-      "use_cooldown_message": "You have only just prayed. Let the quiet settle.",
-      "use_description": "[prayers.for_the_dead]"
     }
   },
   "edible_fungus": {

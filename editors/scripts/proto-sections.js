@@ -162,7 +162,7 @@ function renderForm() {
         root.appendChild(sectionIdentity().det);
         root.appendChild(sectionMechanics(state.proto, 'mechanics', { open: true }).det);
         root.appendChild(sectionWinState().det);
-        root.appendChild(sectionLosing().det);
+        root.appendChild(sectionScore().det);
         root.appendChild(sectionMaps().det);
         // Prototype-level map/items/spawns are the defaults every floor inherits —
         // always shown. The floor plan is the depth-ramping layer: it assigns library
@@ -293,42 +293,11 @@ function sectionWinState() {
     return { det };
 }
 
-/* Ways to lose besides dying, and what the run is scored by. */
-function sectionLosing() {
-    const p = state.proto;
-    const { det, body } = section('Losing and score');
-    body.appendChild(toggleLine('ways to lose besides dying', Array.isArray(p.loss_conditions), (on) => {
-        if (on) switchOn(p, { loss_conditions: [] }, 'loss_message'); else switchOff(p, 'loss_conditions', 'loss_message');
-        commit(); render();
-    }, 'The run ends as soon as any of these is true. Checked whenever something dies.'));
-    if (Array.isArray(p.loss_conditions)) {
-        body.appendChild(winConditionsEditor(p, 'loss_conditions'));
-        body.appendChild(fieldRow('message', p, 'loss_message', { tip: 'Said when one of the conditions ends the run.' }));
-    }
-    const scoreRow = fieldRow('score is counted in', p, 'score_label', { placeholder: 'e.g. prayers',
-        tip: 'What the player’s score attribute counts. The game shows the total when the run ends, with the best so far. Blank: no score.' });
-    body.appendChild(scoreRow);
-
-    // Headstones need a score, so they're offered only while there is one.
-    const headstones = el('div', {});
-    const drawHeadstones = () => {
-        headstones.replaceChildren();
-        if (!p.score_label) return;
-        headstones.appendChild(toggleLine('a new best score can leave a headstone', p.headstones, (on) => {
-            if (on) switchOn(p, { headstones: { max: 10 } }); else switchOff(p, 'headstones');
-            commit(); drawHeadstones();
-        }, 'A player who dies with a new best can inscribe a name and epitaph. The headstone stands where they died in later runs in the same browser.'));
-        if (p.headstones) {
-            headstones.appendChild(fieldRow('most kept', p.headstones, 'max', { type: 'number', min: 1, step: 1, placeholder: '10',
-                tip: 'Past this many, the lowest score’s headstone goes.' }));
-        }
-    };
-    scoreRow.querySelector('input').addEventListener('input', () => {
-        if (!p.score_label && p.headstones) { switchOff(p, 'headstones'); commit(); }
-        drawHeadstones();
-    });
-    drawHeadstones();
-    body.appendChild(headstones);
+/* What the run is scored by. */
+function sectionScore() {
+    const { det, body } = section('Score');
+    body.appendChild(fieldRow('score is counted in', state.proto, 'score_label', { placeholder: 'e.g. pellets',
+        tip: 'What the player’s score attribute counts. The game shows the total when the run ends, with the best so far. Blank: no score.' }));
     return { det };
 }
 
@@ -687,7 +656,7 @@ function effectsEditor(pat) {
 const KNOWN_TOP_KEYS = new Set([
     'name','description','loaded_sound','turn_speed','next_level','previous_level','intro_cutscene',
     'mechanics','win_state','win_conditions','goal_item','map_generator','default_floor','void_tile','item_catalog','item_budget',
-    'random_actors','random_items','traps','fungus','switch_puzzles','loss_conditions','loss_message','score_label','headstones','levels','cutscene','variables',
+    'random_actors','random_items','traps','fungus','switch_puzzles','score_label','levels','cutscene','variables',
     // Multi-level / biome keys, edited by the Biome plan section.
     'floors','floor_plan','biomes',
 ]);

@@ -409,44 +409,6 @@
                     <label class="label-auto"><input type="checkbox" id="f-deferred"> Deferred (player picks target first)</label>
                 </div>
 
-                <details class="sub-collapsible" id="use-requires-section">
-                    <summary>When it can be used</summary>
-                    <div class="sub-section-title space-above">Only near</div>
-                    <div id="use-near-list" class="dynamic-list"></div>
-                    <button class="add-btn" id="btn-add-use-near">+ Add Actor or Type</button>
-                    <div class="field-row space-above">
-                        <label>Within (tiles)</label>
-                        <input type="number" id="f-ur-radius" min="0" placeholder="1">
-                    </div>
-                    <div class="field-row">
-                        <label>Otherwise Say</label>
-                        <input type="text" id="f-ur-message" placeholder="You can't do that here.">
-                    </div>
-                    <div class="sub-section-title space-above">Not near</div>
-                    <div id="use-without-list" class="dynamic-list"></div>
-                    <button class="add-btn" id="btn-add-use-without">+ Add Actor or Type</button>
-                    <div class="field-row space-above">
-                        <label>Within (tiles)</label>
-                        <input type="number" id="f-ur-without_radius" min="0" placeholder="same">
-                    </div>
-                    <div class="field-row">
-                        <label>Otherwise Say</label>
-                        <input type="text" id="f-ur-without_message" placeholder="Something is in the way.">
-                    </div>
-                    <div class="field-row space-above">
-                        <label class="label-auto" title="It can be used anywhere, taking a turn and saying the same things, but does nothing where the rules above aren't met."><input type="checkbox" id="f-ur-optional"> Elsewhere, allow it but with no effect</label>
-                    </div>
-                    <div class="sub-section-title space-above">Wait between uses</div>
-                    <div class="field-row">
-                        <label>Turns</label>
-                        <input type="number" id="f-use_cooldown" min="0" placeholder="0">
-                    </div>
-                    <div class="field-row">
-                        <label>Too Soon</label>
-                        <input type="text" id="f-use_cooldown_message" placeholder="It's too soon to do that again.">
-                    </div>
-                </details>
-
                 <!-- Targeted spell sub-section -->
                 <div class="conditional-section" id="targeted-spell-section">
                     <div class="sub-section space-above">
@@ -661,7 +623,6 @@ const CAPABILITIES = {
         'breaks_into', 'explode_sound', 'explosion_radius', 'breakable', 'explosive'] },
     equipment: { label: 'Equipment', keys: ['wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range', 'weapon'] },
     use: { label: 'Use Effect', keys: ['use_verb', 'use_effect', 'use_sound', 'use_ceremony', 'deferred',
-        'use_requires', 'use_cooldown', 'use_cooldown_message',
         'spell', 'charge_stat', 'uses'], topKeys: ['use_description'] },
     light: { label: 'Light Source', keys: ['light_source', 'light_cone', 'burns_out_item', 'burnout_message'] },
     pool: { label: 'Random Type Pool', topKeys: ['random_type'] },
@@ -1152,9 +1113,8 @@ function updateConditionalSections() {
 // attribute changes, apply_state and remove_all_states. Keys without a field
 // round-trip through "Other keys". Area effects are spells (cast_spell).
 
-const USE_OBJECT_TEXT_FIELDS = ['f-ue-apply_state', 'f-ue-apply_duration', 'f-ut-apply_state', 'f-ut-apply_duration',
-    'f-ur-radius', 'f-ur-message', 'f-ur-without_radius', 'f-ur-without_message', 'f-use_cooldown', 'f-use_cooldown_message'];
-const USE_OBJECT_LISTS = ['use-stat-list', 'use-effect-list', 'use-adjacent-list', 'use-target-stat-list', 'use-near-list', 'use-without-list'];
+const USE_OBJECT_TEXT_FIELDS = ['f-ue-apply_state', 'f-ue-apply_duration', 'f-ut-apply_state', 'f-ut-apply_duration'];
+const USE_OBJECT_LISTS = ['use-stat-list', 'use-effect-list', 'use-adjacent-list', 'use-target-stat-list'];
 
 /** Fill the action dropdown from the engine's registry (core/use-actions.js). */
 function populateUseActions() {
@@ -1229,39 +1189,6 @@ function readUseObject() {
     if (document.getElementById('f-ue-remove_all_states').checked) effect.remove_all_states = true;
     Object.assign(effect, readKVList('use-effect-list') || {});
     return Object.keys(effect).length ? effect : undefined;
-}
-
-/** Fill the "When it can be used" fields from an item's attributes. */
-function populateUseRequires(attrs) {
-    const { near, without, ...rest } = attrs.use_requires || {};
-    for (const name of [near].flat().filter(Boolean)) addStringRow('use-near-list', name, 'actor_or_type');
-    for (const name of [without].flat().filter(Boolean)) addStringRow('use-without-list', name, 'actor_or_type');
-    for (const key of ['radius', 'message', 'without_radius', 'without_message']) {
-        document.getElementById('f-ur-' + key).value = rest[key] ?? '';
-    }
-    document.getElementById('f-ur-optional').checked = !!rest.optional;
-    document.getElementById('f-use_cooldown').value = attrs.use_cooldown ?? '';
-    document.getElementById('f-use_cooldown_message').value = attrs.use_cooldown_message || '';
-    document.getElementById('use-requires-section').open = !!(attrs.use_requires || attrs.use_cooldown);
-}
-
-/** Write the "When it can be used" fields into `attrs`, leaving out what's blank. */
-function readUseRequires(attrs) {
-    const val = id => document.getElementById(id).value.trim();
-    const requires = {};
-    for (const [key, radius, message] of [['near', 'radius', 'message'], ['without', 'without_radius', 'without_message']]) {
-        const names = readStringList(`use-${key}-list`);
-        if (!names.length) continue;
-        requires[key] = names.length === 1 ? names[0] : names;
-        if (val('f-ur-' + radius)) requires[radius] = Number(val('f-ur-' + radius));
-        if (val('f-ur-' + message)) requires[message] = val('f-ur-' + message);
-    }
-    if (Object.keys(requires).length) {
-        if (document.getElementById('f-ur-optional').checked) requires.optional = true;
-        attrs.use_requires = requires;
-    }
-    if (Number(val('f-use_cooldown')) > 0) attrs.use_cooldown = Number(val('f-use_cooldown'));
-    if (val('f-use_cooldown_message')) attrs.use_cooldown_message = val('f-use_cooldown_message');
 }
 
 /** Stat-change keys suggest the stats and numeric attributes items already change. */
@@ -1747,9 +1674,8 @@ function clearForm() {
     for (const id of USE_OBJECT_LISTS) document.getElementById(id).innerHTML = '';
     for (const id of USE_OBJECT_TEXT_FIELDS) document.getElementById(id).value = '';
     document.getElementById('f-ue-remove_all_states').checked = false;
-    for (const id of ['f-ut-destroy', 'f-ur-optional']) document.getElementById(id).checked = false;
+    document.getElementById('f-ut-destroy').checked = false;
     document.getElementById('f-use_on').value = 'user';
-    document.getElementById('use-requires-section').open = false;
     document.getElementById('spell-effect-list').innerHTML = '';
     document.getElementById('pickup-effect-list').innerHTML = '';
     document.getElementById('random-type-list').innerHTML = '';
@@ -1936,7 +1862,6 @@ function populateForm(key, data) {
 
     // Use effect
     if (attrs.use_verb) document.getElementById('f-use_verb').value = attrs.use_verb;
-    populateUseRequires(attrs);
     // An action the type supplies (a staff's) shows as one the item inherits.
     if (!attrs.use_effect && typeof state.types?.[data.type]?.attributes?.use_effect === 'string') {
         document.getElementById('f-use_on').value = 'action';
@@ -2010,7 +1935,6 @@ function populateForm(key, data) {
         'burst_into', 'burst_description',
         'wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range',
         'use_verb', 'use_effect', 'use_sound', 'use_ceremony',
-        'use_requires', 'use_cooldown', 'use_cooldown_message',
         'spell', 'charge_stat', 'uses', 'spell_range', 'spell_name', 'cast_sound',
         'spell_effect', 'projectile_tile', 'projectile_tint',
         'burns_out_item', 'burnout_message', 'break_sound', 'breaks_into',
@@ -2190,7 +2114,6 @@ function readForm() {
     const use = document.getElementById('f-use_on').value === 'action'
         ? document.getElementById('f-use_effect_string').value : readUseObject();
     if (use) attrs.use_effect = use;
-    readUseRequires(attrs);
     const usound = document.getElementById('f-use_sound').value.trim();
     if (usound) attrs.use_sound = usound;
     if (document.getElementById('f-use_ceremony').checked) attrs.use_ceremony = true;
@@ -2651,9 +2574,7 @@ function initEventListeners() {
         addKVRow('use-target-stat-list', '', '');
         attachUseStatRefs();
     });
-    for (const list of ['use-adjacent', 'use-near', 'use-without']) {
-        document.getElementById('btn-add-' + list).addEventListener('click', () => addStringRow(list + '-list', '', 'actor_or_type'));
-    }
+    document.getElementById('btn-add-use-adjacent').addEventListener('click', () => addStringRow('use-adjacent-list', '', 'actor_or_type'));
     document.getElementById('btn-add-spell-effect').addEventListener('click', () => addKVRow('spell-effect-list', '', ''));
     document.getElementById('btn-add-pickup-effect').addEventListener('click', () => addKVRow('pickup-effect-list', '', ''));
     document.getElementById('btn-add-random-type').addEventListener('click', () => addStringRow('random-type-list', ''));
