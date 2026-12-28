@@ -22,9 +22,12 @@
   "mechanics": {
     "fog_of_war": true,
     "visibility": "dark",
-    "viewport_width": 50,
-    "viewport_height": 40,
-    "treasure_room": 40
+    "viewport_width": 40,
+    "viewport_height": 40
+  },
+  "machines": {
+    "chance": 40,
+    "from": [{ "id": "locked_vault" }]
   },
   "item_catalog": {
     "potion": {
@@ -117,11 +120,14 @@
       "mechanics": {
         "fog_of_war": true,
         "visibility": "dark",
-        "viewport_width": 50,
-        "viewport_height": 50,
-        "treasure_room": 40,
+        "viewport_width": 40,
+        "viewport_height": 40,
         "ambient_light": 0.6,
         "tint": "#007d75"
+      },
+      "machines": {
+        "chance": 40,
+        "from": [{ "id": "locked_vault" }]
       }
     },
     "2": {
@@ -260,8 +266,8 @@
           "bridges": {
             "max": 2
           },
-          "map_width": 60,
-          "map_height": 60,
+          "map_width": 40,
+          "map_height": 40,
           "sanctumShapes": [
             "cross"
           ],
@@ -276,11 +282,14 @@
       "mechanics": {
         "fog_of_war": true,
         "visibility": "dark",
-        "viewport_width": 60,
-        "viewport_height": 60,
-        "treasure_room": 40,
+        "viewport_width": 40,
+        "viewport_height": 40,
         "ambient_light": 0.3,
         "tint": "#450e59"
+      },
+      "machines": {
+        "chance": 40,
+        "from": [{ "id": "locked_vault" }]
       }
     }
   },

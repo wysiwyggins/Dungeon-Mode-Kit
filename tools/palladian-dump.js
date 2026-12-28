@@ -199,7 +199,7 @@ function check(a, w, h, label) {
         if (missing > 0) { fail('shape', `room ${r._x1},${r._y1}-${r._x2},${r._y2} has ${missing} non-floor cells in bbox`); break; }
     }
 
-    // 6. Every room has a door, else spawnTreasureRoom and switch puzzles see
+    // 6. Every room has a door, else claimMachineRoom and switch puzzles see
     //    zero eligible rooms.
     for (const r of rooms) {
         let n = 0; r.getDoors(() => n++);

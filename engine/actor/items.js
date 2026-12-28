@@ -1200,12 +1200,8 @@ export const ActorItems = {
             }
 
             case 'teleport': {
-                const walkable = this.engine.mapManager?.walkableTiles;
-                if (!walkable || walkable.length === 0) return false;
-                // Pick a random walkable tile that isn't occupied by a solid actor
-                const candidates = walkable.filter(t => !this.engine.entityManager?.getSolidActorAt(t.x, t.y));
-                if (candidates.length === 0) return false;
-                const dest = candidates[Math.floor(ROT.RNG.getUniform() * candidates.length)];
+                const dest = this.engine.entityManager?.randomTeleportTile();
+                if (!dest) return false;
                 this.x = dest.x;
                 this.y = dest.y;
                 this.updateSpritePosition();

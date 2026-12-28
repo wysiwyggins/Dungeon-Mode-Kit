@@ -515,10 +515,8 @@ export const DungeonEngineSpellcasting = {
         }
 
         if (effect.teleport_target && !target.isDead) {
-            const candidates = (this.mapManager?.walkableTiles || [])
-                .filter(t => !entityManager.getSolidActorAt(t.x, t.y));
-            if (candidates.length > 0) {
-                const dest = candidates[Math.floor(ROT.RNG.getUniform() * candidates.length)];
+            const dest = entityManager.randomTeleportTile();
+            if (dest) {
                 target.x = dest.x;
                 target.y = dest.y;
                 target.updateSpritePosition();

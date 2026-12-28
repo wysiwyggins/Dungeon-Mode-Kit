@@ -537,11 +537,8 @@ export const ArchitectBrogue = {
         // Every room's wall ring, minus the cells that are the room itself. A
         // corridor may pierce this ring at its own mouth but must never run along
         // it: a passage carved flush against a room leaves no wall cell between the
-        // two, and spawnTreasureRoom's seal only upgrades cells that are ALREADY
-        // walls (it rewrites pendingWallSpawns entries inside the room's bbox+1).
-        // With no wall there to upgrade, a vault picked on that room keeps a wide
-        // open side and the loot is free. Reserving the ring keeps the wall that
-        // the seal depends on.
+        // two, and a machine room (claimMachineRoom) would have to wall the passage itself
+        // up to be sealed. Reserving the ring keeps such rooms usable.
         const roomRing = new Set();
         const ringOf = [];
         for (let r = 0; r < rooms.length; r++) {
@@ -695,11 +692,8 @@ export const ArchitectBrogue = {
             this._carveRect(dungeonGrid, seed.x, seed.y, seed.x, seed.y, seed.roomIndex === undefined ? 1 : 2);
 
             // Register the mouth on its room. This is load-bearing for
-            // spawnTreasureRoom, which builds its entrance list purely from
-            // getDoors(): a mouth it cannot see is an unsealed back way into the
-            // vault. Append only — that call keeps allEntrances[0] as the room's
-            // original door and walls off the rest, and `_doors` preserves
-            // insertion order because "x,y" keys are not integer indices.
+            // claimMachineRoom, which can only put a machine's door on an entrance
+            // getDoors() reports.
             if (seed.roomIndex !== undefined) rooms[seed.roomIndex].addDoor(seed.x, seed.y);
             else branches++;
 

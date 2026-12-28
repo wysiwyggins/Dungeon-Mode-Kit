@@ -1,0 +1,14 @@
+{
+  "locked_vault": {
+    "description": "A chest in a sealed room, behind a colored lock. The key is somewhere else on the floor.",
+    "room": { "size": [4, 150], "wall": "metal_wall" },
+    "entrance": { "kind": "key" },
+    "prizes": [{ "holds": ["weapon", "staff"], "held_by": "chest" }]
+  },
+  "lever_vault": {
+    "description": "A chest in a sealed room, behind a gate worked by a lever somewhere else on the floor.",
+    "room": { "size": [4, 150], "wall": "metal_wall" },
+    "entrance": { "kind": "lever" },
+    "prizes": [{ "holds": ["weapon", "staff"], "held_by": "chest" }]
+  }
+}

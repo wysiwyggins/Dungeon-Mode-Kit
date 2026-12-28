@@ -37,6 +37,16 @@
    ========================================================================= */
 "use strict";
 
+// The chance of this level's machines (locked treasure rooms and the like). It lives
+// in `machines`, beside `mechanics`; setting it moves an old `treasure_room` there.
+function machineChanceRow(obj, mechanics) {
+    const machines = obj.machines
+        || { chance: mechanics.treasure_room ?? 0, from: [{ id: 'locked_vault' }] };
+    return sliderRow('machines %', machines, 'chance', { min: 0, max: 100, suffix: '%', def: 100,
+        tip: 'Chance per floor of a machine, such as a locked treasure room.',
+        onInput: () => { obj.machines = machines; delete mechanics.treasure_room; } });
+}
+
 // Mechanics: the flag checkboxes + viewport/ai_margin fields are templated
 // (#tpl-section-mechanics); the two sliders and the tint color picker keep
 // their JS builders and are mounted into the template's data-mount slots.
@@ -57,8 +67,7 @@ function sectionMechanics(obj, key, opts = {}) {
     // JS-only widgets: live value formatting / coupled controls.
     EditorTemplate.mountInto(body, 'visibility', visibilityControl(m, inherits));
     EditorTemplate.mountInto(body, 'treasure_room',
-        sliderRow('treasure_room %', m, 'treasure_room', { min: 0, max: 100, suffix: '%', def: 0,
-            tip: 'Chance per floor that a special locked treasure room is generated.' }));
+        machineChanceRow(obj, m));
     // A level with no lighting has nothing to dim or tint, and a fully lit one only a tint.
     const visibility = visibilityOf(m, inherits);
     if (visibility === 'in_view') EditorTemplate.mountInto(body, 'ambient_light_group', colorRow('tint', m, 'tint'));

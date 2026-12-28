@@ -499,6 +499,11 @@ export const DungeonEngineStairways = {
         let availableTiles = walkableTiles.filter(tile => !this.entityManager.getActorAt(tile.x, tile.y));
         if (availableTiles.length === 0) return null;
 
+        // Never inside a machine's sealed room. The one exception is a floor that is
+        // nothing but machine, where any stairway beats none.
+        const outside = availableTiles.filter(t => !this.mapManager.isMachineTile(t.x, t.y));
+        if (outside.length > 0) availableTiles = outside;
+
         // Keep stairways off the lip of a pit. A stairway is a place the player
         // arrives — sometimes mid-fall from the floor above — so putting one where a
         // stray step is fatal reads as a generation accident rather than a design.
@@ -804,7 +809,7 @@ export const DungeonEngineStairways = {
 
         const walkableTiles = this.mapManager.walkableTiles;
         const availableTiles = walkableTiles?.filter(
-            tile => !this.entityManager.getActorAt(tile.x, tile.y)
+            tile => !this.entityManager.getActorAt(tile.x, tile.y) && !this.mapManager.isMachineTile(tile.x, tile.y)
         );
         if (!availableTiles?.length) {
             console.warn('No available tiles to place portal');

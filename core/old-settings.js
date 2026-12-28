@@ -5,7 +5,8 @@
  * `mechanics.visibility` replaced `darkness`, `player_auto_light` and a full
  * `ambient_light`; its `own_glow` and `light_sources` became `dark`, with the glow
  * (and `player_light_radius`) now the player actor's `glow`; an actor's `personality`
- * replaced its `controlled` and `pov` attributes; a stat's `thresholds` replaced its
+ * replaced its `controlled` and `pov` attributes; `machines` replaced
+ * `mechanics.treasure_room`; a stat's `thresholds` replaced its
  * `warnings` and `condition_state`. The engine resolves either form as it loads. The
  * editors convert files as they open them (scripts/workspace.js,
  * scripts/prototype-source.js), so whatever they save is in the new form.
@@ -73,6 +74,16 @@ export function resolveMechanics(...layers) {
         ...merged, visibility, ambient_light: visibility === 'in_view' ? 1 : ambient,
         ...(glow !== undefined ? { player_glow: glow } : {}),
     };
+}
+
+/**
+ * A prototype's, biome's or floor's `machines`, reading the `mechanics.treasure_room`
+ * percentage it replaced where that's all there is. Undefined if it sets neither.
+ */
+export function machinesOf(layer) {
+    const chance = layer?.mechanics?.treasure_room;
+    if (layer?.machines !== undefined || chance == null) return layer?.machines;
+    return { chance, count: 1, from: [{ id: 'locked_vault' }] };
 }
 
 /** A copy of one mechanics block in the new form. `under` are the blocks it's layered over. */

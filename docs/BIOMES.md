@@ -34,7 +34,7 @@ The `caves` biome from `data/biomes.json`, shortened:
 ```json
 "caves": {
   "map_generator": { "type": "dungeon", "options": { "map_width": 100, "map_height": 100 } },
-  "mechanics": { "treasure_room": 30 },
+  "machines": { "chance": 30, "from": [{ "id": "locked_vault" }] },
   "actors": [
     { "id": "rat", "min": 1, "max": 6, "freq": 120, "count": [1, 10] },
     { "id": "bat", "min": 1, "max": 6, "freq": 100, "count": [1, 3] }
@@ -53,7 +53,7 @@ The `caves` biome from `data/biomes.json`, shortened:
 }
 ```
 
-`actors` and `items` are the spawn lists, described below, and `actor_budget` and `item_budget` set how many things are picked from them each floor. `traps` and `fungus` grow in number with depth. `decorations` scatters floor dressing. `map_generator` and `default_floor` (not used by caves) work as they do at the top of a prototype (see [PROTOTYPE.md](PROTOTYPE.md) and [MAP.md](MAP.md)) and apply to every floor in the biome. `mechanics` holds flags like `darkness` or `treasure_room`.
+`actors` and `items` are the spawn lists, described below, and `actor_budget` and `item_budget` set how many things are picked from them each floor. `traps` and `fungus` grow in number with depth. `decorations` scatters floor dressing. `map_generator` and `default_floor` (not used by caves) work as they do at the top of a prototype (see [PROTOTYPE.md](PROTOTYPE.md) and [MAP.md](MAP.md)) and apply to every floor in the biome. `mechanics` holds settings like `visibility`, and `machines` picks sealed rooms such as treasure rooms (see [MACHINES.md](MACHINES.md)).
 
 `win_conditions` and `switch_puzzles` are not biome fields. They belong to single floors, so set them in a floor override.
 
@@ -131,7 +131,7 @@ Decorations are placed after the monsters, items, stairs and player, so they nev
 
 Every floor's settings come from three layers. A floor override in `levels` wins over the biome, and the biome wins over the top of `prototype.json`.
 
-`mechanics` is merged across the layers, so a biome can turn on `treasure_room` and still keep the prototype's `visibility`. Everything else is replaced whole. A floor override that wants the biome's decorations plus one more has to repeat the whole list. A biome's `map_generator` replaces the prototype's, with one exception: if it leaves out `options`, the prototype's `options` are used.
+`mechanics` is merged across the layers, so a biome can set `ambient_light` and still keep the prototype's `visibility`. Everything else is replaced whole. A floor override that wants the biome's decorations plus one more has to repeat the whole list. A biome's `map_generator` replaces the prototype's, with one exception: if it leaves out `options`, the prototype's `options` are used.
 
 A few mechanics are only read from the top of `prototype.json` and are ignored in a biome or floor override: `observer_mode` and `beacon_range`.
 

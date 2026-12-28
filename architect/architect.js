@@ -9,6 +9,7 @@ import { ArchitectBlobs } from './blobs.js';
 import { ArchitectBridges } from './bridges.js';
 import { ArchitectBrogue } from './brogue.js';
 import { ArchitectConnect } from './connect.js';
+import { ArchitectMachines } from './machines.js';
 import { ArchitectPalladian } from './palladian.js';
 import { ArchitectProcedural } from './procedural.js';
 import { ArchitectRegions } from './regions.js';
@@ -87,6 +88,9 @@ export class Architect {
         this._causewayCells = new Set();
         this.diggerRooms = null;
         this.claimedRoomIndices = new Set();
+        // "x,y" of every tile inside a machine's room, and its doorway (machines.js).
+        this.machineTiles = new Set();
+        this._machineDoorsteps = new Set();
         // Optional generator-published regions: name -> [{x, y}] floor tiles.
         // A random_actors/random_items entry can name one to confine its spawns
         // (see Engine.spawnRandomActorsFromConfig). Generators that publish none
@@ -860,7 +864,8 @@ export class Architect {
             backgroundMap: this.backgroundMap,
             wildcardMap: this.wildcardMap,
             overlayMap: this.overlayMap,
-            walkableTiles: this.walkableTiles
+            walkableTiles: this.walkableTiles,
+            machineTiles: [...this.machineTiles]
         };
     }
 
@@ -872,6 +877,7 @@ export class Architect {
         this.wildcardMap = data.wildcardMap;
         this.overlayMap = data.overlayMap || this.createEmptyMap();
         this.walkableTiles = data.walkableTiles;
+        this.machineTiles = new Set(data.machineTiles);
     }
 
     cleanup() {
@@ -898,10 +904,12 @@ export class Architect {
         this._causewayCells = new Set();
         this.diggerRooms = null;
         this.claimedRoomIndices = new Set();
+        this.machineTiles = new Set();
+        this._machineDoorsteps = new Set();
         this.namedRegions = {};
         this.suggestedStairwayRegions = {};
         this.actorWildcardCache = null;
     }
 }
 
-installMethods(Architect, ArchitectTiled, ArchitectProcedural, ArchitectBlobs, ArchitectBridges, ArchitectRegions, ArchitectSpawning, ArchitectBrogue, ArchitectPalladian, ArchitectConnect);
+installMethods(Architect, ArchitectTiled, ArchitectProcedural, ArchitectBlobs, ArchitectBridges, ArchitectRegions, ArchitectSpawning, ArchitectBrogue, ArchitectPalladian, ArchitectConnect, ArchitectMachines);

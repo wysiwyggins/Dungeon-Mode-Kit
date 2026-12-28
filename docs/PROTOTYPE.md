@@ -83,7 +83,7 @@ See [EPISTEMOLOGY.md](EPISTEMOLOGY.md) for how hidden things work.
 
 `observer_mode` turns off stairways, for prototypes with no player like the cellular automata demo.
 
-`treasure_room` is the percent chance (0 to 100) that a floor gets a locked treasure room.
+Locked treasure rooms and other sealed rooms are set with `machines`, beside `mechanics`. See [Machines](MACHINES.md).
 
 `connect_regions` applies to Tiled maps only and is on by default. After wildcard regions are filled in, it carves passages so no floor area is cut off from the rest. It only carves inside wildcard regions, so an area you walled off yourself stays sealed. `connect_door_chance` is the percent chance each carved passage gets a door where it joins existing floor (default 50). See [MAP.md](MAP.md#connecting-regions).
 
@@ -201,7 +201,7 @@ Generators can mark areas of the map as named regions, and spawn settings can ta
 }
 ```
 
-`largest_room` is the biggest room, from `dungeon`, `digger` or `palladian`. `treasure_room` is the inside of the treasure room, when one spawns. `sanctum` and `portico` come from `palladian`.
+`largest_room` is the biggest room, from `dungeon`, `digger` or `palladian`. `treasure_room` is the inside of the floor's [machines](MACHINES.md), when there are any. `sanctum` and `portico` come from `palladian`.
 
 `random_actors`, `random_items`, `traps`, `fungus` and `item_budget` all accept `region`. For `random_actors` and `random_items` it goes on each entry. For the others it goes on the whole block:
 
@@ -416,7 +416,7 @@ Add a `levels` list to give a prototype more than one floor. Each entry configur
 }
 ```
 
-A floor can set `win_conditions`, `mechanics`, `map_generator`, `default_floor`, `random_actors`, `random_items`, `item_budget`, `traps`, `fungus` and `switch_puzzles`. Anything a floor leaves out comes from its biome if it has one, and otherwise from the top of `prototype.json`. `mechanics` settings are merged together, so a floor only needs the ones it changes. The other fields replace the default completely.
+A floor can set `win_conditions`, `mechanics`, `map_generator`, `default_floor`, `random_actors`, `random_items`, `item_budget`, `traps`, `fungus`, `machines` and `switch_puzzles`. Anything a floor leaves out comes from its biome if it has one, and otherwise from the top of `prototype.json`. `mechanics` settings are merged together, so a floor only needs the ones it changes. The other fields replace the default completely.
 
 `levels` can also be written as an object keyed by floor number. This is handy with biomes, where only a few floors need hand authoring:
 
@@ -471,7 +471,7 @@ See [MAP.md](MAP.md) for more about stairways.
 
 ## Prototype Data Files
 
-Put these next to `prototype.json` to add or replace definitions for one prototype: `actors.json`, `items.json`, `personalities.json`, `biomes.json` and `animations.json`. Each is merged with the file of the same name in `data/`, and an entry with the same id replaces the global one. In `animations.json`, sprite sheet paths are relative to the prototype folder. A prototype can also add its own item types in `types.json`.
+Put these next to `prototype.json` to add or replace definitions for one prototype: `actors.json`, `items.json`, `personalities.json`, `biomes.json`, `machines.json` and `animations.json`. Each is merged with the file of the same name in `data/`, and an entry with the same id replaces the global one. In `animations.json`, sprite sheet paths are relative to the prototype folder. A prototype can also add its own item types in `types.json`.
 
 See [ACTORS.md](ACTORS.md) and [ITEMS.md](ITEMS.md) for the formats.
 

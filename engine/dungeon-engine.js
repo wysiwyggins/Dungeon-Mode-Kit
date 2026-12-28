@@ -104,7 +104,7 @@ export class DungeonEngine {
     async loadGlobalData() {
         try {
             // Load global entity definitions
-            const [actorsRes, itemsRes, personalitiesRes, entitiesRes, colorsRes, reagentsRes, substancesRes, statesRes, wordsRes, effectsRes, keybindingsRes, fungiTypesRes, biomesRes, typesRes, attributeInfoRes, animationsRes, spellsRes] = await Promise.all([
+            const [actorsRes, itemsRes, personalitiesRes, entitiesRes, colorsRes, reagentsRes, substancesRes, statesRes, wordsRes, effectsRes, keybindingsRes, fungiTypesRes, biomesRes, typesRes, attributeInfoRes, animationsRes, spellsRes, machinesRes] = await Promise.all([
                 fetch(`${BASE_PATH}/data/actors.json`),
                 fetch(`${BASE_PATH}/data/items.json`),
                 fetch(`${BASE_PATH}/data/personalities.json`),
@@ -121,7 +121,8 @@ export class DungeonEngine {
                 fetch(`${BASE_PATH}/data/types.json`),
                 fetch(`${BASE_PATH}/data/attribute-info.json`),
                 fetch(`${BASE_PATH}/data/animations.json`),
-                fetch(`${BASE_PATH}/data/spells.json`)
+                fetch(`${BASE_PATH}/data/spells.json`),
+                fetch(`${BASE_PATH}/data/machines.json`)
             ]);
 
             this.globalActors = await actorsRes.json();
@@ -170,6 +171,10 @@ export class DungeonEngine {
             // Default biome library. A prototype's floor_plan names these; a prototype
             // can add or override entries with its own biomes.json (see loadAssets).
             this.globalBiomes = await biomesRes.json();
+
+            // Machines: sealed rooms and their puzzles. A `machines` block names these; a
+            // prototype can add or override entries with its own machines.json.
+            this.globalMachines = await machinesRes.json();
 
             // Actor types: named bundles of defaults an actor inherits via its
             // `type` key. A prototype can add or override entries with its own
