@@ -656,7 +656,7 @@ function effectsEditor(pat) {
 const KNOWN_TOP_KEYS = new Set([
     'name','description','loaded_sound','turn_speed','next_level','previous_level','intro_cutscene',
     'mechanics','win_state','win_conditions','goal_item','map_generator','default_floor','void_tile','item_catalog','item_budget',
-    'random_actors','random_items','traps','fungus','switch_puzzles','score_label','levels','cutscene','variables',
+    'random_actors','random_items','traps','fungus','machines','switch_puzzles','score_label','levels','cutscene','variables',
     // Multi-level / biome keys, edited by the Biome plan section.
     'floors','floor_plan','biomes',
 ]);

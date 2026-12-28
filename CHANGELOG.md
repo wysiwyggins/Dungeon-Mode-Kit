@@ -11,6 +11,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Machines.** Treasure rooms are now designs in `data/machines.json` (see `docs/MACHINES.md`), chosen with a `machines` block in a prototype, biome or floor. The first two are a locked vault and one whose gate is opened by a lever elsewhere.
 - **Rappelling.** Using rope beside a pit spends the rope and a spike and leaves a rope down to the next floor, which lands you beneath it unhurt. You can climb back up it, until either end burns.
 - **Items that place actors.** The `place_actor` use action puts any actor on floor or over a pit beside the player, and can spend a second item. The item editor has fields for it.
 - **Arrows cause bleeding.** An arrow that hits a beast, a humanoid, prey or the player leaves it bleeding, and now breaks 80% of the time. Any thrown or fired item can do the same with the new `hit_state`, which has fields in the item editor.
@@ -27,6 +28,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Fixed
 
+- **Treasure rooms no longer cut a floor in two.** A room is only sealed if everything else can still be reached, and stairs, keys and levers are kept out of sealed rooms and off the far side of lava. Random teleports no longer land in one.
 - **Flipped animated tiles.** An actor's flip settings now apply in the game when its tile is animated, as the actor editor already showed.
 - **Starving from spores and potions wears off.** It lasts 20 turns unless the source sets its own `duration`. Starving from low nutrition still lasts until you eat.
 

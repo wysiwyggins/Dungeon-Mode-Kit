@@ -84,6 +84,7 @@ export class Prototype {
         const prototypeEffects = await this.loadJSON('vfx.json', {});
         const prototypeKeybindings = await this.loadJSON('keybindings.json', {});
         const prototypeBiomes = await this.loadJSON('biomes.json', {});
+        const prototypeMachines = await this.loadJSON('machines.json', {});
         const prototypeAnimations = await this.loadJSON('animations.json', {});
         const prototypeTypes = convertActors(await this.loadJSON('types.json', {}));
         this.types = { ...this.engine.globalTypes, ...prototypeTypes };
@@ -116,6 +117,7 @@ export class Prototype {
         // and means a prototype.json never needs an inline `biomes` block.
         this.biomes = { ...this.engine.globalBiomes, ...prototypeBiomes };
         this.config.biomes = this.biomes;
+        this.machines = { ...this.engine.globalMachines, ...prototypeMachines };
         // Animation sheets a prototype ships itself, merged over the base manifest.
         // Their `file` paths are relative to the prototype folder, so pac's chomp can
         // live with pac rather than in the shared sprite folder. Loading is deferred to

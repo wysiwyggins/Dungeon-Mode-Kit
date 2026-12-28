@@ -31,7 +31,7 @@ const Workspace = (() => {
     // loadAssets + floors.js loadPrototypeConfig). All optional but prototype.json.
     const DATA_FILES = [
         'actors.json', 'items.json', 'personalities.json', 'vfx.json',
-        'keybindings.json', 'biomes.json', 'animations.json', 'types.json',
+        'keybindings.json', 'biomes.json', 'machines.json', 'animations.json', 'types.json',
         'spells.json', 'states.json',
     ];
 

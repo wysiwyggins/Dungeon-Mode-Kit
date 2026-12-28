@@ -8,6 +8,7 @@
 import { installMethods } from '../../core/mixin.js';
 import { ALL_DIRS, CARDINAL_DIRS, TILE_HEIGHT, TILE_WIDTH, parseTint, randomElement } from '../../core/util.js';
 import { Actor } from '../actor/actor.js';
+import { EntityManagerMachines } from './machines.js';
 import { EntityManagerQueries } from './queries.js';
 import { EntityManagerSpawning } from './spawning.js';
 import { Entity } from '../entity.js';
@@ -66,7 +67,7 @@ export class EntityManager {
      * - Only color_locked doors are paired (generic_locked_door has no color_locked → any key opens
      *   it, so it is intentionally excluded). Stairways/gates are never keys/doors here.
      * - Idempotent: a key already carrying a real door's color is left alone — this preserves the
-     *   treasure-room flow (door-then-key already matches) and makes floor reloads safe.
+     *   key machine flow (door-then-key already matches) and makes floor reloads safe.
      * - Not run on restoreFloor: serialized lock_color/tint already persist the pairing.
      */
     reconcileKeyDoorColors() {
@@ -1166,4 +1167,4 @@ export class EntityManager {
     }
 }
 
-installMethods(EntityManager, EntityManagerSpawning, EntityManagerQueries);
+installMethods(EntityManager, EntityManagerSpawning, EntityManagerQueries, EntityManagerMachines);

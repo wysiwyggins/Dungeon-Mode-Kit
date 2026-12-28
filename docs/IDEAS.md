@@ -1,9 +1,12 @@
 
 ## Bugs
 
+- Acid weapon degradation isn't working yet
+- With the spear equipped, doors can no longer be opened
+- when restoring from a save and returning to a higher level, sprites belonging to a dead actor were visible
+
 ## Tweaks
 
-- is tint opacity possible? graves should be a darker version of the floor color underneath rather than an opaque opinionated tint that might stand out too much.
 - pushing a pushable actor onto a teleporter ought to teleport it.
 - There are a lot of items and actors in default data. Always be looking for opportunities to create types in data and move specific data to prototypes so that designers aren't overwhelmed by default actors and items.
 - **`flicker_tint` (the effect) vs `tint_flicker` (the primitive)** — the words are reversed between the two layers, which is genuinely confusing when reading `vfx.json`. Renaming either breaks data or code, so left alone for now.
@@ -11,12 +14,6 @@
 ---
 
 ## Feature ideas
-
-## `effect` means three different things
-
-Partly done: visual effects are now `vfx` in data (`vfx.json`, the `vfx` key on actors/items/states, `bolt_vfx`, `build_vfx`), so `effect` in data means gameplay. The engine code still says effect (`effects.js`, `EffectRunner`).
-
-— the visual effect id on actors/items, the stat-change object in `collision_effect`/`use_effect`, and the `on_apply_effect`/. There's also both an effects.js where effect methods live and effects.json data files that define named effects using those methods. It would be a non-trivial refactor but it might be desirable to disambiguate a little.
 
 ### Machines.json
 

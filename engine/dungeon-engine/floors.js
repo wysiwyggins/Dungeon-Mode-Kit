@@ -7,7 +7,7 @@ import { Architect } from '../../architect/architect.js';
 import { Actor } from '../actor/actor.js';
 import { EntityManager } from '../entity-manager/entity-manager.js';
 import { Prototype } from '../prototype.js';
-import { resolveMechanics } from '../../core/old-settings.js';
+import { machinesOf, resolveMechanics } from '../../core/old-settings.js';
 import { BASE_PATH } from '../../core/util.js';
 import { LightingManager } from '../../lighting.js';
 
@@ -128,12 +128,8 @@ export const DungeonEngineFloors = {
             });
         }
 
-        // Check for treasure room before pending doors are spawned
-        const treasureRoomChance = mechanics.treasure_room ?? 0;
-        let treasureRoomData = null;
-        if (treasureRoomChance > 0 && ROT.RNG.getPercentage() <= treasureRoomChance) {
-            treasureRoomData = this.mapManager.spawnTreasureRoom();
-        }
+        // Claim and seal the machines' rooms before pending walls and doors are spawned
+        const machinePlans = this.entityManager.planMachines(floorConfig.machines, floor);
 
         // Spawn switch puzzles (levers + gates, pressure plates, etc.)
         if (floorConfig.switch_puzzles) {
@@ -154,9 +150,7 @@ export const DungeonEngineFloors = {
         this.mapManager.spawnPendingBridges(architectContext);
         this.mapManager.spawnPendingCollapsingFloors(architectContext);
 
-        if (treasureRoomData) {
-            this.entityManager.spawnTreasureRoomContents(treasureRoomData, architectContext);
-        }
+        this.entityManager.buildMachines(machinePlans);
 
         // Pair keys to their color-locked doors now that all doors and keys exist, so an
         // authored key spawned before its door (order-dependent eager coloring) still matches.
@@ -638,6 +632,9 @@ export const DungeonEngineFloors = {
             // Land beneath where the player fell (see findFallLandingTile).
             const walkableTiles = this.mapManager.walkableTiles;
             let available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
+            // Not into a sealed room, whose key or lever is outside it.
+            const outside = available.filter(t => !this.mapManager.isMachineTile(t.x, t.y));
+            if (outside.length > 0) available = outside;
             // A way back up will stand here, so keep it out of corridors and doorways:
             // stepping on it climbs, which would cut off what's past it.
             if (this.pendingFallOrigin?.leavesStairway) {
@@ -767,7 +764,7 @@ export const DungeonEngineFloors = {
         // its own floor config. (Note the test is floor_plan, not biomes: the biome
         // library is always loaded, so `biomes` alone doesn't mean multi-floor.)
         if (!config.levels && !config.floor_plan) {
-            return { ...config, mechanics: resolveMechanics(config.mechanics) };
+            return { ...config, machines: machinesOf(config), mechanics: resolveMechanics(config.mechanics) };
         }
         const floorOverride = this._getFloorOverride(config, floor);
         // Biome tier: sits between the floor override and the prototype defaults.
@@ -789,6 +786,7 @@ export const DungeonEngineFloors = {
             decorations: floorOverride.decorations ?? biome.decorations ?? config.decorations ?? null,
             map_generator: floorOverride.map_generator ?? biome.map_generator ?? config.map_generator,
             default_floor: floorOverride.default_floor ?? biome.default_floor ?? config.default_floor ?? null,
+            machines: machinesOf(floorOverride) ?? machinesOf(biome) ?? machinesOf(config) ?? null,
             mechanics: resolveMechanics(config.mechanics, biome.mechanics, floorOverride.mechanics),
             switch_puzzles: floorOverride.switch_puzzles ?? config.switch_puzzles ?? null,
             item_budget: floorOverride.item_budget ?? biome.item_budget ?? config.item_budget ?? null,
@@ -854,6 +852,7 @@ export const DungeonEngineFloors = {
         // map_generator); this lets it pick the floor they stand on to match.
         if (biome.default_floor) out.default_floor = biome.default_floor;
         if (biome.mechanics) out.mechanics = biome.mechanics;
+        if (biome.machines) out.machines = biome.machines;
         return out;
     },
 

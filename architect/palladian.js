@@ -1035,11 +1035,11 @@ export const ArchitectPalladian = {
 
     // Build the ROT.js-Room-duck-typed records that diggerRooms consumers expect.
     // The getLeft/getDoors/addDoor shape from _makeRoomRecord is consumed by
-    // spawnTreasureRoom, _placeSwitchPuzzle_gatedRoom and finalize's torch pass.
+    // claimMachineRoom, _placeSwitchPuzzle_gatedRoom and finalize's torch pass.
     _palladianMakeRecords(dungeonGrid, plan, rooms, portico, openings) {
         // A room that swallowed the whole grid has no interior adjacency, so the
         // door pass never gave it one. Its exterior openings are its entrances —
-        // and every room needs at least one door or spawnTreasureRoom and the
+        // and every room needs at least one door or claimMachineRoom and the
         // switch-puzzle placer filter it out entirely.
         if (openings) {
             for (const room of rooms) {

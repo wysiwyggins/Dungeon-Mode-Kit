@@ -82,8 +82,9 @@
         "corridorChance": 30
       }
     },
-    "mechanics": {
-      "treasure_room": 20
+    "machines": {
+      "chance": 20,
+      "from": [{ "id": "locked_vault" }]
     },
     "actors": [
       {
@@ -545,8 +546,9 @@
         "corridorChance": 30
       }
     },
-    "mechanics": {
-      "treasure_room": 30
+    "machines": {
+      "chance": 30,
+      "from": [{ "id": "locked_vault" }]
     },
     "actors": [
       {
@@ -828,8 +830,9 @@
         ]
       }
     },
-    "mechanics": {
-      "treasure_room": 20
+    "machines": {
+      "chance": 20,
+      "from": [{ "id": "locked_vault" }]
     },
     "actors": [
       {
