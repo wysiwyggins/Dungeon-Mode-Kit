@@ -508,7 +508,10 @@ export const ActorCombat = {
         }
         for (const name of caused) {
             const stateData = this.engine.globalStates?.[name];
-            if (stateData && !this.states[name]) this.applyState(name, stateData, { duration: Infinity });
+            // One already running on a timer (from spores, say) becomes the stat's to end.
+            if (stateData && this.states[name]?.duration !== Infinity) {
+                this.applyState(name, stateData, { duration: Infinity });
+            }
         }
     },
 

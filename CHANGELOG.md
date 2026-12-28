@@ -26,6 +26,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 ### Fixed
 
 - **Flipped animated tiles.** An actor's flip settings now apply in the game when its tile is animated, as the actor editor already showed.
+- **Starving from spores and potions wears off.** It lasts 20 turns unless the source sets its own `duration`. Starving from low nutrition still lasts until you eat.
 
 ## [1.24b] 2026-12-25
 
