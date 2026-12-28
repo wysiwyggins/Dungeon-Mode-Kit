@@ -119,6 +119,8 @@ A weapon (`weapon: true`) deals its `collision_effect` to whatever its wielder w
 
 A launcher is a weapon that fires other items. Firing is throwing while you wield a launcher that takes the item. `launches` names the ammo it takes. A shot uses the launcher's `launch_range` and `launch_accuracy`, and its damage is the ammo's damage plus the launcher's enchantment, times `launch_multiplier`. Ammo can have a `break_chance` on hitting. Otherwise it lands by the target.
 
+Anything thrown or fired can also leave a state on what it hits, with a `hit_state` such as `{ "state": "poisoned", "duration": 10, "to": ["beast", "player"] }`. `to` lists the actors and actor types it works on. Leave it out to affect anyone, and leave out `duration` to use the state's own.
+
 ### Mining tools
 
 An equipped tool with `mining: true` digs `breakable` walls when you walk into them. Each swing adds `mining_power` toward the wall's `break_threshold`, and `dig_chance` lets a tool glance off hard rock. Give the tool `use_verb: "Dig"` and `use_effect: "dig"` and it can also dig from the pack, including a grave underfoot.

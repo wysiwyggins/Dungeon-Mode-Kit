@@ -358,7 +358,11 @@
         "health": -6
       },
       "collision_sound": "arrow_hit",
-      "break_chance": 35,
+      "break_chance": 80,
+      "hit_state": {
+        "state": "bleeding",
+        "to": ["beast", "humanoid", "prey", "player"]
+      },
       "description": "A fletched arrow. Fire it from a bow."
     }
   },

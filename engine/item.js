@@ -35,6 +35,20 @@ export class Item extends Entity {
     }
 
     /**
+     * Put this item's `hit_state` on something it was thrown or fired into:
+     * `{ state, duration?, to? }`, where `to` lists the actor ids and types it
+     * works on (anyone, if left out).
+     * @param {Actor} target
+     * @param {Actor} source - Who threw or fired it
+     */
+    applyHitState(target, source) {
+        const hitState = this.getAttribute('hit_state');
+        if (!hitState || target.isDead) return;
+        if (hitState.to && !target.matchesActorType([hitState.to].flat())) return;
+        target.applyAuthoredState(hitState, { source });
+    }
+
+    /**
      * Count one telling blow toward identifying an unidentified weapon: a melee
      * hit, or a shot fired from it as a launcher. Identifies it at the threshold.
      * @param {Actor} user - Who struck the blow; only the player learns from it

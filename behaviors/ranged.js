@@ -108,6 +108,7 @@ export const BehaviorsRanged = {
                 const actorName = actor.getNameWithArticle ? actor.getNameWithArticle() : `The ${actor.name}`;
                 const hitPos = (actor.hasAttribute('controlled') || target.hasAttribute('controlled')) ? null : { x: target.x, y: target.y };
                 actor.engine.inputManager?.showMessage(`${actorName} shoots ${targetName} with ${displayName}!`, hitPos);
+                ammo.applyHitState(target, actor);
 
                 // Play hit sound
                 const collisionSound = ammo.getAttribute('collision_sound') || data.hit_sound || 'arrow_hit';

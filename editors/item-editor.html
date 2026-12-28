@@ -248,6 +248,17 @@
                     <input type="number" id="f-break_chance" min="0" max="100" value="" placeholder="chance to break on a hit">
                 </div>
                 <div class="field-row">
+                    <label>State on Hit</label>
+                    <input type="text" id="f-hit_state" placeholder="bleeding, poisoned...">
+                </div>
+                <div class="field-row">
+                    <label>State Duration</label>
+                    <input type="number" id="f-hit_state_duration" min="1" placeholder="the state's own">
+                </div>
+                <div class="group-title">Who Gets the State (actors or types; none means anyone)</div>
+                <div id="hit-state-to-list" class="dynamic-list"></div>
+                <button class="add-btn" id="btn-add-hit-state-to">+ Add Actor or Type</button>
+                <div class="field-row">
                     <label>Burst Into</label>
                     <input type="text" id="f-burst_into" placeholder="actor id spawned where it lands (fire)">
                 </div>
@@ -640,7 +651,7 @@ const CAPABILITIES = {
         'attack_sound', 'attack_style', 'lunge_range', 'sweep_depth', 'penetrate_depth',
         'weapon_proc', 'knockback_distance', 'critical_chance', 'weapon'] },
     launcher: { label: 'Launcher', keys: ['launches', 'launch_multiplier', 'launch_range', 'launch_accuracy', 'launch_sound'] },
-    thrown: { label: 'Thrown & Breaking', keys: ['break_chance', 'burst_into', 'burst_description', 'break_sound',
+    thrown: { label: 'Thrown & Breaking', keys: ['break_chance', 'hit_state', 'burst_into', 'burst_description', 'break_sound',
         'breaks_into', 'explode_sound', 'explosion_radius', 'breakable', 'explosive'] },
     equipment: { label: 'Equipment', keys: ['wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range', 'weapon'] },
     use: { label: 'Use Effect', keys: ['use_verb', 'use_effect', 'use_sound', 'use_ceremony', 'deferred',
@@ -1721,6 +1732,8 @@ function clearForm() {
     for (const id of ['launches', 'launch_multiplier', 'launch_range', 'launch_accuracy', 'launch_sound', 'break_chance', 'burst_into', 'burst_description']) {
         document.getElementById('f-' + id).value = '';
     }
+    for (const id of ['f-hit_state', 'f-hit_state_duration']) document.getElementById(id).value = '';
+    document.getElementById('hit-state-to-list').innerHTML = '';
 
     document.getElementById('f-wearable').value = '';
     document.getElementById('f-enchantable').checked = false;
@@ -1872,6 +1885,12 @@ function populateForm(key, data) {
         if (attrs[id] !== undefined) document.getElementById('f-' + id).value = attrs[id];
     }
 
+    if (attrs.hit_state) {
+        document.getElementById('f-hit_state').value = attrs.hit_state.state || '';
+        document.getElementById('f-hit_state_duration').value = attrs.hit_state.duration ?? '';
+        for (const name of [attrs.hit_state.to ?? []].flat()) addStringRow('hit-state-to-list', name, 'actor_or_type');
+    }
+
     // Equipment
     if (attrs.wearable) document.getElementById('f-wearable').value = attrs.wearable;
     if (attrs.wear_effect) {
@@ -1959,7 +1978,7 @@ function populateForm(key, data) {
         'attack_sound', 'attack_style', 'lunge_range', 'sweep_depth', 'penetrate_depth',
         'weapon_proc', 'knockback_distance', 'critical_chance',
         'launches', 'launch_multiplier', 'launch_range', 'launch_accuracy', 'launch_sound', 'break_chance',
-        'burst_into', 'burst_description',
+        'burst_into', 'burst_description', 'hit_state',
         'wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range',
         'use_verb', 'use_effect', 'use_sound', 'use_ceremony', ...PLACE_FIELDS,
         'spell', 'charge_stat', 'uses', 'spell_range', 'spell_name', 'cast_sound',
@@ -2121,6 +2140,15 @@ function readForm() {
     for (const id of ['launch_sound', 'burst_into', 'burst_description']) {
         const v = document.getElementById('f-' + id).value.trim();
         if (v) attrs[id] = v;
+    }
+
+    const hitState = document.getElementById('f-hit_state').value.trim();
+    if (hitState) {
+        attrs.hit_state = { state: hitState };
+        const duration = parseInt(document.getElementById('f-hit_state_duration').value);
+        if (!isNaN(duration)) attrs.hit_state.duration = duration;
+        const to = readStringList('hit-state-to-list');
+        if (to.length) attrs.hit_state.to = to;
     }
 
     // Equipment
@@ -2605,6 +2633,7 @@ function initEventListeners() {
         addKVRow('use-target-stat-list', '', '');
         attachUseStatRefs();
     });
+    document.getElementById('btn-add-hit-state-to').addEventListener('click', () => addStringRow('hit-state-to-list', '', 'actor_or_type'));
     document.getElementById('btn-add-use-adjacent').addEventListener('click', () => addStringRow('use-adjacent-list', '', 'actor_or_type'));
     document.getElementById('btn-add-spell-effect').addEventListener('click', () => addKVRow('spell-effect-list', '', ''));
     document.getElementById('btn-add-pickup-effect').addEventListener('click', () => addKVRow('pickup-effect-list', '', ''));
@@ -2648,6 +2677,7 @@ const REF_FIELDS = {
     'f-attack_sound': 'sound',
     'f-launch_sound': 'sound',
     'f-burst_into': 'actor',
+    'f-hit_state': 'state',
     'f-use_verb': 'use_verb',
     'f-use_sound': 'sound',
     'f-places': 'actor',

@@ -572,6 +572,7 @@ export const UIThrowing = {
                     const displayName = item.getDisplayName ? item.getDisplayName() : item.name;
                     const targetName = hitActor.getNameWithArticle ? hitActor.getNameWithArticle() : `the ${hitActor.name}`;
                     this.engine.inputManager?.showMessage(`The ${displayName} hits ${targetName}!`);
+                    item.applyHitState(hitActor, player);
 
                     // A shot that lands teaches you about the bow, like a melee blow
                     launcher?.noteCombatUse(player);
