@@ -343,6 +343,27 @@
                     </select>
                 </div>
                 <div class="hint" id="use-action-hint"></div>
+                <div id="use-place-fields">
+                    <div class="field-row">
+                        <label>Places</label>
+                        <input type="text" id="f-places">
+                    </div>
+                    <div class="field-row">
+                        <label>Place On</label>
+                        <select id="f-place_on">
+                            <option value="">open floor</option>
+                            <option value="pit">a pit</option>
+                        </select>
+                    </div>
+                    <div class="field-row">
+                        <label>Also Uses</label>
+                        <input type="text" id="f-also_uses" title="An item from the pack that is spent along with this one.">
+                    </div>
+                    <div class="field-row">
+                        <label>No Place Message</label>
+                        <input type="text" id="f-no_place_message" placeholder="There is nowhere here to put the...">
+                    </div>
+                </div>
 
                 <div id="use-adjacent-fields">
                     <div class="sub-section-title space-above">What it works on</div>
@@ -1055,6 +1076,9 @@ function updatePreview() {
     else stopAnimLoop();
 }
 
+// What the place_actor action reads, each with an f-<key> input.
+const PLACE_FIELDS = ['places', 'place_on', 'also_uses', 'no_place_message'];
+
 // Text fields whose blank state inherits the type's value. The placeholder shows
 // what that value is; the field stays blank so saving doesn't restate it.
 const INHERITABLE_TEXT_FIELDS = ['use_verb', 'use_sound', 'charge_stat', 'spell_name', 'cast_sound', 'spell_range'];
@@ -1083,6 +1107,7 @@ function updateConditionalSections() {
     const effectStr = useOn === 'action' ? sel.value || inheritedEffect
         : readUseObject() ? '' : inheritedEffect;
     updateUseActionHint(effectStr);
+    showIf('use-place-fields', effectStr === 'place_actor');
     // cast_spell (scrolls) names a spell too, but has no charges or aiming.
     const castsSpell = effectStr === 'targeted_spell' || effectStr === 'cast_spell';
     document.getElementById('targeted-spell-section').classList.toggle('visible', castsSpell);
@@ -1134,7 +1159,7 @@ function updateUseActionHint(actionName) {
     if (!action) { hint.textContent = ''; return; }
     const reads = Object.entries(action.reads || {})
         .map(([k, v]) => `${k} (default ${v})`).join(', ');
-    hint.textContent = action.description + (reads ? ` Settings, as custom attributes: ${reads}.` : '');
+    hint.textContent = action.description + (reads && actionName !== 'place_actor' ? ` Settings, as custom attributes: ${reads}.` : '');
 }
 
 function populateUseObject(effect) {
@@ -1705,6 +1730,7 @@ function clearForm() {
     document.getElementById('f-use_verb').value = '';
     document.getElementById('f-use_effect_string').value = '';
     document.getElementById('f-use_sound').value = '';
+    for (const key of PLACE_FIELDS) document.getElementById('f-' + key).value = '';
     document.getElementById('f-use_description').value = '';
     document.getElementById('f-use_ceremony').checked = false;
     document.getElementById('f-deferred').checked = false;
@@ -1883,6 +1909,7 @@ function populateForm(key, data) {
             populateUseObject(attrs.use_effect);
         }
     }
+    for (const key of PLACE_FIELDS) if (attrs[key]) document.getElementById('f-' + key).value = attrs[key];
     if (attrs.use_sound) document.getElementById('f-use_sound').value = attrs.use_sound;
     document.getElementById('f-use_ceremony').checked = !!attrs.use_ceremony;
     document.getElementById('f-deferred').checked = !!attrs.deferred;
@@ -1934,7 +1961,7 @@ function populateForm(key, data) {
         'launches', 'launch_multiplier', 'launch_range', 'launch_accuracy', 'launch_sound', 'break_chance',
         'burst_into', 'burst_description',
         'wearable', 'wear_effect', 'requires_stat', 'enchantable', 'enchant_range',
-        'use_verb', 'use_effect', 'use_sound', 'use_ceremony',
+        'use_verb', 'use_effect', 'use_sound', 'use_ceremony', ...PLACE_FIELDS,
         'spell', 'charge_stat', 'uses', 'spell_range', 'spell_name', 'cast_sound',
         'spell_effect', 'projectile_tile', 'projectile_tint',
         'burns_out_item', 'burnout_message', 'break_sound', 'breaks_into',
@@ -2114,6 +2141,10 @@ function readForm() {
     const use = document.getElementById('f-use_on').value === 'action'
         ? document.getElementById('f-use_effect_string').value : readUseObject();
     if (use) attrs.use_effect = use;
+    for (const key of PLACE_FIELDS) {
+        const v = document.getElementById('f-' + key).value.trim();
+        if (v) attrs[key] = v;
+    }
     const usound = document.getElementById('f-use_sound').value.trim();
     if (usound) attrs.use_sound = usound;
     if (document.getElementById('f-use_ceremony').checked) attrs.use_ceremony = true;
@@ -2619,6 +2650,8 @@ const REF_FIELDS = {
     'f-burst_into': 'actor',
     'f-use_verb': 'use_verb',
     'f-use_sound': 'sound',
+    'f-places': 'actor',
+    'f-also_uses': 'item',
     'f-ue-apply_state': 'state',
     'f-ut-apply_state': 'state',
     'f-spell': 'spell',

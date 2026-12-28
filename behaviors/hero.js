@@ -571,11 +571,11 @@ export const BehaviorsHero = {
         const engine = actor.engine;
         if (!actor.isPlayerCharacter()) {
             return hasWhatItSeeks(actor)
-                && headForStairway(actor, engine.entityManager.findActorByAttribute('stairway', 'up'));
+                && headForStairway(actor, engine.entityManager.findStairs('up'));
         }
         if (!engine.checkPrototypeWinConditions()) return false;
         const winState = engine.currentPrototype.config.win_state;
-        const stairs = dir => engine.entityManager.findActorByAttribute('stairway', dir);
+        const stairs = dir => engine.entityManager.findStairs(dir);
         if (winState.via === 'escape') {
             const goingUp = engine.currentFloor >= (winState.exit_floor ?? 1);
             return headForStairway(actor, stairs(goingUp ? 'up' : 'down'));
@@ -595,7 +595,7 @@ export const BehaviorsHero = {
     take_stairs: (actor) => {
         const engine = actor.engine;
         if (!actor.isPlayerCharacter() || engine.currentFloor < engine.getTotalFloors()) {
-            return headForStairway(actor, engine.entityManager.findActorByAttribute('stairway', 'down'));
+            return headForStairway(actor, engine.entityManager.findStairs('down'));
         }
         const needsMore = engine.currentPrototype.config.win_state?.conditions?.length > 0
             && !engine.checkPrototypeWinConditions();

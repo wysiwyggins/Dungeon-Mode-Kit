@@ -296,7 +296,7 @@ export const DungeonEnginePersistence = {
 
             if (!tile) {
                 for (const dir of ['up', 'down']) {
-                    const stairway = this.entityManager.findActorByAttribute('stairway', dir);
+                    const stairway = this.entityManager.findStairs(dir);
                     if (!stairway) continue;
                     tile = findAdjacentWalkable(stairway, this.entityManager);
                     if (tile) break;

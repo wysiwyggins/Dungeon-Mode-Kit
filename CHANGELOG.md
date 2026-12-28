@@ -11,6 +11,8 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Added
 
+- **Rappelling.** Using rope beside a pit spends the rope and a spike and leaves a rope down to the next floor, which lands you beneath it unhurt. You can climb back up it, until either end burns.
+- **Items that place actors.** The `place_actor` use action puts any actor on floor or over a pit beside the player, and can spend a second item. The item editor has fields for it.
 - **Hold to zoom.** Holding `+` (or `=`) shows the map at double size, centered on the player, with windows and menus hidden until you let go. The key is `magnify` in `data/keybindings.json`.
 - **Your own actors come first.** Creature lists in the prototype editor show every actor saved in the workspace in a group of its own, including ones that aren't sentient.
 - **Heroes who aren't you.** Any actor can use the `hero` personality; it sees and remembers the floor for itself, and takes the stairs without moving the game. The new `faction` and `hunted` attributes set who fights whom.

@@ -373,7 +373,7 @@
           2
         ],
       "enchantable": true,
-      "id_turns": 1500,
+      "id_turns": 800,
       "pickupable": true,
       "stackable": false,
       "visible": true,

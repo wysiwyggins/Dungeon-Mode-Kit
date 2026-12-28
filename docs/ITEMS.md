@@ -157,6 +157,18 @@ With one thing in reach there's nothing to pick, and with none, using it costs n
 
 **Run a named action** such as `identify_item`, `teleport` or `enchant_item`. The list of actions lives in `core/use-actions.js`, with a one-line description of each, and the item editor offers them in a dropdown. `node tools/check-use-actions.mjs` checks that the data only uses actions the engine knows.
 
+**Put something down beside the user.** `place_actor` puts an actor on a tile next to the player, who picks where if there's a choice. A rope that hangs into a pit and spends a spike:
+
+```json
+"use_effect": "place_actor",
+"places": "down_rope",
+"place_on": "pit",
+"also_uses": "spike",
+"deferred": true
+```
+
+`place_on` is `floor` unless it says `pit`. `also_uses` is optional, and `no_place_message` is what the player reads when there's nowhere to put it. A refusal costs no turn. An actor that is a way down is refused where there's no floor below.
+
 **Cast a spell.** `targeted_spell` aims the item's `spell` (staffs and wands), and `cast_spell` casts an area spell on the spot (several scrolls). See [SPELLS.md](SPELLS.md).
 
 Some use options shape the moment itself:

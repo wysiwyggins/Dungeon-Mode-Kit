@@ -613,8 +613,8 @@ export const DungeonEngineFloors = {
     /**
      * Restore the player on a floor at the appropriate stairway position
      * @param {Object} playerState - Serialized player data
-     * @param {string} entryDirection - 'from_above', 'from_below', 'from_fall', or
-     *   'resume' (a saved game: the player goes back where they stood)
+     * @param {string} entryDirection - 'from_above', 'from_below', 'from_fall', 'from_link'
+     *   (a linked pair of stairways, see takeStairwayTo) or 'resume' (a saved game: the player goes back where they stood)
      */
     restorePlayerOnFloor(playerState, entryDirection) {
         const playerData = this.currentPrototype.getActorData('player');
@@ -632,10 +632,18 @@ export const DungeonEngineFloors = {
         if (entryDirection === 'resume') {
             spawnX = playerState.x;
             spawnY = playerState.y;
+        } else if (entryDirection === 'from_link' && this.linkArrivalTile(this.pendingLinkId)) {
+            ({ x: spawnX, y: spawnY } = this.linkArrivalTile(this.pendingLinkId));
         } else if (entryDirection === 'from_fall') {
             // Land beneath where the player fell (see findFallLandingTile).
             const walkableTiles = this.mapManager.walkableTiles;
-            const available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
+            let available = walkableTiles.filter(t => !this.entityManager.getActorAt(t.x, t.y));
+            // A way back up will stand here, so keep it out of corridors and doorways:
+            // stepping on it climbs, which would cut off what's past it.
+            if (this.pendingFallOrigin?.leavesStairway) {
+                const clear = available.filter(t => !this.entityManager.wouldBlockPassage(t.x, t.y));
+                if (clear.length > 0) available = clear;
+            }
             const tile = available.length > 0
                 ? this.findFallLandingTile(this.pendingFallOrigin, available)
                 : walkableTiles[0];
@@ -650,7 +658,7 @@ export const DungeonEngineFloors = {
             } else {
                 targetStairwayType = 'up';
             }
-            const stairway = this.entityManager.findActorByAttribute('stairway', targetStairwayType);
+            const stairway = this.entityManager.findStairs(targetStairwayType);
             spawnX = stairway ? stairway.x : (this.mapManager.walkableTiles[0]?.x ?? 1);
             spawnY = stairway ? stairway.y : (this.mapManager.walkableTiles[0]?.y ?? 1);
         }

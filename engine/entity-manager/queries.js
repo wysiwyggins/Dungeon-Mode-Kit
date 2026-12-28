@@ -376,6 +376,21 @@ export const EntityManagerQueries = {
     },
 
     /**
+     * The floor's own stairs in a direction. Skips ways the player made (ropes),
+     * which aren't where arrivals come in or what a seal locks.
+     * @param {'up'|'down'} direction
+     */
+    findStairs(direction) {
+        return this.actors.find(a => a.getAttribute('stairway') === direction
+            && !a.hasAttribute('lands_below') && !a.hasAttribute('link_id'));
+    },
+
+    /** The living actor at this end of a linked pair (see DungeonEngine.breakLink). */
+    findLinked(linkId) {
+        return this.actors.find(a => !a.isDead && a.getAttribute('link_id') === linkId);
+    },
+
+    /**
      * All living sentient actors on the current level — creatures and the player,
      * i.e. things that take turns and can hold states (excludes walls, traps,
      * fire, clouds, etc.). The 'sentient' attribute is the same gate applyState

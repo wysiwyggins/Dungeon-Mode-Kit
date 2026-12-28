@@ -496,6 +496,7 @@
         "WHITE_QUADRANT_LOWER_RIGHT": [17,20],
         "GRAVESTONE": [18,20],
         "INSET_WHITE_FULL_BLOCK": [19,20],
+        "LIGHT_SHADE_LOWER_HALF_BLOCK": [20,20],
         "BUTTON_DOWN": [21,20]
     }
 }

@@ -3,7 +3,7 @@
  * dig direction pickers, and firing a launcher.
  */
 
-import { ALL_DIRS } from '../core/util.js';
+import { ALL_DIRS, CARDINAL_DIRS, resolveTemplate } from '../core/util.js';
 import { collectAimTargets, getAimTargetTokens } from '../input.js';
 import { SPELL_DEFAULT_TARGETS, THROW_DEFAULT_TARGETS } from './interface-manager.js';
 
@@ -295,15 +295,17 @@ export const UIAiming = {
      * @param {Object} options
      * @param {Actor} options.caster
      * @param {string} options.verb - Used in the prompt: "Dig where?"
-     * @param {function(Entity): boolean} options.isTarget
+     * @param {function(Entity): boolean} [options.isTarget]
+     * @param {Array<{target: {x: number, y: number}, dir: Object}>} [options.candidates] -
+     *   What to pick from, in place of the entities `isTarget` accepts (e.g. bare tiles)
      * @param {function(Entity): void} options.onPick
      */
-    enterAdjacentMode({ caster, verb, isTarget, onPick }) {
+    enterAdjacentMode({ caster, verb, isTarget, candidates, onPick }) {
         // executeUseItem leaves the turn to onPick.
         this.adjacentUseStarted = true;
 
         // The user's own tile first, so a lone target underfoot needs no prompt.
-        const candidates = [{ dx: 0, dy: 0 }, ...ALL_DIRS].flatMap(dir => {
+        candidates ??= [{ dx: 0, dy: 0 }, ...ALL_DIRS].flatMap(dir => {
             const x = caster.x + dir.dx;
             const y = caster.y + dir.dy;
             return this.engine.entityManager.entities
@@ -404,6 +406,79 @@ export const UIAiming = {
                 if (result?.attackAttempted) this.engine.inputManager?.onPlayerAction();
             },
         });
+    },
+
+    /**
+     * Put an actor on a tile beside `caster`, for the `place_actor` use action. The
+     * item's attributes say what and where: `places` (actor id), `place_on` (`floor`
+     * or `pit`), `also_uses` (an item id spent with it) and `no_place_message`.
+     * A refusal costs nothing.
+     */
+    enterPlaceMode(item, caster) {
+        if (!caster) return;
+        // Before the checks, so a refusal doesn't spend the turn (see executeUseItem).
+        this.adjacentUseStarted = true;
+        const refuse = (text) => this.engine.inputManager?.showMessage(resolveTemplate(text, item));
+        const { entityManager, currentPrototype } = this.engine;
+        const itemName = item.getDisplayName();
+
+        const actorType = item.getAttribute('places');
+        const actorData = currentPrototype.getActorData(actorType);
+        if (!actorData) {
+            console.warn(`${item.type}: places unknown actor "${actorType}"`);
+            return;
+        }
+
+        const onPit = item.getAttribute('place_on') === 'pit';
+        const candidates = CARDINAL_DIRS
+            .map(dir => ({ target: { x: caster.x + dir.dx, y: caster.y + dir.dy }, dir }))
+            .filter(({ target: { x, y } }) => onPit ? this.isPitTile(x, y) : this.isClearFloorTile(x, y));
+        if (candidates.length === 0) {
+            refuse(item.getAttribute('no_place_message') || `There is nowhere here to put the ${itemName}.`);
+            return;
+        }
+        // A way down needs somewhere to lead
+        if (actorData.attributes?.stairway === 'down' && !this.engine.hasFloorBelow()) {
+            refuse(onPit ? 'There is no visible bottom to the pit!' : 'There is nothing below here.');
+            return;
+        }
+        const extraType = item.getAttribute('also_uses');
+        const extra = extraType && caster.inventory.find(i => i !== item && i.type === extraType);
+        if (extraType && !extra) {
+            refuse(`You need [a-an] ${currentPrototype.getItemData(extraType)?.name || extraType} to use the ${itemName}.`);
+            return;
+        }
+
+        this.enterAdjacentMode({
+            caster,
+            verb: item.getAttribute('use_verb') || 'place',
+            candidates,
+            onPick: ({ x, y }) => {
+                if (!entityManager.spawnActor(actorType, x, y)) return;
+                if (extra) caster.consumeItem(extra);
+                this.engine.playSound?.(item.getAttribute('use_sound') || 'tap2');
+                caster._completeItemUse(item, true);
+                this.engine.updateLighting();
+                this.engine.inputManager?.onPlayerAction();
+            },
+        });
+    },
+
+    /** An open drop to the floor below. Not a descent potion's hole, which closes again. */
+    isPitTile(x, y) {
+        const { mapManager, entityManager } = this.engine;
+        if (x < 0 || y < 0 || x >= mapManager.width || y >= mapManager.height) return false;
+        return this.isVoidLanding(x, y)
+            && !entityManager.getSolidActorAt(x, y)
+            && !entityManager.temporaryHoles?.has(x * 10000 + y);
+    },
+
+    /** Floor with no actor or item on it. */
+    isClearFloorTile(x, y) {
+        const { mapManager, entityManager } = this.engine;
+        return mapManager.floorMap[y]?.[x]?.tileId > 0
+            && !entityManager.getActorsAt(x, y).some(a => !a.isDead)
+            && !entityManager.getItemAt(x, y);
     },
 
     /** An item whose `use_effect` has `adjacent` (Actor.applyItemToAdjacent). */

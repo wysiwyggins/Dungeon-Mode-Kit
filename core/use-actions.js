@@ -24,6 +24,7 @@ export const USE_ACTIONS = {
     toggle_torch: { description: 'Light or put out the item by swapping it for its other form.', reads: { toggle_to: 'torch / torch_unlit' } },
     spike_door: { description: 'Pick an adjacent door to jam shut.' },
     dig: { description: 'Pick a direction to dig through a wall.' },
+    place_actor: { description: 'Put an actor on a tile beside the user: open floor, or a pit.', reads: { places: 'none', place_on: 'floor', also_uses: 'none', no_place_message: 'a general one' } },
     cast_spell: { description: 'Cast the item\'s area spell (burst, sight or level delivery) on the spot, with no aiming (scrolls).' },
     targeted_spell: { description: 'Aim, spend a charge and fire the item\'s spell (staffs and wands).' },
 };

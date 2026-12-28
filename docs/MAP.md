@@ -233,10 +233,14 @@ Example:
 | ------- | --------- |
 | `down_stairway` | Descent point — goes to next floor or next prototype |
 | `up_stairway` | Ascent point — goes to previous floor or previous prototype |
+| `down_rope` | A rope into a pit — lands directly beneath it on the next floor |
+| `up_rope` | The bottom of that rope — climbs back to the top of it |
 | `locked_down_stairway` | Sealed until `win_conditions` are met |
 | `locked_up_stairway` | Sealed until `win_conditions` are met |
 
 Place stairway actors on the `actors` object layer. If you don't place one, the engine auto-places it on a random walkable tile.
+
+A down stairway with `lands_below: true` puts the player directly beneath it instead of at the next floor's up stairs. `down_rope` uses this, with a `travel_message` shown on arrival. Its `far_end` names the actor left where the player lands, which leads back up. The two ends stay linked, so destroying either one removes both. Place `down_rope` rather than `up_rope` on a map; the other end appears when it's used. The player makes one by using rope and a spike beside a pit, which only works when there's a floor below in the same prototype.
 
 ### Single-level prototypes (legacy)
 

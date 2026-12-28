@@ -876,8 +876,8 @@ export const ActorItems = {
             return !!target && this.applyItemToAdjacent(item, useEffect, target);
         }
 
-        // Play use sound if this is the player
-        if (this.isPlayerControlled()) {
+        // Play use sound if this is the player (place_actor plays it once something is placed)
+        if (this.isPlayerControlled() && useEffect !== 'place_actor') {
             const useSound = item.getAttribute('use_sound') || 'tone1';
             this.engine.playSound(useSound);
         }
@@ -1423,6 +1423,11 @@ export const ActorItems = {
 
             case 'dig': {
                 this.engine.interfaceManager?.enterDigMode(item, this);
+                return true;
+            }
+
+            case 'place_actor': {
+                this.engine.interfaceManager?.enterPlaceMode(item, this);
                 return true;
             }
 

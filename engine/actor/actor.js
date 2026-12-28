@@ -1508,6 +1508,9 @@ export class Actor extends Entity {
         // position map now so getActorsAt stops returning it.
         this.engine.entityManager?._posCacheRemove(this);
 
+        // One end of a linked pair takes the other with it, on whichever floor that is.
+        if (this.hasAttribute('link_id')) this.engine.breakLink(this.getAttribute('link_id'));
+
         // Release this cloud's slot in its emitter's spawn counter. Counted clouds
         // (e.g. sewage's sewer_gas) have multiple death paths — cloud_lifetime,
         // cloud_disperse into mist, etc. — so the decrement must live here in the

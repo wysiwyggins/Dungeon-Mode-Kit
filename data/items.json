@@ -1659,5 +1659,28 @@
       },
       "description": "A ball of red thread. Leaves a trail as you move."
     }
+  },
+  "rope": {
+    "name": "rope",
+    "tileIndex": "BALL_OF_THREAD",
+    "tint": "#aa7942",
+    "attributes": {
+      "pickupable": true,
+      "visible": true,
+      "stackable": false,
+      "flammable": true,
+      "consumable": true,
+      "explosive": false,
+      "use_verb": "Rappel",
+      "use_effect": "place_actor",
+      "use_sound": "tap2",
+      "deferred": true,
+      "places": "down_rope",
+      "place_on": "pit",
+      "also_uses": "spike",
+      "no_place_message": "There is no cliff here to climb down.",
+      "description": "A length of climbing rope. Anchored with a spike at the edge of a pit, it makes a safe way down."
+    },
+    "use_description": "You drive in a spike and let the rope down into the pit."
   }
 }

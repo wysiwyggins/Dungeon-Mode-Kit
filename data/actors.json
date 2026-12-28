@@ -1537,6 +1537,38 @@
       "paint_tile": "DOWNWARDS_ARROW_ON_LIGHT_SHADE"
     }
   },
+  "down_rope": {
+    "name": "rope down",
+    "tileIndexBase": "WHITE_BOX_TOP_RIGHT",
+    "tileIndexTop": "BLANK",
+    "flipTopV": true,
+    "tint": "#aa7942",
+    "attributes": {
+      "solid": false,
+      "flammable": true,
+      "platform": true,
+      "render_layer": "bottom",
+      "stairway": "down",
+      "lands_below": true,
+      "far_end": "up_rope",
+      "travel_message": "You climb down the rope.",
+      "death_description": "The rope burns away."
+    }
+  },
+  "up_rope": {
+    "name": "rope up",
+    "tileIndexBase": "WHITE_BOX_VERTICAL",
+    "tileIndexTop": "WHITE_BOX_VERTICAL",
+    "tint": "#aa7942",
+    "attributes": {
+      "solid": false,
+      "flammable": true,
+      "platform": true,
+      "stairway": "up",
+      "travel_message": "You climb up the rope.",
+      "death_description": "The rope burns away."
+    }
+  },
   "locked_down_stairway": {
     "name": "sealed stairs",
     "tileIndexBase": "EMPHASIZED_LATIN_CAPITAL_LETTER_X",

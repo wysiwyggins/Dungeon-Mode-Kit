@@ -190,8 +190,8 @@ export const DungeonEngineProgression = {
         const em = this.entityManager;
         if (!em) return null;
         const deadEndUp = this.currentFloor === 1 && !this.currentPrototype?.config?.previous_level;
-        return (deadEndUp && em.findActorByAttribute('stairway', 'up'))
-            || em.findActorByAttribute('stairway', 'down') || null;
+        return (deadEndUp && em.findStairs('up'))
+            || em.findStairs('down') || null;
     },
 
     /**
@@ -357,7 +357,7 @@ export const DungeonEngineProgression = {
      * the sprite, which a deserialized open stairway would otherwise render as locked.
      */
     reconcileUpStairwayLock() {
-        const up = this.entityManager?.findActorByAttribute('stairway', 'up');
+        const up = this.entityManager?.findStairs('up');
         if (!up) return;
 
         // The escape exit is gated by the prototype win_state, not the floor seal tracker.

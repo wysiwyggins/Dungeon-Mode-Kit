@@ -5,6 +5,7 @@
 
 import { getChebyshevDistance, getLinePath, hasLineOfSight } from '../../core/pathfinding.js';
 import {
+    ALL_DIRS,
     ALLY_FOLLOW_RANGE,
     MAX_STAIR_FOLLOWERS,
     STAIRWAY_MIN_SEPARATION,
@@ -120,8 +121,11 @@ export const DungeonEngineStairways = {
     /**
      * Use a stairway to transition to another level
      * @param {string} direction - 'up' or 'down'
+     * @param {Actor} [stairway] - The one taken. With `lands_below` (a rope into a pit)
+     *   it leads to the spot beneath it instead of the next floor's up stairs. Its
+     *   `travel_message` shows on arrival.
      */
-    async useStairway(direction) {
+    async useStairway(direction, stairway = null) {
         const config = this.currentPrototype.config;
 
         // Multi-floor when the prototype has explicit floors (biomes) or a levels[]
@@ -161,14 +165,12 @@ export const DungeonEngineStairways = {
         // NEW: stairways go between floors within the prototype
         const totalFloors = this.getTotalFloors();
         if (direction === 'down' && this.currentFloor < totalFloors) {
-            this.gatherStairFollowers(this.currentFloor + 1);
-            await this.transitionToFloor(this.currentFloor + 1, 'from_above');
+            await this.takeStairwayTo(this.currentFloor + 1, 'from_above', stairway);
         } else if (direction === 'down' && this.isExitWinFloor(this.currentFloor)) {
             this.useExitWin();
         } else if (direction === 'up') {
             if (this.currentFloor > 1) {
-                this.gatherStairFollowers(this.currentFloor - 1);
-                await this.transitionToFloor(this.currentFloor - 1, 'from_below');
+                await this.takeStairwayTo(this.currentFloor - 1, 'from_below', stairway);
             } else if (config.previous_level) {
                 await this.transitionToPrototype(config.previous_level, true, 'from_below');
             } else if (config.win_state?.via === 'exit') {
@@ -188,6 +190,77 @@ export const DungeonEngineStairways = {
         } else {
             this.refuseStairs();
         }
+    },
+
+    /**
+     * Go to another floor of this prototype by a stairway actor. Ordinary stairs lead
+     * to the matching stairs there. One with `lands_below` leads to the spot beneath
+     * it, and its `far_end` actor is put there as the way back: the two share a
+     * `link_id`, lead to each other from then on, and are lost together (breakLink).
+     */
+    async takeStairwayTo(targetFloor, entryDirection, stairway) {
+        const message = stairway?.getAttribute('travel_message');
+        const farEnd = stairway?.getAttribute('far_end');
+        let linkId = stairway?.getAttribute('link_id');
+        this.gatherStairFollowers(targetFloor);
+
+        if (linkId) {
+            this.pendingLinkId = linkId;
+            await this.transitionToFloor(targetFloor, 'from_link');
+            this.pendingLinkId = null;
+        } else if (stairway?.getAttribute('lands_below')) {
+            if (farEnd && this.currentPrototype.getActorData(farEnd)) {
+                // Set before leaving, so this end is saved with it
+                linkId = `${this.currentFloor}:${stairway.x},${stairway.y}`;
+                stairway.setAttribute('link_id', linkId);
+            }
+            // Land as a fall does (restorePlayerOnFloor), without the injury
+            this.pendingFallOrigin = { ...this.captureFallOrigin(stairway), leavesStairway: !!linkId };
+            await this.transitionToFloor(targetFloor, 'from_fall');
+            this.pendingFallOrigin = null;
+
+            const player = this.entityManager?.getPlayerCharacter();
+            if (linkId && player) {
+                const end = new Actor(player.x, player.y, farEnd, this.currentPrototype.getActorData(farEnd), this);
+                end.setAttribute('link_id', linkId);
+                this.entityManager.addEntity(end);
+                this.renderer?.createActorSprites(end);
+                // Drawn after the player, so it would cover them; ordinary stairs come first
+                for (const sprite of [end.spriteBase, end.spriteTop]) {
+                    if (sprite) sprite.zIndex -= 0.5;
+                }
+                // A player who came down on fire burns the rope behind them
+                const fire = this.entityManager.getActorsAt(end.x, end.y).find(a => !a.isDead && a.hasAttribute('ignites'));
+                if (fire || player.hasState('burning')) end.die();
+                this.updateLighting();
+                this.autosave();   // the landing saved before this end was there
+            }
+        } else {
+            await this.transitionToFloor(targetFloor, entryDirection);
+        }
+        if (message) this.inputManager?.showMessage(message);
+    },
+
+    /**
+     * One end of a linked pair is gone: remove the other, whether it's on this floor
+     * or on one the player has left (floorStates, which saved games keep too).
+     */
+    breakLink(linkId) {
+        for (const state of this.floorStates.values()) {
+            state.entities = state.entities.filter(e =>
+                !e.attributes?.some(([key, value]) => key === 'link_id' && value === linkId));
+        }
+        this.entityManager?.findLinked(linkId)?.die();
+    },
+
+    /** Where to stand on arriving at a linked end: on it, or beside one that hangs over a pit. */
+    linkArrivalTile(linkId) {
+        const end = this.entityManager.findLinked(linkId);
+        if (!end) return null;
+        const free = (x, y) => this.mapManager.floorMap[y]?.[x]?.tileId > 0
+            && !this.entityManager.getSolidActorAt(x, y);
+        const spots = [{ dx: 0, dy: 0 }, ...ALL_DIRS].map(d => ({ x: end.x + d.dx, y: end.y + d.dy }));
+        return spots.find(t => free(t.x, t.y)) || { x: end.x, y: end.y };
     },
 
     /** Stairs that others come and go by, but that lead nowhere for the player. */
@@ -363,7 +436,7 @@ export const DungeonEngineStairways = {
             targetStairwayType = 'up';
         }
 
-        const stairway = this.entityManager.findActorByAttribute('stairway', targetStairwayType);
+        const stairway = this.entityManager.findStairs(targetStairwayType);
 
         if (stairway) {
             console.log(`Spawning player at ${targetStairwayType} stairway (${stairway.x}, ${stairway.y})`);
@@ -450,8 +523,8 @@ export const DungeonEngineStairways = {
         // Applied as a preference, not a requirement: a tiny or heavily occupied
         // floor may have nothing far enough away, and placing the stairway is more
         // important than spacing it.
-        const otherStairway = this.entityManager.findActorByAttribute('stairway', 'up')
-            || this.entityManager.findActorByAttribute('stairway', 'down');
+        const otherStairway = this.entityManager.findStairs('up')
+            || this.entityManager.findStairs('down');
         if (otherStairway) {
             const spaced = availableTiles.filter(t =>
                 getChebyshevDistance(t.x, t.y, otherStairway.x, otherStairway.y) >= STAIRWAY_MIN_SEPARATION);
@@ -596,7 +669,7 @@ export const DungeonEngineStairways = {
         // escape-exit floor, convert that authored stairway into the locked escape exit in
         // place — so designers can position the exit on the map and it's still gated by the
         // amulet (and not walkable straight through off the map edge).
-        const existingStairway = this.entityManager.findActorByAttribute('stairway', 'up');
+        const existingStairway = this.entityManager.findStairs('up');
         if (existingStairway) {
             if (escapeExit) {
                 this.makeEscapeExit(existingStairway);
@@ -686,7 +759,7 @@ export const DungeonEngineStairways = {
      * Used in multi-level prototypes for non-final floors
      */
     ensureDownStairway() {
-        const existingStairway = this.entityManager.findActorByAttribute('stairway', 'down');
+        const existingStairway = this.entityManager.findStairs('down');
         if (existingStairway) {
             console.log('Down stairway already exists at', existingStairway.x, existingStairway.y);
             // Record seal state from the existing (e.g. authored) stairway's locked status,

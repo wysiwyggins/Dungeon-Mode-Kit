@@ -76,7 +76,7 @@ export const DungeonEngineSpawnMobs = {
             traveler.returning = true;
         }
         const data = this.currentPrototype.getActorData(row.actor);
-        const stairs = this.entityManager.findActorByAttribute('stairway', 'down');
+        const stairs = this.entityManager.findStairs('down');
         if (!data || !stairs) return true;
         const tile = this._tileAt(stairs);
         if (!tile) return false;

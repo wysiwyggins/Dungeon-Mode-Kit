@@ -399,9 +399,11 @@ export const RenderOverlays = {
             }
             // Allow start and end tiles even if occupied
             if ((x === startX && y === startY) || (x === endX && y === endY)) {
-                // Still need to check if there's floor
+                // Still need to check if there's floor, or a rope hanging over a pit
                 const floorTile = this.engine.mapManager?.floorMap[y]?.[x];
-                return floorTile && floorTile.tileId > 0;
+                if (floorTile && floorTile.tileId > 0) return true;
+                return !!this.engine.entityManager?.getActorsAt(x, y).some(a =>
+                    !a.isDead && a.hasAttribute('stairway') && a.hasAttribute('platform'));
             }
             // Check for solid actors. A closed, unlocked door is routable — the
             // walker bumps it open and steps through — so it doesn't block a path.
@@ -409,8 +411,8 @@ export const RenderOverlays = {
             if (solidActor && !isOpenableDoorTile(solidActor)) {
                 return false;
             }
-            // Don't route through a teleporter (as an endpoint it's exempt above)
-            if (this.engine.entityManager?.getActorsAt(x, y).some(a => !a.isDead && a.hasAttribute('teleporter'))) {
+            // Don't route through a teleporter or a rope's landing (as endpoints they're exempt above)
+            if (this.engine.entityManager?.getActorsAt(x, y).some(a => !a.isDead && (a.hasAttribute('teleporter') || a.hasAttribute('link_id')))) {
                 return false;
             }
             // Check for hazardous actors - avoid unless the player is immune

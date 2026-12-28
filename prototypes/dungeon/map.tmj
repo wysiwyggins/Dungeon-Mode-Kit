@@ -1434,7 +1434,18 @@
          "draworder":"topdown",
          "id":6,
          "name":"items",
-         "objects":[],
+         "objects":[
+                {
+                 "height":30,
+                 "id":164,
+                 "name":"",
+                 "rotation":0,
+                 "type":"rope",
+                 "visible":true,
+                 "width":40,
+                 "x":960,
+                 "y":1020
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -1442,7 +1453,7 @@
          "y":0
         }],
  "nextlayerid":9,
- "nextobjectid":164,
+ "nextobjectid":165,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

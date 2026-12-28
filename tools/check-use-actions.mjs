@@ -48,6 +48,9 @@ for (const file of itemFiles) {
         for (const name of [effect?.adjacent].flat().filter(Boolean)) {
             if (!actors.has(name)) problems.push(`${file.slice(ROOT.length + 1)}: '${id}' works on unknown actor '${name}'`);
         }
+        if (effect === 'place_actor' && !actors.has(def.attributes.places)) {
+            problems.push(`${file.slice(ROOT.length + 1)}: '${id}' places unknown actor '${def.attributes.places}'`);
+        }
         if (effect?.target_effect && !effect.adjacent) {
             problems.push(`${file.slice(ROOT.length + 1)}: '${id}' has a target_effect but no 'adjacent'`);
         }

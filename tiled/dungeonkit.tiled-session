@@ -24,6 +24,14 @@
                 "y": 86.88352570828961
             }
         },
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/chevrons.tmj": {
+            "scale": 0.2441,
+            "selectedLayer": 0,
+            "viewCenter": {
+                "x": 835.7230643179024,
+                "y": 618.598934862761
+            }
+        },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/arena/map.tmj": {
             "expandedObjectLayers": [
                 3,
@@ -89,8 +97,8 @@
         },
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj": {
             "expandedObjectLayers": [
-                3,
-                6
+                6,
+                3
             ],
             "scale": 0.4444,
             "selectedLayer": 4,
@@ -127,7 +135,7 @@
             "scale": 0.3975,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 797.4842767295597,
+                "x": 797.4842767295596,
                 "y": 598.74213836478
             }
         },
@@ -243,6 +251,7 @@
     "project": "dungeonkit.tiled-project",
     "property.type": "bool",
     "recentFiles": [
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/assets/tilemaps/chevrons.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/test/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/labyrinth/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/dungeon/map.tmj",
@@ -253,7 +262,6 @@
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/sewer/map.tmj",
         "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/pac/map.tmj",
         "tower.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/morass/map.tmj",
-        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/chase_test/map.tmj"
+        "/Users/wileywiggins/Development/Dungeon-Mode-Kit/prototypes/morass/map.tmj"
     ]
 }

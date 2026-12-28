@@ -384,7 +384,8 @@ export function buildExplorePassable(engine, actor) {
         // Route around teleporters: stepping on one mid-route would fling the
         // explorer across the map. Reaching one on purpose is still possible
         // (travel and click-to-walk exempt the endpoint).
-        if (em.getActorsAt(x, y).some(a => !a.isDead && a.hasAttribute('teleporter'))) return false;
+        // The same goes for a rope's landing, which can stand in the middle of a room.
+        if (em.getActorsAt(x, y).some(a => !a.isDead && (a.hasAttribute('teleporter') || a.hasAttribute('link_id')))) return false;
         // Avoid hazardous actors unless the mover is immune.
         if (actor.isHazardAt(x, y)) return false;
         const floor = mm.floorMap[y]?.[x];

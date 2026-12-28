@@ -850,7 +850,7 @@ export const ActorMovement = {
                 if (this.engine.turnEngine) {
                     this.engine.turnEngine.lock();
                 }
-                this.engine.useStairway(direction);
+                this.engine.useStairway(direction, stairway);
                 return { moved: true, actionTaken: true }; // Exit early, transition handles everything
             }
 
