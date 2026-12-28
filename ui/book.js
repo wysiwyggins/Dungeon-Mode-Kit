@@ -3,12 +3,15 @@
  * lists entries in two columns and turns pages when they don't all fit.
  *
  * The book's background is assets/tilemaps/book.tmj, stretched to the canvas:
- * source column 1 is the left page body, column 4 the right, and row 1 the
- * body height. Page-turn buttons are their own tilemaps:
- * book_page_button_right.tmj (forward) in the bottom-right corner and
- * book_page_button_left.tmj (back) in the bottom-left, each padded one tile
- * from the edges. Every page leaves the buttons' rows empty, so a page holds
- * the same number of entries whether or not a button shows.
+ * source column 1 is the left page body, column 4 the right, and row 2 the
+ * body height (row 0 is padding, row 1 the top edge). Page-turn buttons are
+ * their own tilemaps: book_page_button_right.tmj (forward) in the bottom-right
+ * corner and book_page_button_left.tmj (back) in the bottom-left, each padded
+ * one tile from the edges. Every page leaves the buttons' rows empty, so a page
+ * holds the same number of entries whether or not a button shows.
+ *
+ * Turning a page wipes diagonally across one column, then the other, showing
+ * the new entries behind the same edge that clears the old ones.
  *
  * One book is open at a time; its state lives in `this.book`.
  */
@@ -19,14 +22,29 @@ import { buildSlicedTilemap, loadTilemap, stretchSpan } from './sliced-tilemap.j
 const BOOK_BOX_ID = 'book';
 const BOOK_MAP = 'book';
 const BOOK_STRETCH_COLUMNS = [1, 4];
-const BOOK_STRETCH_ROWS = [1];
 const LEFT_PAGE_COLUMN = 1;
 const RIGHT_PAGE_COLUMN = 4;
-const BODY_ROW = 1;
+const BODY_ROW = 2;
+const BOOK_STRETCH_ROWS = [BODY_ROW];
 const FORWARD_BUTTON_MAP = 'book_page_button_right';
 const BACK_BUTTON_MAP = 'book_page_button_left';
 const BUTTON_MARGIN = 1; // tiles between a button and the box's edges
 const ICON_COLUMNS = 2;  // an icon and a space before the entry's text
+
+// How each column wipes when a page turns, by direction, as [left, right]:
+// `order` 0 goes first, and the wipe starts in the corner `fromRight`/`fromBottom`
+// name and ends in the opposite one.
+const WIPES = {
+    1: [
+        { order: 1, fromRight: true, fromBottom: false },
+        { order: 0, fromRight: true, fromBottom: true }
+    ],
+    [-1]: [
+        { order: 0, fromRight: false, fromBottom: true },
+        { order: 1, fromRight: false, fromBottom: false }
+    ]
+};
+const WIPE_STEP = 16; // ms between steps
 
 export const UIBook = {
     /**
@@ -82,6 +100,7 @@ export const UIBook = {
             forwardMap,
             backMap,
             buttons: [],
+            wipe: null, // the page turn in progress
             closeAction: options.closeAction || null,
             onClose: options.onClose || null
         };
@@ -160,21 +179,27 @@ export const UIBook = {
         box._bookPage = layer;
         box.addChild(layer);
 
-        book.columns.forEach((column, side) => {
+        // One container per column, so a page turn can wipe each its own way.
+        layer._columns = book.columns.map((column, side) => {
+            const container = new PIXI.Container();
+            layer.addChild(container);
             const pageEntries = book.pages[book.spread * 2 + side] || [];
             pageEntries.forEach((entry, row) => {
-                this._renderBookEntry(layer, entry, column, book.top + row);
+                this._renderBookEntry(container, entry, column, book.top + row);
             });
+            return container;
         });
 
         // Page-turn buttons, forward bottom-right and back bottom-left.
         book.buttons = [];
+        layer._buttons = new PIXI.Container();
+        layer.addChild(layer._buttons);
         const addButton = (dir, map, bx) => {
             const by = box._boxHeight - BUTTON_MARGIN - map.height;
             const button = buildSlicedTilemap(this.engine, map, { width: map.width, height: map.height });
             button.x = bx * TILE_WIDTH;
             button.y = by * TILE_HEIGHT;
-            layer.addChild(button);
+            layer._buttons.addChild(button);
             book.buttons.push({ dir, x: bx, y: by, width: map.width, height: map.height });
         };
         if (book.spread > 0) {
@@ -247,10 +272,75 @@ export const UIBook = {
         if (!this.book) return false;
         const next = Math.max(0, Math.min(this.book.spread + dir, this.bookSpreadCount() - 1));
         if (next === this.book.spread) return false;
+        this._finishBookWipe();
         this.book.spread = next;
+
+        // Hold on to the old page, less its buttons, for the new one to wipe away.
+        const box = this.boxes.get(BOOK_BOX_ID);
+        const oldLayer = box?._bookPage;
+        if (oldLayer) {
+            box._bookPage = null;
+            oldLayer._buttons.visible = false;
+        }
         this.renderBookSpread();
+        if (oldLayer) this._startBookWipe(box, oldLayer, box._bookPage, dir);
         this.engine.playSound?.('bow');
         return true;
+    },
+
+    /**
+     * Wipe from one drawn page to another, tile by tile. `bookWipeTime` is the ms
+     * each column takes; 0 changes the page at once.
+     * @param {PIXI.Container} box
+     * @param {PIXI.Container} oldLayer - Destroyed when the wipe ends
+     * @param {PIXI.Container} newLayer
+     * @param {number} dir - 1 forward, -1 back
+     */
+    _startBookWipe(box, oldLayer, newLayer, dir) {
+        const book = this.book;
+        // When each entry sprite switches, from 0 (the start of the turn) to 1.
+        const timed = (layer) => layer._columns.flatMap((container, side) => {
+            const { order, fromRight, fromBottom } = WIPES[dir][side];
+            const { start, length } = book.columns[side];
+            return container.children.map(sprite => {
+                // Flipped icons sit at their cell's center, so round down.
+                let across = (Math.floor(sprite.x / TILE_WIDTH) - start) / Math.max(1, length - 1);
+                let down = (Math.floor(sprite.y / TILE_HEIGHT) - book.top) / Math.max(1, book.perPage - 1);
+                if (fromRight) across = 1 - across;
+                if (fromBottom) down = 1 - down;
+                return { sprite, at: (order + (across + down) / 2) / 2 };
+            });
+        });
+
+        const wipe = { oldLayer, oldSprites: timed(oldLayer), newSprites: timed(newLayer), timer: null };
+        book.wipe = wipe;
+        const duration = this.bookWipeTime * 2;
+        const startedAt = performance.now();
+        const step = () => {
+            if (box.destroyed || book.wipe !== wipe) return;
+            const elapsed = performance.now() - startedAt;
+            if (elapsed >= duration) {
+                this._finishBookWipe();
+                return;
+            }
+            const progress = elapsed / duration;
+            for (const { sprite, at } of wipe.oldSprites) sprite.visible = at > progress;
+            for (const { sprite, at } of wipe.newSprites) sprite.visible = at <= progress;
+            wipe.timer = setTimeout(step, WIPE_STEP);
+        };
+        step();
+    },
+
+    /** Jump to the end of a page turn, if one is in progress. */
+    _finishBookWipe() {
+        const wipe = this.book?.wipe;
+        if (!wipe) return;
+        clearTimeout(wipe.timer);
+        this.book.wipe = null;
+        if (wipe.oldLayer.destroyed) return; // the box went away mid-turn
+        for (const { sprite } of wipe.newSprites) sprite.visible = true;
+        wipe.oldLayer.parent?.removeChild(wipe.oldLayer);
+        wipe.oldLayer.destroy({ children: true });
     },
 
     /**
@@ -260,6 +350,7 @@ export const UIBook = {
      */
     closeBook({ silent = false } = {}) {
         if (!this.book) return;
+        this._finishBookWipe();
         const onClose = this.book.onClose;
         this.book = null;
         this.removeBox(BOOK_BOX_ID);

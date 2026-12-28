@@ -57,6 +57,7 @@ export class InterfaceManager {
         this.statAccentColor = 0xC77A1F; // Amber accent for item stat sub-lines (charges, fuel, etc.)
         this.cursedColor = 0xA0408C; // Reddish-purple for the word "Cursed" on item names
         this.typeOnCharDelay = 22; // ms per character for type-on text (0 = instant)
+        this.bookWipeTime = 200; // ms per column when a book page turns (0 = instant)
 
         // Inventory interaction state
         this.inventoryMode = false; // True when player info is showing and accepting item selection

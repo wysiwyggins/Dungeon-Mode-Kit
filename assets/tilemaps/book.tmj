@@ -1,12 +1,13 @@
 { "compressionlevel":-1,
- "height":3,
+ "height":4,
  "infinite":false,
  "layers":[
         {
-         "data":[378, 182, 2147484026, 378, 182, 2147484026,
+         "data":[231, 231, 231, 231, 231, 231,
+            378, 182, 2147484026, 378, 182, 2147484026,
             182, 182, 182, 182, 182, 182,
             461, 183, 2147484109, 461, 183, 2147484109],
-         "height":3,
+         "height":4,
          "id":1,
          "name":"Tile Layer 1",
          "opacity":1,
@@ -16,7 +17,7 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":2,
+ "nextlayerid":3,
  "nextobjectid":1,
  "orientation":"orthogonal",
  "renderorder":"right-down",
