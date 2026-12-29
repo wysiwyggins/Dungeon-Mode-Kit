@@ -41,6 +41,9 @@ const state = {
     mergedActorIds: [],   // sorted ids for the depth-catalog dropdown
     mergedActors: {},
     mergedItemIds: [],
+    baseMachines: {},     // data/machines.json
+    protoMachines: {},
+    mergedMachines: {},   // for the Machines section (machine-widgets.js)
     baseEntities: {},     // data/entities.json
     mergedEntityIds: [],  // sorted ids for the decorations dropdown
     poolItemIds: new Set(),
@@ -61,13 +64,15 @@ const DESIGN_FLOORS_KEY = 'biomeEditorDesignFloors';
 const fetchJSON = PrototypeSource.fetchJSON;
 
 async function loadBaseData() {
-    const [actors, items, library, types, entities] = await Promise.all([
+    const [actors, items, library, types, entities, machines] = await Promise.all([
         fetchJSON('../data/actors.json'),
         fetchJSON('../data/items.json'),
         fetchJSON(BIOME_LIBRARY_PATH),
         fetchJSON('../data/types.json'),
         fetchJSON('../data/entities.json'),
+        fetchJSON('../data/machines.json'),
     ]);
+    state.baseMachines = machines;
     state.baseActors = actors;
     state.baseItems = items;
     state.baseTypes = types;
@@ -84,8 +89,8 @@ async function loadPrototype({ keepEdits = false } = {}) {
     const changed = keepEdits ? changedBiomeNames() : [];
     const edited = Object.fromEntries(changed.map(n => [n, state.library[n]]));
     state.touched = new Set(changed);
-    [state.protoBiomes, state.protoActors, state.protoItems] =
-        await Promise.all(['biomes.json', 'actors.json', 'items.json'].map(PrototypeSource.readJSON));
+    [state.protoBiomes, state.protoActors, state.protoItems, state.protoMachines] =
+        await Promise.all(['biomes.json', 'actors.json', 'items.json', 'machines.json'].map(PrototypeSource.readJSON));
     state.library = { ...structuredClone({ ...state.baseLibrary, ...state.protoBiomes }), ...edited };
     if (state.activeBiome && !state.library[state.activeBiome]) state.activeBiome = null;
     rebuildMergedIds();
@@ -126,6 +131,7 @@ function rebuildMergedIds() {
         ...Object.keys(state.protoItems),
         ...state.poolItemIds,
     ])].sort();
+    state.mergedMachines = { ...state.baseMachines, ...state.protoMachines };
     // Entities are global: there is no per-prototype entities.json to merge in.
     state.mergedEntityIds = Object.keys(state.baseEntities || {}).sort();
 }

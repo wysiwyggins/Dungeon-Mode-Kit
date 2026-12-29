@@ -17,10 +17,13 @@
 
 ### Machines.json
 
-- **Mostly done**: see [Machines](MACHINES.md). `data/machines.json` has 50 designs.
-- [ ] Machine editor
-- [ ] Decide which biomes use which machines. They only use `locked_vault` so far.
-- [ ] Brogue machines that each need a new system: captive allies, commutation and resurrection altars, lightning crystals, sacrifice altars, mirrored totems, sentinels, worm tunnels
+- **Mostly done**: see [Machines](MACHINES.md). `data/machines.json` has 56 designs, and there's a machine editor.
+- [ ] Play through `machine_showcase` and vet each one.
+- [ ] Decide which biomes use which machines. They only use `locked_vault` so far, and none use `at_least_every` or areas.
+- [ ] Busier areas, by mixing in other generator methods (lakes, caves) with the patches
+- [ ] Monster traps at chokepoints: exploding statues, or worms in the walls
+- [ ] Captives and other allies to rescue
+- Not planned, as too elaborate or too particular to Brogue: altars that swap enchantments or resurrect allies, sacrifice altars, sentinels, mirrored totems, lightning crystals
 
 ### Effects editor
 

@@ -159,6 +159,7 @@ async function init() {
     });
     RefFields.define('actor', { file: 'actors.json', names: () => state.mergedActorIds || [] });
     RefFields.define('item', { file: 'items.json', names: () => state.mergedItemIds || [] });
+    RefFields.define('machine', { file: 'machines.json', names: () => RefFields.keysOf(state.mergedMachines) });
 
     // TilePicker.load() pulls the spritesheet tileRow() draws its preview from.
     await Promise.all([loadBaseData(), TilePicker.load()]);
@@ -192,7 +193,7 @@ async function init() {
         if (PrototypeSource.workspace() && isDirty()) e.preventDefault();
     });
     // Another tab saved one of the files: reload, keeping unsaved biome edits.
-    PrototypeSource.onExternalChange(['biomes.json', 'actors.json', 'items.json'], async () => {
+    PrototypeSource.onExternalChange(['biomes.json', 'actors.json', 'items.json', 'machines.json'], async () => {
         await loadPrototype({ keepEdits: true });
         render();
     });

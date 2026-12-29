@@ -161,6 +161,7 @@ function renderForm() {
         root.appendChild(multiLevelToggle());
         root.appendChild(sectionIdentity().det);
         root.appendChild(sectionMechanics(state.proto, 'mechanics', { open: true }).det);
+        root.appendChild(sectionMachines(state.proto, false).det);
         root.appendChild(sectionWinState().det);
         root.appendChild(sectionScore().det);
         root.appendChild(sectionMaps().det);
@@ -184,6 +185,7 @@ function renderForm() {
         root.appendChild(sectionFloorMap(state.activeFloor).det);
         root.appendChild(sectionFloorWinConditions(floor).det);
         root.appendChild(sectionMechanics(floor, 'mechanics', { inheritKey: 'mechanics', open: true }).det);
+        root.appendChild(sectionMachines(floor, true).det);
         root.appendChild(sectionMapGenerator(floor, { inheritKey: 'map_generator', placedFeatures: trapsSwitchesBody }).det);
         root.appendChild(sectionDefaultFloor(floor, { inheritKey: 'default_floor' }).det);
         root.appendChild(sectionItemBudget(floor, { inheritKey: 'item_budget' }).det);

@@ -18,6 +18,7 @@
 
    Required from the host page (the globals contract):
      commit(), render()        — from the page's own render file
+     state.mergedMachines      — machines.json, for sectionMachines (machine-widgets.js)
      state.mergedActorIds      — actor ids for the depth catalog dropdown
      state.mergedEntityIds     — entity ids for the decorations dropdown
      isFloor()                 — false in the standalone editor, which short-circuits
@@ -37,18 +38,8 @@
    ========================================================================= */
 "use strict";
 
-// The chance of this level's machines (locked treasure rooms and the like). It lives
-// in `machines`, beside `mechanics`; setting it moves an old `treasure_room` there.
-function machineChanceRow(obj, mechanics) {
-    const machines = obj.machines
-        || { chance: mechanics.treasure_room ?? 0, from: [{ id: 'locked_vault' }] };
-    return sliderRow('machines %', machines, 'chance', { min: 0, max: 100, suffix: '%', def: 100,
-        tip: 'Chance per floor of a machine, such as a locked treasure room.',
-        onInput: () => { obj.machines = machines; delete mechanics.treasure_room; } });
-}
-
 // Mechanics: the flag checkboxes + viewport/ai_margin fields are templated
-// (#tpl-section-mechanics); the two sliders and the tint color picker keep
+// (#tpl-section-mechanics); the ambient light slider and the tint color picker keep
 // their JS builders and are mounted into the template's data-mount slots.
 function sectionMechanics(obj, key, opts = {}) {
     const { det, body } = section('Mechanics', { ...opts, inheritKey: opts.inheritKey, defaultValue: {} });
@@ -66,8 +57,6 @@ function sectionMechanics(obj, key, opts = {}) {
 
     // JS-only widgets: live value formatting / coupled controls.
     EditorTemplate.mountInto(body, 'visibility', visibilityControl(m, inherits));
-    EditorTemplate.mountInto(body, 'treasure_room',
-        machineChanceRow(obj, m));
     // A level with no lighting has nothing to dim or tint, and a fully lit one only a tint.
     const visibility = visibilityOf(m, inherits);
     if (visibility === 'in_view') EditorTemplate.mountInto(body, 'ambient_light_group', colorRow('tint', m, 'tint'));
@@ -658,6 +647,7 @@ function biomeCard(biomes, name, opts = {}) {
     body.appendChild(sectionMapGenerator(biome).det);
     body.appendChild(biomeDefaultFloorEditor(biome, name));
     body.appendChild(sectionMechanics(biome, 'mechanics', {}).det);
+    body.appendChild(sectionMachines(biome, true).det);
 
     // depth-ranged actor catalog. Collapsible: one row per monster, each with two
     // dual-range sliders, so a full catalog buries the item/hazard blocks below it.

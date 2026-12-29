@@ -2,7 +2,8 @@
  * EntityManager methods for machines (data/machines.json): picking a floor's
  * machines, what stands in each doorway, what opens it, and the prizes inside. The
  * Architect chooses and seals the rooms (architect/machines.js); obstacles and what
- * happens when a prize is taken are in machine-puzzles.js.
+ * happens when a prize is taken are in machine-puzzles.js, and machines with no room,
+ * such as a swamp, in machine-areas.js.
  */
 
 import { CARDINAL_DIRS, randomElement } from '../../core/util.js';
@@ -55,25 +56,68 @@ export const EntityManagerMachines = {
      * Pick this floor's machines and claim a room for each. Runs before the pending
      * walls and doors are spawned, since sealing a room changes them.
      *
-     * @param {Object|null} config - The floor's `machines` block: `chance` (percent),
-     *   `count` and `from`, rows of { id, weight, min, max } with min/max as floors
+     * @param {Object|Object[]|null} config - The floor's `machines` block, or several, each
+     *   rolled separately: `chance` (percent), `count`, `at_least_every` (floors) and
+     *   `from`, rows of { id, weight, min, max } with min/max as floors
      * @param {number} floor - 1-indexed floor number
-     * @returns {{rooms: Object[], ground: Set<string>}} One plan per room, and the
-     *   floor its key or lever can go on, for buildMachines. The ground is worked out
-     *   here because the map forgets where its lava is once that has been spawned.
+     * @returns {{rooms: Object[], areas: Object[], ground: Set<string>}} One plan per room,
+     *   the machines without one, and the floor a key or lever can go on, for
+     *   buildMachines. The ground is worked out here because the map forgets where its
+     *   lava is once that has been spawned.
      */
     planMachines(config, floor) {
-        const plans = { rooms: [], ground: new Set() };
-        if (!config || ROT.RNG.getPercentage() > (config.chance ?? 100)) return plans;
-        for (let i = rollCount(config.count); i > 0; i--) {
-            const id = this._pickMachine(config.from, floor);
-            if (!id) break;
-            this._planMachine(id, floor, plans.rooms);
-        }
-        if (plans.rooms.length > 0) {
+        const plans = { rooms: [], areas: [], ground: new Set() };
+        for (const block of [].concat(config || [])) this._planMachineBlock(block, floor, plans);
+        if (plans.rooms.length + plans.areas.length > 0) {
             plans.ground = this.engine.mapManager.openGround((x, y) => !!this.getSolidActorAt(x, y));
         }
         return plans;
+    },
+
+    _planMachineBlock(block, floor, plans) {
+        const isLucky = ROT.RNG.getPercentage() <= (block.chance ?? 100);
+        let count = isLucky ? rollCount(block.count) : 0;
+        if (this._isTreasureOwed(block, floor) && this._planOwedTreasure(block, floor, plans)) count--;
+        for (let i = count; i > 0; i--) {
+            const id = this._pickMachine(block.from, floor);
+            if (!id) break;
+            this._planPicked(id, floor, plans);
+        }
+    },
+
+    /** @returns {boolean} False if no room suits it */
+    _planPicked(id, floor, plans) {
+        const def = this.engine.currentPrototype.machines[id];
+        if (def.area) {
+            plans.areas.push({ id, def, floor });
+            return true;
+        }
+        if (!this._planMachine(id, floor, plans.rooms)) return false;
+        const prototype = this.engine.currentPrototype;
+        if (def.prizes?.length) prototype.lastTreasureFloor = Math.max(prototype.lastTreasureFloor, floor);
+        return true;
+    },
+
+    /** Has it been `at_least_every` floors since the last room with a prize? */
+    _isTreasureOwed(block, floor) {
+        return block.at_least_every > 0
+            && floor - this.engine.currentPrototype.lastTreasureFloor >= block.at_least_every;
+    },
+
+    /** Build one of a block's rooms with a prize, trying them all until one fits. */
+    _planOwedTreasure(block, floor, plans) {
+        const { machines } = this.engine.currentPrototype;
+        let rows = [].concat(block.from ?? []).filter(row => {
+            const def = machines?.[row.id ?? row];
+            return def?.prizes?.length && !def.area;
+        });
+        while (rows.length > 0) {
+            const id = this._pickMachine(rows, floor);
+            if (!id) return false;
+            if (this._planPicked(id, floor, plans)) return true;
+            rows = rows.filter(row => (row.id ?? row) !== id);
+        }
+        return false;
     },
 
     /** A machine from these rows (ids, or { id, weight, min, max }) that suits this floor. */
@@ -105,6 +149,8 @@ export const EntityManagerMachines = {
 
     /** What's wrong with a machine's kinds of parts, or null. */
     _unknownMachinePart(def) {
+        if (def.area) return this._unknownAreaPart(def);
+        if (def.patches) return '"patches" need an "area"';
         const kind = def.entrance?.kind;
         if (kind && !ENTRANCES[kind]) return `unknown entrance kind "${kind}"`;
         const holder = (def.prizes ?? []).find(prize => prize.held_by && !HOLDERS.includes(prize.held_by));
@@ -136,7 +182,8 @@ export const EntityManagerMachines = {
         rooms.push(plan);
 
         const holders = def.entrance?.kind === 'key' && depth < MAX_KEY_CHAIN ? def.entrance.key_held_by : null;
-        const holderId = holders && this._pickMachine(holders, floor);
+        const isRoom = (row) => !this.engine.currentPrototype.machines[row.id ?? row]?.area;
+        const holderId = holders && this._pickMachine([].concat(holders).filter(isRoom), floor);
         if (holderId) {
             plan.keyHolder = this._planMachine(holderId, floor, rooms, depth + 1);
             if (plan.keyHolder) plan.keyHolder.isKeyHolder = true;
@@ -169,10 +216,11 @@ export const EntityManagerMachines = {
      * switch changes every actor on its id, so one id for the whole machine would let
      * the lever act on what's inside too.
      */
-    buildMachines({ rooms, ground }) {
+    buildMachines({ rooms, areas, ground }) {
         for (const plan of rooms) {
             if (!plan.isKeyHolder) this._buildMachine(plan, ground, null);
         }
+        this._buildAreas(areas, ground);
     },
 
     _buildMachine(plan, ground, heldKey) {

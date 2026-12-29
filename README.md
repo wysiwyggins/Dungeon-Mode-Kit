@@ -24,7 +24,7 @@ The editors save your work in the browser's own storage, in a folder called a wo
 
 1. Open the locally served `index.html` and choose **Prototype Editor** from the Load menu.
 2. Click **New…** and start from a blank prototype, one of the existing prototypes, or another workspace. The name you give it becomes its folder name.
-3. Use the nav bar at the top of each editor to move between the prototype, actor, item, spell, personality, biome and VFX editors. Each one has a **Save to Workspace** button (Ctrl/Cmd+S), and every editor tab sees the same workspace.
+3. Use the nav bar at the top of each editor to move between the prototype, actor, item, spell, personality, biome, machine and VFX editors. Each one has a **Save to Workspace** button (Ctrl/Cmd+S), and every editor tab sees the same workspace.
 4. Click **Playtest ▸** in the nav bar to play it. Your workspaces are also listed under "Your workspaces" in the index page's Load menu.
 5. Maps are made in [Tiled](https://www.mapeditor.org) and uploaded as `.tmj` files in the prototype editor's Maps section. Floors without a map are generated.
 6. Click **Download zip** in the prototype editor. Unzip it into `prototypes/` and play it at `index.html?prototype=<name>`. Add the name to `data/prototypes.json` if you want it in the editors' prototype dropdowns. **Import zip…** loads a downloaded zip back into a workspace.

@@ -57,6 +57,36 @@ export const ArchitectMachines = {
     },
 
     /**
+     * Pick a patch of open floor for a machine with no walls: from a random tile with
+     * room around it, everything within reach until there's enough.
+     *
+     * @param {{size: [number, number]}} area - The machine's `area`
+     * @param {Set<string>} free - "x,y" of the floor it can use
+     * @returns {{interior: {x,y}[], center: {x,y}}|null}
+     */
+    claimMachineArea(area, free) {
+        const [min, max] = area.size || [20, 50];
+        const size = ROT.RNG.getUniformInt(min, max);
+        const roomy = [...free].filter(key => {
+            const { x, y } = tileOf(key);
+            return TP_DIRS8.every(([dx, dy]) => free.has(`${x + dx},${y + dy}`));
+        });
+        for (const start of ROT.RNG.shuffle(roomy).slice(0, 20)) {
+            const reached = new Set([start]);
+            for (const key of reached) {
+                if (reached.size >= size) break;
+                const { x, y } = tileOf(key);
+                for (const [dx, dy] of ROT.RNG.shuffle(TP_DIRS4)) {
+                    const next = `${x + dx},${y + dy}`;
+                    if (free.has(next) && reached.size < size) reached.add(next);
+                }
+            }
+            if (reached.size >= min) return { interior: [...reached].map(tileOf), center: tileOf(start) };
+        }
+        return null;
+    },
+
+    /**
      * Floor that can be walked to without entering any machine or finding a secret:
      * where a key or lever is safe to put. Machine doorways aren't part of it.
      * @returns {Set<string>} "x,y" keys

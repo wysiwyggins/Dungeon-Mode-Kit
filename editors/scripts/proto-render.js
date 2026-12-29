@@ -78,6 +78,7 @@ function initRefFields() {
     RefFields.define('prototype', { file: 'prototypes.json', names: () => state.prototypeNames || [] });
     RefFields.define('actor', { file: 'actors.json', names: () => state.mergedActorIds || [] });
     RefFields.define('item', { file: 'items.json', names: () => state.mergedItemIds || [] });
+    RefFields.define('machine', { file: 'machines.json', names: () => RefFields.keysOf(state.mergedMachines) });
 }
 
 /* =========================================================================

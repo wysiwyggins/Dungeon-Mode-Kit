@@ -35,7 +35,9 @@ async function solveAll(seed, part) {
     let plans;
     manager.planMachines = function (...args) { return (plans = planMachines.apply(this, args)); };
     const results = [];
-    for (const [i, id] of Object.keys(engine.currentPrototype.machines).entries()) {
+    for (const [i, [id, def]] of Object.entries(engine.currentPrototype.machines).entries()) {
+        // Nothing to solve in a swamp; machine-areas.mjs checks those.
+        if (def.area) continue;
         if (i % PARTS !== part || (ONLY && !ONLY.includes(id))) continue;
         const result = { id, built: 0, hurt: 0, rounds: 0, failures: [] };
         results.push(result);
@@ -366,7 +368,8 @@ class Game {
         const held = [...holder?.inventory ?? []];
         this.put(from.x, from.y);
         for (let n = 0; n < 40 && !isTaken(); n++) {
-            if (n === 20) this.at(tile, a => a.personality && a !== hero)?.die();
+            // Whoever is in the way, or walked off with it: it drops what it carries.
+            if (n === 20) (holder?.personality ? holder : this.at(tile, a => a.personality && a !== hero))?.die();
             if (!hero.isIncapacitated()) hero.tryMove(tile.x, tile.y);
             if (!isTaken()) await this.round();
         }

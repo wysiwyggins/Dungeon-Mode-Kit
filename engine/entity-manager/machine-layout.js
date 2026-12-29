@@ -132,16 +132,46 @@ export class RoomLayout {
 
     /**
      * A moat between the door and the first prize: every tile but the ones beside each.
+     * @param {boolean} [winding] - Fill in at random and use what's left as the way across,
+     *   instead of taking the shortest
      * @returns {{moat: {x,y}[], path: {x,y}[]}|null} `path` is the way across, from the
      *   prize's side; null if the two sides are too close together
      */
-    digMoat() {
+    digMoat({ winding = false } = {}) {
         const island = this.around(this.prizes[0]);
         const shore = this.around(this.inside);
         if (island.some(t => shore.some(s => isNear(t, s, 2)))) return null;
         const dry = new Set([...island, ...shore].map(tileKey));
         const moat = this.interior.filter(t => !dry.has(tileKey(t)));
 
+        const path = winding ? this._windingPath(moat) : this._shortestPath(shore, island, dry);
+        // Everything else keeps to the door's side, so nothing blocks the way there.
+        this.close([...moat, ...island]);
+        this.use(shore);
+        this.mustReach = [];
+        return { moat, path };
+    }
+
+    /** The longest of a few leftover paths: one alone is often nearly straight. */
+    _windingPath(moat) {
+        return Array.from({ length: 6 }, () => this._leftoverPath(moat))
+            .reduce((longest, path) => (path.length > longest.length ? path : longest));
+    }
+
+    /** Fill `moat` in at random, except where that would cut the prize off: what's left. */
+    _leftoverPath(moat) {
+        const dry = new Set(this.interior.map(tileKey));
+        const prize = tileKey(this.prizes[0]);
+        // Once a tile is needed it stays needed, so one pass is enough.
+        return ROT.RNG.shuffle(moat).filter(t => {
+            dry.delete(tileKey(t));
+            if (this.stepsFrom([this.inside], dry).has(prize)) return false;
+            dry.add(tileKey(t));
+            return true;
+        });
+    }
+
+    _shortestPath(shore, island, dry) {
         const steps = this.stepsFrom(shore, new Set(this.interior.map(tileKey)));
         const path = [];
         let tile = [...island].sort((a, b) => steps.get(tileKey(a)) - steps.get(tileKey(b)))[0];
@@ -150,11 +180,7 @@ export class RoomLayout {
             tile = CARDINAL_DIRS.map(({ dx, dy }) => ({ x: tile.x + dx, y: tile.y + dy }))
                 .find(t => steps.get(tileKey(t)) === steps.get(tileKey(tile)) - 1);
         }
-        // Everything else keeps to the door's side, so nothing blocks the way there.
-        this.close([...moat, ...island]);
-        this.use(shore);
-        this.mustReach = [];
-        return { moat, path };
+        return path;
     }
 
     /** The tiles round the first prize, or null if they'd shut in more than the prize. */

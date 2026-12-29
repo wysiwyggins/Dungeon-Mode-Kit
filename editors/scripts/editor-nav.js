@@ -23,6 +23,7 @@ const EditorNav = (() => {
     const PAGES = [
         ['prototype-editor.html', 'Prototypes'],
         ['biome-editor.html', 'Biomes'],
+        ['machine-editor.html', 'Machines'],
         ['actor-editor.html', 'Actors'],
         ['item-editor.html', 'Items'],
         ['spell-editor.html', 'Spells'],

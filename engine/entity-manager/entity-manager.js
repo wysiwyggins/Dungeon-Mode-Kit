@@ -9,6 +9,7 @@ import { installMethods } from '../../core/mixin.js';
 import { ALL_DIRS, CARDINAL_DIRS, TILE_HEIGHT, TILE_WIDTH, parseTint, randomElement } from '../../core/util.js';
 import { Actor } from '../actor/actor.js';
 import { EntityManagerMachinePuzzles } from './machine-puzzles.js';
+import { EntityManagerMachineAreas } from './machine-areas.js';
 import { EntityManagerMachines } from './machines.js';
 import { EntityManagerQueries } from './queries.js';
 import { EntityManagerSpawning } from './spawning.js';
@@ -1180,4 +1181,4 @@ export class EntityManager {
 }
 
 installMethods(EntityManager, EntityManagerSpawning, EntityManagerQueries, EntityManagerMachines,
-    EntityManagerMachinePuzzles);
+    EntityManagerMachinePuzzles, EntityManagerMachineAreas);

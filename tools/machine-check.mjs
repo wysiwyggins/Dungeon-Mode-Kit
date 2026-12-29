@@ -71,7 +71,7 @@ function checkBiome(name) {
         const before = standable(a);
         const groundBefore = a.openGround();
         const rooms = [];
-        for (const def of Object.values(machines)) {
+        for (const def of Object.values(machines).filter(m => !m.area)) {
             wanted++;
             const room = a.claimMachineRoom(def.room);
             if (room) { rooms.push(room); placed++; }

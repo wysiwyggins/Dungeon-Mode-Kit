@@ -106,7 +106,6 @@
      level is valid here. data-tristate lets a flag stay unset = inherit. -->
 <script type="text/x-handlebars-template" id="tpl-section-mechanics">
   <div data-mount="visibility"></div>
-  <div data-mount="treasure_room"></div>
   {{> fieldRow label="viewport_width" bind="viewport_width" type="number" scope="mechanics" tip="Visible columns. If smaller than the map, the level scrolls. Leave blank to inherit."}}
   {{> fieldRow label="viewport_height" bind="viewport_height" type="number" scope="mechanics" tip="Visible rows. If smaller than the map, the level scrolls. Leave blank to inherit."}}
   {{> fieldRow label="viewport_max_width" bind="viewport_max_width" type="number" scope="mechanics" tip="On large screens the view grows up to this many columns to fill the window (never beyond the map). Leave blank to inherit."}}
@@ -117,7 +116,7 @@
 
 <!-- Editor logic. Plain <script src> includes sharing one global scope (no
      bundler); load order matters:
-     biome-state -> proto-widgets -> biome-sections -> biome-render.
+     biome-state -> proto-widgets -> machine-widgets -> biome-sections -> biome-render.
      biome-render.js calls init() last. proto-widgets.js and biome-sections.js
      are shared verbatim with the prototype editor — biome-state.js supplies the
      globals they expect (state, isFloor, totalFloors, CATEGORY_KEYS, GEN_TYPES,
@@ -131,6 +130,7 @@
 <script src="scripts/biome-state.js"></script>
 <script src="scripts/randomize.js"></script>
 <script src="scripts/proto-widgets.js"></script>
+<script src="scripts/machine-widgets.js"></script>
 <script src="scripts/biome-sections.js"></script>
 <script src="scripts/biome-render.js"></script>
 </body>

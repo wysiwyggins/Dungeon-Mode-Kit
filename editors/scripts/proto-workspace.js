@@ -304,7 +304,7 @@ async function onWorkspaceChange({ workspace, file }) {
         await loadWorkspace(workspace);
         if (floor !== 'proto' && floor <= totalFloors()) { state.activeFloor = floor; render(); }
         setStatus('reloaded — prototype.json changed in another tab');
-    } else if (['actors.json', 'items.json', 'biomes.json'].includes(file)) {
+    } else if (['actors.json', 'items.json', 'biomes.json', 'machines.json'].includes(file)) {
         await reloadWorkspaceData();
         setStatus('reloaded ' + file + ' — changed in another tab');
     } else if (file?.endsWith('.tmj')) {

@@ -36,6 +36,12 @@ export const EntityManagerMachinePuzzles = {
         const effect = effects.find(e => !EFFECTS[e.do]);
         if (effect) return `unknown effect "${effect.do}"`;
         if (def.entrance && effects.some(e => e.do === 'seal')) return '"seal" needs an open doorway, so no entrance';
+        if (!def.prizes?.length) {
+            const lost = [].concat(def.obstacle ?? []).find(o => o.kind === 'moat' || o.kind === 'barricade')?.kind
+                ?? effects.find(e => e.do === 'collapse' || e.near === 'prize')?.do;
+            if (lost) return `"${lost}" needs a prize`;
+            if (def.guardians?.some(row => row.near === 'prize')) return 'its guardians are near a prize it doesn\'t have';
+        }
         return null;
     },
 
@@ -50,7 +56,7 @@ export const EntityManagerMachinePuzzles = {
         const inOrder = [...obstacles].sort((a, b) => OBSTACLES.indexOf(a.kind) - OBSTACLES.indexOf(b.kind));
         for (const obstacle of inOrder) {
             let spots = null;
-            if (obstacle.kind === 'moat') spots = layout.digMoat();
+            if (obstacle.kind === 'moat') spots = layout.digMoat({ winding: obstacle.bridged === 'winding' });
             else if (obstacle.kind === 'barricade') spots = layout.ringPrize();
             if (['moat', 'barricade'].includes(obstacle.kind) && !spots) return false;
             if (obstacle.kind === 'pits') {
@@ -90,8 +96,11 @@ export const EntityManagerMachinePuzzles = {
             if (obstacle.kind === 'moat') {
                 plan.moat = { ...spots, isPit: obstacle.actor === 'pit' };
                 if (plan.moat.isPit) {
-                    map.digMachinePit(spots.moat);
-                    if (obstacle.bridged) for (const t of spots.path) this._addMachineActor('rope_bridge', t);
+                    // A winding way across is solid ground; a straight one is a rope bridge.
+                    const isWinding = obstacle.bridged === 'winding';
+                    map.digMachinePit(isWinding ? spots.moat.filter(t => !spots.path.includes(t)) : spots.moat);
+                    if (isWinding) map.closeToSpawns(new Set(spots.path.map(tileKey)));
+                    else if (obstacle.bridged) for (const t of spots.path) this._addMachineActor('rope_bridge', t);
                 } else {
                     const liquid = obstacle.bridged ? spots.moat.filter(t => !spots.path.includes(t)) : spots.moat;
                     map.closeToSpawns(new Set(spots.moat.map(tileKey)));

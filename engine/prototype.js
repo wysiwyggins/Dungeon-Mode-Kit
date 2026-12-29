@@ -69,6 +69,8 @@ export class Prototype {
         // Creatures the player has seen this run, as actor types in first-seen
         // order (a Set keeps insertion order). Listed in the catalog.
         this.encounteredActors = new Set();
+        // The last floor with a machine room that held a prize (`at_least_every`).
+        this.lastTreasureFloor = 0;
 
         // Item types the player has found this run -> the name to list them by,
         // in the order found. Wider than identifiedTypes: gear is identified one
@@ -227,6 +229,7 @@ export class Prototype {
             activeCatalog: [...this.activeCatalog],
             encounteredActors: [...this.encounteredActors],
             discoveredItems: [...this.discoveredItems],
+            lastTreasureFloor: this.lastTreasureFloor,
         };
     }
 
@@ -244,6 +247,7 @@ export class Prototype {
         this.unpairedLockColors = (run.unpairedLockColors || []).map(color).filter(Boolean);
         if (run.activeCatalog) this.activeCatalog = new Map(run.activeCatalog);
         this.encounteredActors = new Set(run.encounteredActors || []);
+        this.lastTreasureFloor = run.lastTreasureFloor ?? 0;
         // A saved name that is still an unfilled template ("Potion of [...]") is no
         // name at all; drop it so a real one can take its place.
         this.discoveredItems = new Map((run.discoveredItems || []).map(([type, name]) => {

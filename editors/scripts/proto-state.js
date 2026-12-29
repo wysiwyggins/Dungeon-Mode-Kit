@@ -28,6 +28,9 @@ const state = {
     mergedEntityIds: [],  // sorted ids for the decorations dropdown
     baseBiomes: {},       // data/biomes.json — the default library
     protoBiomes: {},      // prototypes/<name>/biomes.json — this prototype's own
+    baseMachines: {},     // data/machines.json
+    protoMachines: {},
+    mergedMachines: {},   // for the Machines section (machine-widgets.js)
     protoName: '',        // name of the open workspace = the prototype's folder name ('' when none)
     savedText: '',        // serialized prototype.json as last read/written (dirty check)
     prototypeNames: [],   // server prototypes, from data/prototypes.json (no directory listing over http)
@@ -51,7 +54,7 @@ async function fetchJSON(url) {
 }
 
 async function loadBaseData() {
-    const [actors, items, sounds, biomes, protoIndex, types, entities, tiles] = await Promise.all([
+    const [actors, items, sounds, biomes, protoIndex, types, entities, tiles, machines] = await Promise.all([
         fetchJSON('../data/actors.json'),
         fetchJSON('../data/items.json'),
         fetchJSON('../data/sounds.json'),
@@ -60,7 +63,9 @@ async function loadBaseData() {
         fetchJSON('../data/types.json'),
         fetchJSON('../data/entities.json'),
         fetchJSON('../data/static-tiles.json'),
+        fetchJSON('../data/machines.json'),
     ]);
+    state.baseMachines = machines;
     state.baseActors = actors;
     state.baseItems = items;
     state.baseBiomes = biomes;
@@ -86,23 +91,25 @@ async function loadWorkspace(name) {
         state.proto = null;
         state.protoName = '';
         state.savedText = '';
-        state.protoActors = {}; state.protoItems = {}; state.protoBiomes = {};
+        state.protoActors = {}; state.protoItems = {}; state.protoBiomes = {}; state.protoMachines = {};
         state.mapFiles = new Map();
         rebuildMergedIds();
         showEmptyHint(true);
         return;
     }
     await Workspace.open(name);
-    const [cfg, protoActors, protoItems, protoBiomes] = await Promise.all([
+    const [cfg, protoActors, protoItems, protoBiomes, protoMachines] = await Promise.all([
         Workspace.readJSON('prototype.json', null),
         Workspace.readJSON('actors.json'),
         Workspace.readJSON('items.json'),
         Workspace.readJSON('biomes.json'),
+        Workspace.readJSON('machines.json'),
     ]);
     state.proto = cfg || blankPrototype();
     state.protoActors = protoActors;
     state.protoItems = protoItems;
     state.protoBiomes = protoBiomes;
+    state.protoMachines = protoMachines;
     state.protoName = name;
     await refreshMapFiles();
     rebuildMergedIds();
@@ -118,12 +125,13 @@ async function loadWorkspace(name) {
    where it is. */
 async function reloadWorkspaceData() {
     if (!state.protoName) return;
-    const [protoActors, protoItems, protoBiomes] = await Promise.all([
+    const [protoActors, protoItems, protoBiomes, protoMachines] = await Promise.all([
         Workspace.readJSON('actors.json'),
         Workspace.readJSON('items.json'),
         Workspace.readJSON('biomes.json'),
+        Workspace.readJSON('machines.json'),
     ]);
-    Object.assign(state, { protoActors, protoItems, protoBiomes });
+    Object.assign(state, { protoActors, protoItems, protoBiomes, protoMachines });
     rebuildMergedIds();
     render();
 }
@@ -155,6 +163,7 @@ function rebuildMergedIds() {
         ...Object.keys(state.protoItems),
         ...state.poolItemIds,
     ])].sort();
+    state.mergedMachines = { ...state.baseMachines, ...state.protoMachines };
     // Entities are global: there is no per-prototype entities.json to merge in.
     state.mergedEntityIds = Object.keys(state.baseEntities || {}).sort();
 }

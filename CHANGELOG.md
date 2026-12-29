@@ -13,6 +13,10 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 - **Machines.** Treasure rooms are now designs in `data/machines.json` (see `docs/MACHINES.md`), chosen with a `machines` block in a prototype, biome or floor. The first two are a locked vault and one whose gate is opened by a lever elsewhere.
 - **Fifty machines.** `data/machines.json` now has rooms where only one treasure can be taken, keys held by other machines, and puzzles based on Brogue's, such as lava moats, collapsing floors and statues that wake. The `machine_showcase` prototype has one on each floor.
+- **Swamps, ponds and camps.** A machine can now have an `area` of open floor in place of a room, with patches of things that belong together. Four are in `data/machines.json`.
+- **Winding paths over lava and pits.** `"bridged": "winding"` on a moat leaves a crooked strip of ground across it.
+- **No long waits for treasure.** `at_least_every` builds a treasure room once too many floors have gone without one. `machines` can also be a list, so scenery and treasure have separate odds.
+- **Machine editor.** Make and change machines in `editors/machine-editor.html`. The prototype and biome editors have a Machines section, in place of the "machines %" slider, to choose which ones a level uses.
 - **Actors that change when a switch fires them.** `becomes` turns an actor into another one, `fuse` delays it, and `fires_near` sets it off as the player approaches. Taking what an actor holds can work as a switch too, with `fires_on_take`.
 - **Rappelling.** Using rope beside a pit spends the rope and a spike and leaves a rope down to the next floor, which lands you beneath it unhurt. You can climb back up it, until either end burns.
 - **Items that place actors.** The `place_actor` use action puts any actor on floor or over a pit beside the player, and can spend a second item. The item editor has fields for it.

@@ -88,6 +88,19 @@ body.editor {
         .checkbox-row { @include row; flex-wrap: wrap; }
     }
 
+    &.machine-editor {
+        --label-width: 120px;
+        @include section-wrap;
+        .checkbox-row { @include row; flex-wrap: wrap; }
+        // An actor-or-entity dropdown beside its name.
+        .thing-picker {
+            @include row;
+            flex: 1;
+            select { flex: none; width: auto; }
+            input { flex: 1; min-width: 0; }
+        }
+    }
+
     &.entity-editor {
         @include section-wrap;
         #used-by { margin-top: $space; }

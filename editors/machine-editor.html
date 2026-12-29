@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Editor — Dungeon Mode Kit</title>
+<link rel="stylesheet" href="../assets/main.css">
+</head>
+<body class="editor machine-editor">
+<script src="scripts/editor-nav.js"></script>
+
+<!-- Machines (data/machines.json): treasure rooms, puzzles, swamps, camps. The form
+     is built by scripts/machine-form.js; which levels use a machine is set in the
+     Machines section of the prototype and biome editors. See docs/MACHINES.md. -->
+<header>
+    <label>Prototype:
+        <select id="prototype-select"></select>
+    </label>
+    <label>Machine:
+        <select id="machine-select" class="header-select"></select>
+    </label>
+    <button id="btn-duplicate">Duplicate</button>
+    <button id="btn-new">New Machine</button>
+    <button id="btn-copy" class="btn-accent">Copy to Clipboard</button>
+    <button id="btn-save" class="btn-accent">Save to Workspace</button>
+</header>
+
+<div id="workspace" class="workspace tabbed">
+    <!-- One tab per open machine (scripts/record-tabs.js); the tab opens into the frame. -->
+    <div id="machine-tabs" class="tab-strip" role="tablist"></div>
+    <div class="tab-frame">
+    <div id="form-panel" class="form-panel">
+        <details id="identity" class="section" open>
+            <summary>Identity</summary>
+            <div class="section-body">
+                <div class="field-row">
+                    <label>Machine Key</label>
+                    <input type="text" id="machine-key" placeholder="e.g. locked_vault">
+                </div>
+                <div class="field-row">
+                    <label>Description</label>
+                    <input type="text" id="f-description" placeholder="For you; the player never sees it">
+                </div>
+                <div class="field-row">
+                    <label>Used by</label>
+                    <span id="used-by" class="hint"></span>
+                </div>
+            </div>
+        </details>
+        <!-- The other sections go here (render). -->
+    </div>
+</div><!-- .tab-frame -->
+</div>
+
+<div id="json-output-panel" class="json-output-panel">
+    <div class="output-header">
+        <h3>JSON Output</h3>
+        <span id="machine-key-field" class="item-key-field"></span>
+    </div>
+    <textarea id="json-output" class="json-output" readonly rows="8"></textarea>
+</div>
+
+<script src="scripts/workspace.js"></script>
+<script src="scripts/prototype-source.js"></script>
+<script src="scripts/record-tabs.js"></script>
+<script src="scripts/ref-fields.js"></script>
+<script src="scripts/proto-widgets.js"></script>
+<script src="scripts/machine-widgets.js"></script>
+<script src="scripts/machine-form.js"></script>
+
+<script>
+const state = {
+    machine: {},        // the one in the form, edited in place
+    base: {}, proto: {}, mergedMachines: {},
+    data: {},           // the other library files, by name
+    protoData: {},      // the prototype's, by name
+};
+
+const fetchJSON = PrototypeSource.fetchJSON;
+const byId = id => document.getElementById(id);
+
+// Globals the shared widgets expect: machines have no per-floor overrides.
+const isFloor = () => false;
+
+/** Every edit ends here. */
+function commit() { update(); }
+
+/** Draw the form again, keeping open whichever sections are. */
+function render() {
+    const panel = byId('form-panel');
+    const titleOf = det => det.querySelector('.sec-title').textContent;
+    const wasOpen = new Map([...panel.children].filter(det => det.id !== 'identity').map(det => [titleOf(det), det.open]));
+    const sections = machineSections(state.machine);
+    for (const det of sections) det.open = wasOpen.get(titleOf(det)) ?? det.open;
+    panel.replaceChildren(byId('identity'), ...sections);
+}
+
+// ---- Loading ----
+
+const LIBRARIES = ['actors.json', 'items.json', 'types.json', 'biomes.json'];
+
+async function loadBaseData() {
+    const files = ['machines.json', 'entities.json', ...LIBRARIES];
+    const loaded = await Promise.all(files.map(file => fetchJSON(`../data/${file}`)));
+    files.forEach((file, i) => { state.data[file] = loaded[i]; });
+    state.base = state.data['machines.json'];
+}
+
+// The files this page reads from the prototype (scripts/prototype-source.js).
+const PROTOTYPE_FILES = ['machines.json', 'prototype.json', ...LIBRARIES];
+
+/* Read the prototype's files and refresh the lists. keepForm leaves the form
+   as it is (a save, or another tab's write), instead of showing the selected machine. */
+async function loadPrototype({ keepForm = false } = {}) {
+    const loaded = await Promise.all(PROTOTYPE_FILES.map(PrototypeSource.readJSON));
+    PROTOTYPE_FILES.forEach((file, i) => { state.protoData[file] = loaded[i] ?? {}; });
+    state.proto = state.protoData['machines.json'];
+    state.mergedMachines = { ...state.base, ...state.proto };
+    populateMachineDropdown();
+    RefFields.refresh();
+    if (keepForm) return;
+    const key = byId('machine-select').value;
+    if (key && state.mergedMachines[key]) machineTabs.open(key);
+    else machineTabs.openNew(null, null);
+}
+
+/** One library file with the prototype's entries over it. */
+const merged = file => ({ ...state.data[file], ...state.protoData[file] });
+
+function populateMachineDropdown() {
+    const sel = byId('machine-select');
+    const prev = sel.value || new URLSearchParams(location.search).get('machine');
+    sel.replaceChildren(...Object.keys(state.mergedMachines).filter(key => !key.startsWith('_')).sort()
+        .map(key => el('option', { value: key }, `${key in state.proto ? '◆ ' : ''}${key}`)));
+    if (prev && state.mergedMachines[prev]) sel.value = prev;
+}
+
+// ---- The form and its tabs (scripts/record-tabs.js) ----
+
+function populateForm(key, machine = {}) {
+    state.machine = structuredClone(machine);
+    byId('machine-key').value = key ?? '';
+    byId('f-description').value = machine.description ?? '';
+    render();
+    update();
+}
+
+const readForm = () => structuredClone(state.machine);
+
+const newMachine = () => populateForm('new_machine', {
+    room: { size: [20, 150] },
+    prizes: [{ holds: ['potion', 'scroll'] }],
+});
+
+let machineTabs = null;
+function initMachineTabs() {
+    machineTabs = RecordTabs.create({
+        strip: byId('machine-tabs'),
+        form: byId('form-panel'),
+        readForm,
+        populateForm,
+        clearForm: newMachine,
+        savedRecord: key => state.mergedMachines[key],
+        currentKey: () => byId('machine-key').value,
+        currentName: () => byId('machine-key').value,
+        newLabel: 'new machine',
+        onSwitch: (tab) => {
+            // The header select follows the tab; a new, unsaved machine selects nothing.
+            byId('machine-select').value = tab.key && state.mergedMachines[tab.key] ? tab.key : '';
+            update();
+        },
+    });
+}
+
+// ---- Derived views ----
+
+/** Where a machine is picked: other machines' keys, biomes, and this prototype's levels. */
+function usersOf(key) {
+    const names = rows => [].concat(rows ?? []).map(row => row?.id ?? row);
+    const picks = layer => [].concat(layer?.machines || []).some(block => names(block.from).includes(key));
+    const config = state.protoData['prototype.json'];
+    return [
+        ...Object.entries(state.mergedMachines).filter(([, def]) => names(def.entrance?.key_held_by).includes(key)).map(([id]) => `${id} (holds its key)`),
+        ...Object.entries(merged('biomes.json')).filter(([, biome]) => picks(biome)).map(([id]) => `${id} (biome)`),
+        ...(picks(config) ? ['this prototype'] : []),
+        ...Object.entries(config.levels ?? {}).filter(([, level]) => picks(level)).map(([floor]) => `floor ${floor}`),
+    ];
+}
+
+function update() {
+    const key = byId('machine-key').value.trim() || 'new_machine';
+    byId('used-by').textContent = usersOf(key).join(', ') || 'nothing yet. Add it to a level in the Machines section of the prototype or biome editor.';
+    byId('machine-key-field').textContent = `"${key}"`;
+    byId('json-output').value = JSON.stringify(state.machine, null, 2);
+}
+
+// ---- Init ----
+
+function initRefFields() {
+    const { keysOf } = RefFields;
+    RefFields.define('actor', { file: 'actors.json', names: () => keysOf(merged('actors.json')),
+        label: key => merged('actors.json')[key]?.name });
+    RefFields.define('entity', { file: 'entities.json', names: () => keysOf(state.data['entities.json']) });
+    // A type stands for "one of these".
+    RefFields.define('item', { file: 'items.json', names: () =>
+        [...new Set([...keysOf(merged('items.json')), ...collectPoolItemIds(merged('items.json'), merged('types.json'))])] });
+    RefFields.define('machine', { file: 'machines.json', names: () => keysOf(state.mergedMachines) });
+    RefFields.define('key_machine', { file: 'the machines that can hold a key', noun: 'machine',
+        names: () => keysOf(state.mergedMachines).filter(key => canHoldKey(state.mergedMachines[key])) });
+}
+
+function initEventListeners() {
+    byId('machine-key').addEventListener('input', update);
+    byId('f-description').addEventListener('input', (e) => {
+        setOrDelete(state.machine, 'description', e.target.value);
+        update();
+    });
+    byId('machine-select').addEventListener('change', (e) => {
+        if (state.mergedMachines[e.target.value]) machineTabs.open(e.target.value);
+    });
+    // A different prototype has a different set of machines, so the open tabs
+    // close (asking first if any have unsaved edits; cancel keeps the old prototype).
+    const protoSelect = byId('prototype-select');
+    let currentPrototype = protoSelect.value;
+    protoSelect.addEventListener('change', async (e) => {
+        if (!machineTabs.closeAll()) { e.target.value = currentPrototype; return; }
+        currentPrototype = e.target.value;
+        await PrototypeSource.choose(e.target.value);
+        await loadPrototype();
+    });
+    byId('btn-new').addEventListener('click', () => machineTabs.openNew(null, null));
+    byId('btn-duplicate').addEventListener('click', () => {
+        machineTabs.openNew((byId('machine-key').value.trim() || 'machine') + '_copy', readForm());
+    });
+    byId('btn-copy').addEventListener('click', () => {
+        const key = byId('machine-key').value.trim() || 'new_machine';
+        navigator.clipboard.writeText(`"${key}": ${JSON.stringify(state.machine, null, 2)}`).then(() => {
+            const btn = byId('btn-copy');
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = 'Copy to Clipboard'; }, 1500);
+        });
+    });
+    PrototypeSource.bindSave(byId('btn-save'), 'machines.json',
+        () => [byId('machine-key').value.trim(), readForm()],
+        async (key) => {
+            await loadPrototype({ keepForm: true });
+            byId('machine-select').value = key;
+            machineTabs.markSaved(key);
+        });
+    // Another tab saved into a file this page reads: refresh the lists, but
+    // leave the form alone so unsaved edits survive.
+    PrototypeSource.onExternalChange(PROTOTYPE_FILES, () => loadPrototype({ keepForm: true }));
+}
+
+async function init() {
+    await PrototypeSource.populate(byId('prototype-select'));
+    await loadBaseData();
+    initRefFields();
+    initMachineTabs();   // loadPrototype opens the first tab
+    initEventListeners();
+    await loadPrototype();
+}
+
+init();
+</script>
+</body>
+</html>

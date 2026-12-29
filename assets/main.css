@@ -587,6 +587,13 @@ body.editor .dynamic-list .list-item {
 body.editor .dynamic-list .list-item input, body.editor .dynamic-list .list-item select {
   flex: 1;
 }
+body.editor .field-row.names-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+body.editor .field-row.names-row .list-item input {
+  min-width: 0;
+}
 body.editor .typed-attrs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -1554,8 +1561,46 @@ body.editor.item-editor {
 body.editor.spell-editor {
   --panel: hsl(269, 28%, 88%);
 }
+body.editor.machine-editor {
+  --panel: hsl(239, 28%, 88%);
+}
 body.editor.personality-editor {
   --panel: hsl(329, 28%, 88%);
+}
+body.editor.machine-editor {
+  --label-width: 120px;
+}
+body.editor.machine-editor .form-panel {
+  display: flex;
+  flex-flow: row wrap;
+  column-gap: 8px;
+}
+body.editor.machine-editor .form-panel > details.section {
+  break-inside: avoid;
+  display: inline-block;
+  width: 100%;
+  max-width: 500px;
+  margin: 0 0 8px;
+}
+body.editor.machine-editor .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+body.editor.machine-editor .thing-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+body.editor.machine-editor .thing-picker select {
+  flex: none;
+  width: auto;
+}
+body.editor.machine-editor .thing-picker input {
+  flex: 1;
+  min-width: 0;
 }
 body.editor.entity-editor {
   --panel: hsl(89, 28%, 88%);

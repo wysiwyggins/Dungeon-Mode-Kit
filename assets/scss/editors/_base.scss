@@ -206,6 +206,13 @@ body.editor {
         input, select { flex: 1; }
     }
 
+    // A labelled list of rows (scripts/machine-widgets.js).
+    .field-row.names-row {
+        flex-direction: column;     // the rows need the full width
+        align-items: stretch;
+        .list-item input { min-width: 0; }
+    }
+
     // Typed attributes (actor & item editors): two columns of compact fields,
     // one when the section is narrow. The label takes whatever width the input
     // leaves (wrapping if it must), so the input never pushes into the next column.
