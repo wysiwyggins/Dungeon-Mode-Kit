@@ -1,0 +1,421 @@
+{
+  "name": "Machine Showcase",
+  "description": "One machine on every floor, in the order they appear in data/machines.json.",
+  "loaded_sound": "levelout",
+  "turn_speed": 50,
+  "floors": 51,
+  "mechanics": {
+    "visibility": "everything",
+    "viewport_width": 50,
+    "viewport_height": 50
+  },
+  "map_generator": {
+    "type": "dungeon",
+    "options": {
+      "map_width": 50,
+      "map_height": 50,
+      "secretDoorChance": 0,
+      "corridorChance": 60,
+      "corridorLength": [
+        2,
+        8
+      ],
+      "roomWeights": {
+        "rectangle": 60,
+        "cross": 10,
+        "circular": 15,
+        "cavern": 15
+      },
+      "rectWidth": [
+        5,
+        13
+      ],
+      "rectHeight": [
+        5,
+        11
+      ],
+      "circularRadius": [
+        3,
+        6
+      ],
+      "cavernWidth": [
+        9,
+        14
+      ],
+      "cavernHeight": [
+        8,
+        12
+      ],
+      "maxLoops": 3
+    }
+  },
+  "random_items": {
+    "dagger": {
+      "chance": 100,
+      "min": 2,
+      "max": 2
+    },
+    "rations": {
+      "chance": 100,
+      "min": 1,
+      "max": 1
+    },
+    "health_potion": {
+      "chance": 100,
+      "min": 1,
+      "max": 2
+    }
+  },
+  "levels": {
+    "1": {
+      "machines": {
+        "from": [
+          "locked_vault"
+        ]
+      }
+    },
+    "2": {
+      "machines": {
+        "from": [
+          "lever_vault"
+        ]
+      }
+    },
+    "3": {
+      "machines": {
+        "from": [
+          "choice_room"
+        ]
+      }
+    },
+    "4": {
+      "machines": {
+        "from": [
+          "staff_library"
+        ]
+      }
+    },
+    "5": {
+      "machines": {
+        "from": [
+          "ring_library"
+        ]
+      }
+    },
+    "6": {
+      "machines": {
+        "from": [
+          "armory"
+        ]
+      }
+    },
+    "7": {
+      "machines": {
+        "from": [
+          "apothecary"
+        ]
+      }
+    },
+    "8": {
+      "machines": {
+        "from": [
+          "archive"
+        ]
+      }
+    },
+    "9": {
+      "machines": {
+        "from": [
+          "heirloom"
+        ]
+      }
+    },
+    "10": {
+      "machines": {
+        "from": [
+          "reliquary"
+        ]
+      }
+    },
+    "11": {
+      "machines": {
+        "from": [
+          "goblin_den"
+        ]
+      }
+    },
+    "12": {
+      "machines": {
+        "from": [
+          "hidden_lever_vault"
+        ]
+      }
+    },
+    "13": {
+      "machines": {
+        "from": [
+          "secret_vault"
+        ]
+      }
+    },
+    "14": {
+      "machines": {
+        "from": [
+          "walled_vault"
+        ]
+      }
+    },
+    "15": {
+      "machines": {
+        "from": [
+          "barricaded_store"
+        ]
+      }
+    },
+    "16": {
+      "machines": {
+        "from": [
+          "statue_vault"
+        ]
+      }
+    },
+    "17": {
+      "machines": {
+        "from": [
+          "living_statue"
+        ]
+      }
+    },
+    "18": {
+      "machines": {
+        "from": [
+          "weighted_gate"
+        ]
+      }
+    },
+    "19": {
+      "machines": {
+        "from": [
+          "throwing_gate"
+        ]
+      }
+    },
+    "20": {
+      "machines": {
+        "from": [
+          "bounty_gate"
+        ]
+      }
+    },
+    "21": {
+      "machines": {
+        "from": [
+          "nested_choice"
+        ]
+      }
+    },
+    "22": {
+      "machines": {
+        "from": [
+          "secret_closet"
+        ]
+      }
+    },
+    "23": {
+      "machines": {
+        "from": [
+          "throwing_cage"
+        ]
+      }
+    },
+    "24": {
+      "machines": {
+        "from": [
+          "lever_cage"
+        ]
+      }
+    },
+    "25": {
+      "machines": {
+        "from": [
+          "guarded_cage"
+        ]
+      }
+    },
+    "26": {
+      "machines": {
+        "from": [
+          "rat_trap"
+        ]
+      }
+    },
+    "27": {
+      "machines": {
+        "from": [
+          "barricaded_prize"
+        ]
+      }
+    },
+    "28": {
+      "machines": {
+        "from": [
+          "flood_room"
+        ]
+      }
+    },
+    "29": {
+      "machines": {
+        "from": [
+          "fire_trap_room"
+        ]
+      }
+    },
+    "30": {
+      "machines": {
+        "from": [
+          "thief"
+        ]
+      }
+    },
+    "31": {
+      "machines": {
+        "from": [
+          "collapsing_room"
+        ]
+      }
+    },
+    "32": {
+      "machines": {
+        "from": [
+          "pit_traps"
+        ]
+      }
+    },
+    "33": {
+      "machines": {
+        "from": [
+          "chasm_room"
+        ]
+      }
+    },
+    "34": {
+      "machines": {
+        "from": [
+          "spider_chasm"
+        ]
+      }
+    },
+    "35": {
+      "machines": {
+        "from": [
+          "lava_moat"
+        ]
+      }
+    },
+    "36": {
+      "machines": {
+        "from": [
+          "catwalk"
+        ]
+      }
+    },
+    "37": {
+      "machines": {
+        "from": [
+          "gas_trap"
+        ]
+      }
+    },
+    "38": {
+      "machines": {
+        "from": [
+          "gas_explosion"
+        ]
+      }
+    },
+    "39": {
+      "machines": {
+        "from": [
+          "burning_grass"
+        ]
+      }
+    },
+    "40": {
+      "machines": {
+        "from": [
+          "statuary"
+        ]
+      }
+    },
+    "41": {
+      "machines": {
+        "from": [
+          "guardian_gauntlet"
+        ]
+      }
+    },
+    "42": {
+      "machines": {
+        "from": [
+          "swarm_in_the_walls"
+        ]
+      }
+    },
+    "43": {
+      "machines": {
+        "from": [
+          "mud_pit"
+        ]
+      }
+    },
+    "44": {
+      "machines": {
+        "from": [
+          "crypt"
+        ]
+      }
+    },
+    "45": {
+      "machines": {
+        "from": [
+          "haunted_room"
+        ]
+      }
+    },
+    "46": {
+      "machines": {
+        "from": [
+          "turret_ambush"
+        ]
+      }
+    },
+    "47": {
+      "machines": {
+        "from": [
+          "boss_lair"
+        ]
+      }
+    },
+    "48": {
+      "machines": {
+        "from": [
+          "paralysis_trap"
+        ]
+      }
+    },
+    "49": {
+      "machines": {
+        "from": [
+          "waking_statue"
+        ]
+      }
+    },
+    "50": {
+      "machines": {
+        "from": [
+          "shrine"
+        ]
+      }
+    }
+  }
+}

@@ -969,15 +969,22 @@ export const ActorMovement = {
         const actorsHere = this.engine.entityManager.getActorsAt(newX, newY);
         for (const other of actorsHere) {
             if (other === this || other.hasAttribute('solid')) continue;
+            // A choice of prizes is the player's to make.
+            if (other.getAttribute('offers')) {
+                if (!this.isPlayerCharacter() || other.takeBackFrom(this)) continue;
+            }
             if (other.inventory.length === 0) continue;
             const items = [...other.inventory];
+            let tookAny = false;
             for (const item of items) {
                 if (this.pickUpItem(item)) {
                     other.inventory.splice(other.inventory.indexOf(item), 1);
                     pickedUp = true;
+                    tookAny = true;
                 }
             }
             other.updateInventoryDisplay();
+            if (tookAny) other.onTakenFrom(this);
         }
 
         // Last, so everything about arriving on the pad's own tile has already run.

@@ -1,0 +1,35 @@
+{
+  "player": {
+    "name": "Delver",
+    "tileIndexBase": "LEG",
+    "tileIndexTop": "OPAQUE_DARK_SMILING_FACE",
+    "vision_range": 25,
+    "collision_effect": {
+      "health": "-{strength}"
+    },
+    "collision_sound": "hit",
+    "defaultFacing": "left",
+    "death_sound": "ouch",
+    "attributes": {
+      "glow": 0,
+      "inventory": 14,
+      "strength": 9,
+      "remains": "skull",
+      "proper_named": true,
+      "accuracy": 40,
+      "defense": 5
+    },
+    "stats": {
+      "health": {
+        "max": 150,
+        "per_turn": 0.5
+      }
+    },
+    "default_items": [
+      "sword",
+      "leather_armor",
+      "dagger",
+      "dagger"
+    ]
+  }
+}

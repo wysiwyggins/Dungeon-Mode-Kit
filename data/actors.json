@@ -1920,5 +1920,142 @@
     "trap_spawn_density": 5,
     "trap_cloud_lifetime": 14,
     "trap_message": "A disorienting mist fills the air!"
+  },
+  "open_pedestal": {
+    "name": "pedestal",
+    "description": "A plinth with a glass case hanging open over it.",
+    "tileIndexBase": "WHITE_DOOR_TOP",
+    "tileIndexTop": "BELL_JAR",
+    "tileIndexBase_open": "WHITE_DOOR_TOP",
+    "tileIndexTop_open": "BLANK",
+    "collision_description": "The case is shut tight.",
+    "attributes": {
+      "display_inventory": true,
+      "paint_tile": "WHITE_DOOR_TOP",
+      "container": true,
+      "openable": true,
+      "lockable": false,
+      "open": true,
+      "solid": false,
+      "opaque": false,
+      "breakable": false
+    }
+  },
+  "wooden_barricade": {
+    "name": "wooden barricade",
+    "description": "Dry timber nailed into a solid mass. It won't budge, but it would burn.",
+    "tileIndexBase": "NUMBER_SIGN",
+    "tileIndexTop": "NUMBER_SIGN",
+    "tint": "#A9713A",
+    "collision_description": "The barricade won't budge. It looks very dry.",
+    "attributes": {
+      "breakable": false,
+      "flammable": true,
+      "blocks_diagonal": true,
+      "remains": null
+    }
+  },
+  "coffin": {
+    "name": "coffin",
+    "description": "A long box with a heavy lid.",
+    "tileIndexBase": "OPAQUE_PRISON_WINDOW",
+    "tileIndexTop": "PARTIAL_WHITE_UNDERSCORE",
+    "tint": "#7A5A46",
+    "collision_description": "The lid is nailed down.",
+    "death_description": "A coffin bursts open!",
+    "attributes": {
+      "opaque": false,
+      "breakable": true,
+      "remains": null
+    }
+  },
+  "dry_grass": {
+    "name": "dead grass",
+    "tileIndexBase": "QUOTATION_MARK",
+    "tint": "#B89B4C",
+    "attributes": {
+      "solid": false,
+      "flammable": true,
+      "mass_noun": true,
+      "render_layer": "bottom",
+      "walk_description": "Dead grass crackles underfoot."
+    }
+  },
+  "false_floor": {
+    "name": "floor",
+    "tileIndexBase": "FLOOR",
+    "tileIndexTop": "BLANK",
+    "attributes": {
+      "solid": false,
+      "platform": true,
+      "mass_noun": true,
+      "render_layer": "bottom"
+    }
+  },
+  "machine_marker": {
+    "name": "machine part",
+    "description": "Unseen in play. Marks where a machine will put something when it fires.",
+    "tileIndexBase": "BLANK",
+    "tileIndexTop": "BLANK",
+    "attributes": {
+      "solid": false,
+      "visible": false,
+      "mass_noun": true
+    }
+  },
+  "guardian": {
+    "name": "guardian",
+    "description": "A towering armored statue. It stirs only while someone stands on its glyphs, and nothing can hurt it.",
+    "tileIndexBase": "STRONG_TORSO",
+    "tileIndexTop": "GUARDIAN_HEAD",
+    "tint": "#9FD8E8",
+    "personality": "guardian",
+    "vision_range": 20,
+    "collision_effect": {
+      "health": -15
+    },
+    "collision_sound": "hit",
+    "collision_description": "The [actor_name] smites the [attacked_actor_name]!",
+    "attributes": {
+      "hostile": true,
+      "breakable": false,
+      "opaque": false,
+      "dark_vision": true,
+      "gas_immune": true,
+      "poison_immune": true,
+      "no_polymorph": true,
+      "no_dominate": true,
+      "accuracy": 90
+    }
+  },
+  "guardian_glyph": {
+    "name": "glyphs",
+    "description": "Glowing sigils. Something nearby is watching for whoever stands on them.",
+    "tileIndexBase": "EVIL_EYE",
+    "tint": "#C77DFF",
+    "vfx": "flicker_tint",
+    "attributes": {
+      "solid": false,
+      "light_source": 1,
+      "mass_noun": true,
+      "render_layer": "bottom",
+      "wakes_guardians": true
+    }
+  },
+  "methane_vent": {
+    "name": "marsh gas vent",
+    "tileIndexBase": "LIGHT_SHADE_BULLET",
+    "tint": "#8FA83A",
+    "trap_spawn": "cloud",
+    "trap_spawn_tint": "#A8C24A",
+    "trap_spawn_flammable": true,
+    "trap_spawn_density": 7,
+    "trap_cloud_lifetime": 25,
+    "trap_message": "A vent hisses open, and the air turns foul!",
+    "attributes": {
+      "solid": false,
+      "hidden": true,
+      "render_layer": "bottom"
+    }
   }
 }

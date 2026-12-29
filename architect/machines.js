@@ -17,11 +17,12 @@ export const ArchitectMachines = {
      *   `wall` (actor its walls become; left as they are if unset)
      * @param {function} [isBlockedByActor] - (x, y) => something solid already stands
      *   there (authored maps, whose walls aren't in the pending queues)
+     * @param {function} [fits] - (plan) => can the machine be laid out in this room?
      * @param {function} [isReserved] - (x, y) => a room holding this tile can't be used
      * @returns {{interior: {x,y}[], door: {x,y}, inside: {x,y}, outside: {x,y}}|null}
      *   `inside` and `outside` are the tiles either side of the door
      */
-    claimMachineRoom(room = {}, { isBlockedByActor = () => false, isReserved = () => false } = {}) {
+    claimMachineRoom(room = {}, { isBlockedByActor = () => false, isReserved = () => false, fits = () => true } = {}) {
         if (!this.diggerRooms?.length) return null;
         const [min, max] = room.size || [1, Infinity];
         const passable = this._machinePassability(isBlockedByActor);
@@ -43,7 +44,7 @@ export const ArchitectMachines = {
 
         for (const index of indices) {
             const plan = this._planMachineRoom(this.diggerRooms[index], floor, isReserved);
-            if (!plan || plan.interior.length < min || plan.interior.length > max) continue;
+            if (!plan || plan.interior.length < min || plan.interior.length > max || !fits(plan)) continue;
             this.claimedRoomIndices.add(index);
             this._sealMachineRoom(plan, room.wall, isBlockedByActor);
             for (const t of plan.interior) this.machineTiles.add(keyOf(t));
@@ -76,9 +77,28 @@ export const ArchitectMachines = {
             || [...parts].sort((a, b) => b.size - a.size)[0] || new Set();
     },
 
-    /** Could something solid stand on this bit of open ground without cutting it in two? */
-    canBlockGround(ground, x, y) {
-        return !this._wouldSplit(ground, new Set([`${x},${y}`]));
+    /** Could these tiles of open ground be blocked without cutting it in two, or a machine's door off? */
+    canBlockGround(ground, tiles) {
+        return !tiles.some(t => this._machineDoorsteps.has(keyOf(t))) && !this._wouldSplit(ground, new Set(tiles.map(keyOf)));
+    },
+
+    /**
+     * Take the floor out from under these tiles, the way an abyss is made (see
+     * _blobStampAt). Before addBaseAndShadows, which shades the edges.
+     */
+    digMachinePit(tiles) {
+        const dug = new Set(tiles.map(keyOf));
+        for (const { x, y } of tiles) {
+            this.floorMap[y][x] = null;
+            this.backgroundMap[y][x] = { tileId: this.config.voidTileId, layer: 'background' };
+            this.overlayMap[y][x] = null;
+        }
+        this.closeToSpawns(dug);
+    },
+
+    /** Keep stairs, creatures and items placed later off these tiles. */
+    closeToSpawns(keys) {
+        this.walkableTiles = this.walkableTiles.filter(t => !keys.has(keyOf(t)));
     },
 
     isMachineTile(x, y) {

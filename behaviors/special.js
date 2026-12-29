@@ -660,6 +660,21 @@ export const BehaviorsSpecial = {
     },
 
     /**
+     * Stand still, whatever is nearby, unless someone hunted is standing on glyphs
+     * (`wakes_guardians`). While they are, the behaviors listed after this one run,
+     * so a guardian moves only as its prey crosses them.
+     * Personality data: vision_range (else the actor's own).
+     */
+    guard_glyphs: (actor, data) => {
+        const entityManager = actor.engine.entityManager;
+        const range = data.vision_range ?? actor.visionRange;
+        const isWoken = entityManager.actors.some(other => !other.isDead && other.isHunted()
+            && getChebyshevDistance(actor.x, actor.y, other.x, other.y) <= range
+            && entityManager.getActorsAt(other.x, other.y).some(a => !a.isDead && a.hasAttribute('wakes_guardians')));
+        return !isWoken;
+    },
+
+    /**
      * Spray a cone of webs toward the nearest player-controlled target.
      * The webs are non-solid actors that apply the 'stuck' state on contact,
      * so the target walks into the patch and must struggle free.

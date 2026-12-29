@@ -32,6 +32,7 @@ import {
 import { ActorCombat } from './combat.js';
 import { dialogueFunctions, dialogueTemplate } from './dialogue-functions.js';
 import { ActorIdentity } from './identity.js';
+import { ActorMachineParts } from './machine-parts.js';
 import { ActorItems } from './items.js';
 import { ActorMovement } from './movement.js';
 import { ActorPassives } from './passives.js';
@@ -488,8 +489,7 @@ export class Actor extends Entity {
         this.setAttribute('open', true);
         this.setAttribute('solid', false);
 
-        this.engine.renderer?.updateSpriteTexture(this.spriteBase, this.tileIndexBase_open);
-        this.engine.renderer?.updateSpriteTexture(this.spriteTop, this.tileIndexTop_open);
+        this.showOpenTiles();
 
         this.playSound('plunk3');
         console.log(`${this.name} opened`);
@@ -521,6 +521,11 @@ export class Actor extends Entity {
                 input?.showMessage(`Inside you find ${list}.`, { style: 'discovery' });
             }
         }
+    }
+
+    showOpenTiles() {
+        this.engine.renderer?.updateSpriteTexture(this.spriteBase, this.tileIndexBase_open);
+        this.engine.renderer?.updateSpriteTexture(this.spriteTop, this.tileIndexTop_open);
     }
 
     close(silent = false) {
@@ -736,35 +741,6 @@ export class Actor extends Entity {
     }
 
     /**
-     * A machine target being fired by a linked switch (see _propagateSwitchEffects).
-     * The generic hook for targets that *do* something rather than just change
-     * attributes: today that's a vent springing its `trap_spawn` / `trap_effect`
-     * payload. A hidden target is discovered as it fires.
-     * @param {Actor} _source - The switch that fired it
-     */
-    activate(_source) {
-        if (!this.data?.trap_spawn && !this.data?.trap_effect) return;
-        this._revealIfSeen();
-
-        // Something solid parked on the vent smothers its spawn (spawnActor refuses gas
-        // under a wall anyway). Say so, so the player knows the plate did its job.
-        const blocker = this.data.trap_spawn
-            ? this.engine.entityManager.blocksGasAt(this.x, this.y)
-            : null;
-        if (blocker) {
-            console.log(`${this.name} at (${this.x}, ${this.y}) fired but is blocked by ${blocker.name}`);
-            this.engine.inputManager?.showMessage(
-                `${blocker.getNameWithArticle(true)} blocks ${this.getNameWithArticle()}.`,
-                { x: this.x, y: this.y }
-            );
-            return;
-        }
-
-        console.log(`${this.name} at (${this.x}, ${this.y}) fired`);
-        springTrapPayload(this, null, this.data);
-    }
-
-    /**
      * Silently discover a hidden actor as it fires, but only if the player can see
      * its tile. `hidden` is about what the player knows, so a goblin springing a
      * trap across the map leaves the plate and vent undiscovered.
@@ -803,8 +779,12 @@ export class Actor extends Entity {
         }
     }
 
-    _propagateSwitchEffects(activated) {
-        const machineId = this.getAttribute('machine_id');
+    /**
+     * Change and fire everything this switch works.
+     * @param {boolean} activated
+     * @param {string} [machineId] - The id to work, if not the switch's own
+     */
+    _propagateSwitchEffects(activated, machineId = this.getAttribute('machine_id')) {
         // A linked switch with no effects still fires its targets' activate() hook —
         // that's all a trap plate does, so a `trap` switch ignores any switch_effects
         // its actor type carries. Proximity switches need effects to mean anything.
@@ -1009,6 +989,7 @@ export class Actor extends Entity {
             // lit torch or incense), which have no owner to tick them.
             this.engine.entityManager.processGroundItems();
             this.engine.entityManager.releasePressurePlates();
+            this.engine.entityManager.tickMachineParts();
             // A controlled player's input does this after its action.
             if (!this.isPlayerControlled()) em.tickTemporaryHoles();
             this.engine.tickSpawnMobs();
@@ -2187,4 +2168,4 @@ export class Actor extends Entity {
     }
 }
 
-installMethods(Actor, ActorItems, ActorStates, ActorCombat, ActorIdentity, ActorMovement, ActorPassives);
+installMethods(Actor, ActorItems, ActorStates, ActorCombat, ActorIdentity, ActorMovement, ActorPassives, ActorMachineParts);

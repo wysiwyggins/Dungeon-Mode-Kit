@@ -8,6 +8,7 @@
 import { installMethods } from '../../core/mixin.js';
 import { ALL_DIRS, CARDINAL_DIRS, TILE_HEIGHT, TILE_WIDTH, parseTint, randomElement } from '../../core/util.js';
 import { Actor } from '../actor/actor.js';
+import { EntityManagerMachinePuzzles } from './machine-puzzles.js';
 import { EntityManagerMachines } from './machines.js';
 import { EntityManagerQueries } from './queries.js';
 import { EntityManagerSpawning } from './spawning.js';
@@ -795,6 +796,8 @@ export class EntityManager {
         const isItem = this.items.includes(entity);
         if (!isItem && (!entity.hasAttribute('solid') || entity.hasStateProperty?.('flying'))) return;
 
+        if (isItem && this.getActorsAt(x, y).some(a => a.getAttribute('offers') && a.takeBackThrown(entity))) return;
+
         for (const plate of [...this.getActorsAt(x, y)]) {
             if (plate === entity || plate.isDead || plate.hasAttribute('solid')) continue;
             if (!plate.hasAttribute('switchable')) continue;
@@ -826,6 +829,15 @@ export class EntityManager {
     releasePressurePlates() {
         for (const actor of this.actors) {
             if (actor._pressedBy?.size) actor.releaseIfClear();
+        }
+    }
+
+    /** Once-per-round sweep for machine parts on a fuse or watching for the player. */
+    tickMachineParts() {
+        const parts = this.actors.filter(a => !a.isDead
+            && (a.getAttribute('fuse_left') || a.getAttribute('fires_near')));
+        for (const part of parts) {
+            if (!part.isDead) part.tickMachinePart();
         }
     }
 
@@ -1167,4 +1179,5 @@ export class EntityManager {
     }
 }
 
-installMethods(EntityManager, EntityManagerSpawning, EntityManagerQueries, EntityManagerMachines);
+installMethods(EntityManager, EntityManagerSpawning, EntityManagerQueries, EntityManagerMachines,
+    EntityManagerMachinePuzzles);

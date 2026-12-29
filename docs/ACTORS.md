@@ -255,8 +255,14 @@ Actors can be connected together by a `machine_id` attribute (a string like a na
 | `trap_cloud_lifetime` | number | Turns the spawned cloud lasts (default 8). New puffs inherit their parent's remaining time, and the gas holds together until its last few turns, then thins from the edges. |
 | `trap_effect` | object | Area payload in place of `trap_spawn`: `center` on the vent, `outer` around it. Give `radius` to fill a circle, or `blob_start` and `blob_decrement` (percent) for a ragged patch that stops at walls: each ring spreads to the next tiles at the start chance, which drops by the decrement each ring. |
 | `trap_sound` | string | Sound played when the vent fires. |
+| `becomes` | string or object | What this turns into when a linked switch fires it: an actor id, `{ "type", "attributes", "holds" }`, or `"nothing"`. Something solid waits until its tile is clear. |
+| `fuse` | number | Rounds between being fired and going off. |
+| `fires_near` | number | Goes off by itself once the player is this many tiles away. |
+| `fires_on_take` | string | The `machine_id` to fire the first time something is taken from this actor. `take_message` is shown with it. |
+| `offers` | string | A group name. Taking what one actor in the group holds shuts the others, and putting it back opens them. |
+| `wakes_guardians` | boolean | Creatures with the `guard_glyphs` behavior move only while someone they hunt stands on one of these. |
 
-A floor plate (a non-solid `switchable` actor) is pressed by anything solid that arrives on its tile: walking, being shoved or knocked back, teleporting, or a thrown item landing there. Flying actors pass over it. It re-arms unless it's `one_shot`. When a linked switch activates its targets, each one also gets an activation hook. Today that's what fires a vent; a target with nothing to do ignores it. A switch with a `machine_id` needs no `switch_effects` to fire its targets, and whatever is standing on the switch is never one of them.
+A floor plate (a non-solid `switchable` actor) is pressed by anything solid that arrives on its tile: walking, being shoved or knocked back, teleporting, or a thrown item landing there. Flying actors pass over it. It re-arms unless it's `one_shot`. When a linked switch activates its targets, each one also gets an activation hook. That's what fires a vent or sets off `becomes`; a target with nothing to do ignores it. A switch with a `machine_id` needs no `switch_effects` to fire its targets, and whatever is standing on the switch is never one of them.
 
 ## Info Panel
 

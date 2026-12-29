@@ -5,6 +5,8 @@
 //   node tools/machine-play.mjs              # every seed and floor below
 //   node tools/machine-play.mjs --seeds=10
 //
+// Uses the plain vaults, on the maps players get. machine-solve.mjs works every design.
+//
 // Checks that whatever opens a machine can be walked to from the player with every
 // machine shut, that no stairway is inside one, that using it opens the door, that
 // random teleports leave a machine but never land in one, and that
@@ -36,7 +38,7 @@ process.exit(failed ? 1 : 0);
 
 async function playSeed(seed) {
     const engine = await startEngine('dungeon', { seed });
-    const ids = Object.keys(engine.currentPrototype.machines);
+    const ids = ['locked_vault', 'lever_vault', 'hidden_lever_vault'];
     const block = { chance: 100, count: 2, from: ids.map(id => ({ id })) };
     for (const biome of Object.values(engine.currentPrototype.biomes)) biome.machines = block;
     const failures = [];
@@ -100,6 +102,7 @@ async function playSeed(seed) {
                 const beside = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([dx, dy]) => reached.has(`${lever.x + dx},${lever.y + dy}`));
                 if (!beside) { fail(`${plan.id}'s lever can't be reached`); continue; }
                 put(lever.x + beside[0], lever.y + beside[1]);
+                lever.reveal();    // as searching would
                 hero.tryMove(lever.x, lever.y);
             }
 

@@ -609,5 +609,14 @@
       "pursue_target",
       "random_walk"
     ]
+  },
+  "guardian": {
+    "name": "Guardian",
+    "hostile": true,
+    "behaviors": [
+      "guard_glyphs",
+      "attack_adjacent",
+      "pursue_target"
+    ]
   }
 }

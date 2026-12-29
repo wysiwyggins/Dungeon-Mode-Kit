@@ -412,9 +412,10 @@ export const RenderSprites = {
      * A switch that's already toggled when its sprites are built (a pulled lever or
      * spent one-shot plate on a reloaded floor, or a found plate) shows its
      * `_toggled` tiles. toggle() only swaps them at the moment it flips. A disguised
-     * actor keeps its disguise.
+     * actor keeps its disguise. The same goes for a door or lid that's already open.
      */
     _applySavedToggle(actor) {
+        if (actor.hasAttribute('openable') && actor.hasAttribute('open')) actor.showOpenTiles();
         if (!actor.hasAttribute('toggled') || !actor.tileIndexBase_toggled) return;
         if (actor.isDisguised?.()) return;
         actor._showToggledTile(true);
