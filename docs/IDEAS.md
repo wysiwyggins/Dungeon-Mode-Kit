@@ -20,7 +20,8 @@
 
 - **Mostly done**: see [Machines](MACHINES.md). `data/machines.json` has 57 designs, and there's a machine editor.
 - [ ] Play through `machine_showcase` and vet each one.
-- [ ] Decide which biomes use which machines. They only use `locked_vault` so far, and none use `at_least_every` or areas.
+- [ ] Play the dungeon and adjust the odds and lists in `biomes.json`. `caves` still only uses `locked_vault`, and `paralysis_trap` isn't used anywhere because it's too deadly.
+- [ ] Area machines for infernal, which has no rooms to seal.
 - [ ] Busier areas, by mixing in other generator methods (lakes, caves) with the patches
 - [ ] Monster traps at chokepoints: exploding statues, or worms in the walls
 - [ ] Captives and other allies to rescue

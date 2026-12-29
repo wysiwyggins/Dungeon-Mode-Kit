@@ -82,10 +82,35 @@
         "corridorChance": 30
       }
     },
-    "machines": {
-      "chance": 20,
-      "from": [{ "id": "locked_vault" }]
-    },
+    "machines": [
+      {
+        "chance": 50, "at_least_every": 3,
+        "from": [
+          { "id": "locked_vault", "weight": 3 },
+          { "id": "lever_vault", "weight": 3 },
+          { "id": "secret_vault", "weight": 2 },
+          { "id": "walled_vault", "weight": 2 },
+          { "id": "statue_vault", "weight": 2 },
+          { "id": "weighted_gate", "weight": 2 },
+          { "id": "barricaded_store" },
+          { "id": "throwing_cage" },
+          { "id": "thief" },
+          { "id": "collapsing_room" },
+          { "id": "choice_room", "weight": 2 },
+          { "id": "goblin_den" }
+        ]
+      },
+      {
+        "chance": 40,
+        "from": [
+          { "id": "sunlit_pool", "weight": 3, "max": 2 },
+          { "id": "pond", "weight": 2 },
+          { "id": "swamp", "min": 3 },
+          { "id": "campsite", "min": 3 },
+          { "id": "dry_clearing", "min": 3 }
+        ]
+      }
+    ],
     "actors": [
       {
         "id": "rat",
@@ -377,6 +402,39 @@
         }
       }
     },
+    "machines": [
+      {
+        "chance": 55, "at_least_every": 3,
+        "from": [
+          { "id": "crypt", "weight": 3 },
+          { "id": "statuary", "weight": 2 },
+          { "id": "living_statue", "weight": 2 },
+          { "id": "boss_lair", "weight": 2 },
+          { "id": "fire_trap_room", "weight": 2 },
+          { "id": "hidden_lever_vault", "weight": 2 },
+          { "id": "locked_vault" },
+          { "id": "weighted_gate" },
+          { "id": "rat_trap" },
+          { "id": "gas_trap" },
+          { "id": "mud_pit" },
+          { "id": "pit_traps" },
+          { "id": "swarm_in_the_walls" },
+          { "id": "bounty_gate" },
+          { "id": "guarded_cage" },
+          { "id": "choice_room", "weight": 2 },
+          { "id": "reliquary" },
+          { "id": "haunted_room", "weight": 2, "min": 8 },
+          { "id": "shrine" }
+        ]
+      },
+      {
+        "chance": 35,
+        "from": [
+          { "id": "swamp", "weight": 3 },
+          { "id": "campsite" }
+        ]
+      }
+    ],
     "actors": [
       {
         "id": "bat",
@@ -830,10 +888,46 @@
         ]
       }
     },
-    "machines": {
-      "chance": 20,
-      "from": [{ "id": "locked_vault" }]
-    },
+    "machines": [
+      {
+        "chance": 60, "at_least_every": 3,
+        "from": [
+          { "id": "haunted_room", "weight": 2 },
+          { "id": "turret_ambush", "weight": 2 },
+          { "id": "lava_causeway", "weight": 2 },
+          { "id": "winding_ledge", "weight": 2 },
+          { "id": "chasm_room" },
+          { "id": "lava_moat" },
+          { "id": "spider_chasm" },
+          { "id": "catwalk" },
+          { "id": "guardian_gauntlet" },
+          { "id": "gas_explosion" },
+          { "id": "statuary" },
+          { "id": "crypt" },
+          { "id": "living_statue" },
+          { "id": "throwing_gate" },
+          { "id": "bounty_gate" },
+          { "id": "choice_room", "weight": 3 },
+          { "id": "staff_library" },
+          { "id": "ring_library" },
+          { "id": "armory" },
+          { "id": "apothecary" },
+          { "id": "archive" },
+          { "id": "heirloom" },
+          { "id": "reliquary" },
+          { "id": "nested_choice" },
+          { "id": "shrine" },
+          { "id": "waking_statue" }
+        ]
+      },
+      {
+        "chance": 35,
+        "from": [
+          { "id": "pond", "weight": 2 },
+          { "id": "swamp", "weight": 2 }
+        ]
+      }
+    ],
     "actors": [
       {
         "id": "skeleton",

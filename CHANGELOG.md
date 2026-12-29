@@ -37,6 +37,7 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 
 ### Changed
 
+- **The dungeon uses machines.** Subfloors, catacombs and depths each have their own mix of treasure rooms and scenery in `data/biomes.json`, with a treasure room at least every third floor where one fits. Phantom hounds and turrets no longer guard keys on the early floors.
 - **Stones hold their gates open.** A `keyed` plate now works only while its stone is on it, and the gate shuts again when the stone comes off. The new `held` attribute does the same for any plate.
 
 ### Fixed

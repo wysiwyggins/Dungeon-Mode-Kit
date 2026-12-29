@@ -389,7 +389,9 @@ export const EntityManagerMachines = {
         return !!actor.getAttribute('paint_tile')
             && !['pushable', 'openable', 'stairway', 'ornament', 'hidden', 'switchable', 'becomes']
                 .some(name => actor.hasAttribute(name))
-            && !this.engine.mapManager.isMachineTile(actor.x, actor.y);
+            && !this.engine.mapManager.isMachineTile(actor.x, actor.y)
+            // A brazier set into it would be in the way of whatever replaces it.
+            && this.getActorsAt(actor.x, actor.y).every(a => a === actor || a.isDead);
     },
 
     /** Free ground in the middle of a clear 3x3, nearest the machine's door first. */
