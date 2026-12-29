@@ -43,6 +43,7 @@ async function playSeed(seed) {
     for (const biome of Object.values(engine.currentPrototype.biomes)) biome.machines = block;
     const failures = [];
     const built = {};
+    const keys = {};
     let acrossLava = 0;
 
     for (const floor of FLOORS) {
@@ -60,6 +61,8 @@ async function playSeed(seed) {
 
         for (const plan of plans.rooms) {
             built[plan.id] = (built[plan.id] || 0) + 1;
+            // machine-solve.mjs works these, to get the key out of them.
+            if (plan.isKeyHolder) continue;
             const { door, outside, interior } = plan;
             const em = () => engine.entityManager;
             const lock = () => em().actors.find(a => a.x === door.x && a.y === door.y && a.hasAttribute('openable'));
@@ -92,10 +95,17 @@ async function playSeed(seed) {
             const put = (x, y) => em().moveEntity ? em().moveEntity(hero, x, y) : Object.assign(hero, { x, y });
             const kind = plan.def.entrance.kind;
             if (kind === 'key') {
-                const key = em().items.find(i => i.type === 'key' && i.getAttribute('lock_color') === lock().getAttribute('lock_color'));
+                // On the floor, carried by a creature, or in another machine.
+                const fits = (i) => i.type === 'key' && i.getAttribute('lock_color') === lock().getAttribute('lock_color');
+                const holder = em().actors.find(a => !a.isDead && a.inventory.some(fits));
+                const key = em().items.find(fits) ?? holder?.inventory.find(fits);
                 if (!key) { fail(`${plan.id} has no key`); continue; }
-                if (!reached.has(`${key.x},${key.y}`)) fail(`${plan.id}'s key can't be reached`);
-                hero.pickUpItem(key);
+                const at = plan.keyHolder?.outside ?? holder ?? key;
+                if (!reached.has(`${at.x},${at.y}`)) fail(`${plan.id}'s key can't be reached`);
+                if (holder) hero.holdItem(holder.inventory.splice(holder.inventory.indexOf(key), 1)[0]);
+                else hero.pickUpItem(key);
+                const where = plan.keyHolder ? 'machine' : holder ? 'creature' : 'floor';
+                keys[where] = (keys[where] || 0) + 1;
             } else {
                 const lever = em().actors.find(a => a.hasAttribute('switchable') && a.getAttribute('machine_id') === `${plan.name}_door`);
                 if (!lever) { fail(`${plan.id} has no lever`); continue; }
@@ -119,7 +129,7 @@ async function playSeed(seed) {
             if (!lock()?.hasAttribute('open')) fail(`${plan.id} didn't open`);
         }
     }
-    print(`seed ${seed}: ${JSON.stringify(built)}, ${acrossLava} across lava, ${failures.length} failures`);
+    print(`seed ${seed}: ${JSON.stringify(built)}, keys ${JSON.stringify(keys)}, ${acrossLava} across lava, ${failures.length} failures`);
     failures.slice(0, 6).forEach(f => print(`  ${f}`));
     return failures.length;
 }

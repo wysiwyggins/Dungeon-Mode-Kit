@@ -1879,6 +1879,11 @@ export class InputManager {
             }
         }
 
+        // With nothing standing or lying there, say what covers the floor (mud, moss)
+        const cover = entities.length === 0 && !isHallucinating && !isBlind
+            && entityManager.getEntityAt(tileX, tileY);
+        if (cover && cover.hasAttribute('visible')) entities.push(this.getEntityDescription(cover));
+
         // Set hover description (or clear if nothing found)
         if (entities.length > 0) {
             this.hoverDescription = this.formatEntityList(entities, isRemembered);

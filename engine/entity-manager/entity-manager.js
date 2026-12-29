@@ -195,7 +195,9 @@ export class EntityManager {
 
             applyColor(actor);
             for (const target of targets) {
-                applyColor(target);
+                // Something a lever will change, such as the lava over a hidden path, would
+                // give itself away by its color.
+                if (!target.getAttribute('becomes')) applyColor(target);
             }
         }
     }
@@ -786,7 +788,8 @@ export class EntityManager {
      *
      * Only solid things and items press a plate; flying actors hover over it. A
      * plate re-arms: it fires each time it goes from empty to occupied (see
-     * Actor.press). A `one_shot` plate instead toggles once and stays down.
+     * Actor.press). A `one_shot` plate instead toggles once and stays down, and a held
+     * one (Actor.isHeldPlate) undoes its effects when it's clear again.
      *
      * @param {Actor|Item} entity - What arrived
      * @param {number} x - Tile X
@@ -804,8 +807,7 @@ export class EntityManager {
             if (!plate.hasAttribute('switchable')) continue;
             // A keyed plate only answers to an entrant sharing its machine_id (the one
             // pushable wall built for it). Anything else rests on it without effect.
-            if (plate.hasAttribute('keyed')
-                && entity.getAttribute?.('machine_id') !== plate.getAttribute('machine_id')) {
+            if (!plate.isPressedBy(entity)) {
                 if (entity.hasAttribute?.('pushable')) {
                     this.engine.inputManager?.showMessage(
                         `${entity.getNameWithArticle(true)} rests on ${plate.getNameWithArticle()}, but it doesn't sink.`,
@@ -814,7 +816,7 @@ export class EntityManager {
                 }
                 continue;
             }
-            if (!plate.hasAttribute('one_shot')) {
+            if (!plate.hasAttribute('one_shot') || plate.isHeldPlate()) {
                 plate.press(entity);
             } else if (!plate.hasAttribute('toggled')) {
                 plate.toggle();
@@ -829,7 +831,7 @@ export class EntityManager {
      */
     releasePressurePlates() {
         for (const actor of this.actors) {
-            if (actor._pressedBy?.size) actor.releaseIfClear();
+            if (!actor.isDead && (actor._pressedBy?.size || actor.hasAttribute('pressed_down'))) actor.releaseIfClear();
         }
     }
 

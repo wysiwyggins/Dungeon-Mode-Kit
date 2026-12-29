@@ -29,7 +29,10 @@ const ENTRANCES = {
     kill: {},
 };
 
-const HOLDERS = ['pedestal', 'cage', 'chest', 'creature', 'floor'];
+const HOLDERS = ['pedestal', 'cage', 'chest', 'creature', 'thief', 'floor'];
+
+/** How far from a door, in steps, to look for the place to hide the lever that works it. */
+const HIDDEN_LEVER_REACH = 8;
 
 /** A room holding the key to another, whose own key is in another, and so on. */
 const MAX_KEY_CHAIN = 3;
@@ -226,7 +229,7 @@ export const EntityManagerMachines = {
     _buildMachine(plan, ground, heldKey) {
         const key = this._buildMachineEntrance(plan, ground);
         if (key && plan.keyHolder) this._buildMachine(plan.keyHolder, ground, key);
-        else if (key) this._leaveOnGround(key, ground);
+        else if (key) this._leaveKey(key, plan, ground);
 
         this._buildObstacles(plan, ground);
         this._buildPrizes(plan, ground, heldKey);
@@ -283,7 +286,7 @@ export const EntityManagerMachines = {
 
         const gate = this._addMachineActor('gate', door, link);
         const works = {
-            lever: () => (def.entrance.hidden ? this._hideLeverInWall(this._groundTiles(ground), ground, link)
+            lever: () => (def.entrance.hidden ? this._hideLeverNearDoor(plan, gate, ground, link)
                 : this._placeLever(ground, link)),
             plate: () => this._placePlateAndBlock(plan, ground, link),
             throw_plate: () => this._placePlateInPit(plan, ground, link),
@@ -317,6 +320,15 @@ export const EntityManagerMachines = {
         this.addEntity(item);
     },
 
+    /** A key no other machine holds: a creature somewhere on the floor has it, or it's left lying there. */
+    _leaveKey(key, plan, ground) {
+        const { carried_by: carriers } = plan.def.entrance;
+        const tile = carriers && this._freeMachineTile(this._groundTiles(ground));
+        const carrier = tile && this._addMachineActor(this._pickCreature(carriers, plan), tile);
+        if (carrier) carrier.holdItem(key);
+        else this._leaveOnGround(key, ground);
+    },
+
     /** Leave one of these items out on the floor, for a puzzle that needs it. */
     _provide(ids, ground) {
         const item = this._makeItem(ids);
@@ -327,16 +339,40 @@ export const EntityManagerMachines = {
     /**
      * A lever on open floor, against a wall if it can be, where it can't block the way.
      * wouldBlockPassage alone isn't enough: it counts lava as a way round.
+     * @param {{x,y}[]} [tiles] - Where to put it, if not anywhere
      */
-    _placeLever(ground, attributes) {
+    _placeLever(ground, attributes, tiles = this._groundTiles(ground)) {
         const isAgainstWall = (t) => CARDINAL_DIRS.some(d =>
             this.getSolidActorAt(t.x + d.dx, t.y + d.dy)?.getAttribute('paint_tile'));
-        const free = ROT.RNG.shuffle(this._freeMachineTiles(this._groundTiles(ground), true));
+        const free = ROT.RNG.shuffle(this._freeMachineTiles(tiles, true));
         const tile = [...free.filter(isAgainstWall), ...free]
             .find(t => this.engine.mapManager.canBlockGround(ground, [t]));
         if (!tile) return null;
         ground.delete(tileKey(tile));
         return this._addMachineActor('lever', tile, attributes);
+    },
+
+    /** The ground within so many steps of a machine's door. */
+    _groundNearDoor({ outside }, ground, steps = HIDDEN_LEVER_REACH) {
+        const near = new Map([[tileKey(outside), 0]]);
+        const queue = [outside];
+        for (const tile of queue) {
+            const walked = near.get(tileKey(tile));
+            if (walked >= steps) continue;
+            for (const { dx, dy } of CARDINAL_DIRS) {
+                const next = { x: tile.x + dx, y: tile.y + dy };
+                if (near.has(tileKey(next)) || !ground.has(tileKey(next))) continue;
+                near.set(tileKey(next), walked + 1);
+                queue.push(next);
+            }
+        }
+        return queue;
+    },
+
+    /** Close enough to the gate to be found by searching from it, and the gate says so. */
+    _hideLeverNearDoor(plan, gate, ground, link) {
+        gate.setAttribute('collision_description', 'The gate is locked. Whatever works it must be hidden close by.');
+        return this._hideLeverInWall(this._groundNearDoor(plan, ground), ground, link);
     },
 
     /** Swap a plain wall beside one of `tiles` for a hidden lever that looks like it. */
@@ -369,14 +405,54 @@ export const EntityManagerMachines = {
             .map(center => ({ center, tiles: around(center) }));
     },
 
-    /** A stone, and beside it a plate only that stone can press. */
+    /** A stone, and some way off a plate only that stone can press. */
     _placePlateAndBlock(plan, ground, link) {
-        for (const { center } of this._clearings(plan, ground)) {
-            if (!this.engine.mapManager.canBlockGround(ground, [center])) continue;
-            const { dx, dy } = randomElement(CARDINAL_DIRS);
-            this._addMachineActor('pressure_plate', { x: center.x + dx, y: center.y + dy }, { ...link, keyed: true });
-            ground.delete(tileKey(center));
-            return this._addMachineActor('pushable_wall', center, link);
+        const map = this.engine.mapManager;
+        const route = this._pushRoute(plan, ground);
+        if (!route) return null;
+        const plate = route.at(-1);
+        this._addMachineActor('pressure_plate', plate, { ...link, keyed: true });
+        const stone = this._addMachineActor('pushable_wall', route[0], link);
+        ground.delete(tileKey(route[0]));
+        ground.delete(tileKey(plate));
+        map.closeToSpawns(new Set(route.map(tileKey)));
+        plan.pushRoute = route;
+        return stone;
+    },
+
+    /**
+     * The tiles to push a stone over, from where it starts to its plate: round one
+     * corner if there's space, or else straight. The plate is as near the door as it
+     * can be. There is room to stand behind the stone, and to walk round it at the corner.
+     * @returns {{x,y}[]|null}
+     */
+    _pushRoute({ door }, ground) {
+        const map = this.engine.mapManager;
+        const free = new Set(this._freeMachineTiles(this._groundTiles(ground)).map(tileKey));
+        const isFree = (t) => free.has(tileKey(t));
+        const from = (t, d, n) => ({ x: t.x + d.dx * n, y: t.y + d.dy * n });
+        const distance = (t) => Math.abs(t.x - door.x) + Math.abs(t.y - door.y);
+        const plates = this._groundTiles(ground).filter(t => isFree(t) && distance(t) > 2)
+            .sort((a, b) => distance(a) - distance(b)).slice(0, 120);
+        const shapes = CARDINAL_DIRS.flatMap(d1 => CARDINAL_DIRS
+            .filter(d2 => d1.dx * d2.dx + d1.dy * d2.dy === 0)
+            .flatMap(d2 => [2, 3, 4].flatMap(n1 => [2, 3, 4].map(n2 => ({ d1, n1, d2, n2 })))));
+        const straight = CARDINAL_DIRS.flatMap(d1 => [6, 5, 4, 3].map(n1 => ({ d1, n1, d2: d1, n2: 0 })));
+
+        for (const choices of [ROT.RNG.shuffle(shapes), straight]) {
+            for (const plate of plates) {
+                for (const { d1, n1, d2, n2 } of choices) {
+                    const corner = from(plate, d1, n1);
+                    const stone = from(corner, d2, n2);
+                    const route = [
+                        ...Array.from({ length: n2 }, (_, i) => from(stone, d2, -i)),
+                        ...Array.from({ length: n1 + 1 }, (_, i) => from(corner, d1, -i)),
+                    ];
+                    const standing = n2 ? [from(corner, d1, 1), from(from(corner, d1, 1), d2, 1)] : [];
+                    if (![...route, ...standing, from(stone, d2, 1)].every(isFree)) continue;
+                    if (map.canBlockGround(ground, [plate]) && map.canBlockGround(ground, [stone])) return route;
+                }
+            }
         }
         return null;
     },
@@ -450,7 +526,13 @@ export const EntityManagerMachines = {
         else if (held === 'creature') {
             holder = this._addMachineActor(this._pickCreature(prize.creature, plan), tile);
             // What a pickpocket sets on itself once it has something to run off with.
-            if (holder) holder._hasLoot = true;
+            holder?.setAttribute('has_loot', true);
+        } else if (held === 'thief') {
+            // It waits beside the pedestal for an audience (snatch_prize in behaviors/special.js).
+            const tag = `${name}_${tileKey(tile)}`;
+            holder = this._addMachineActor('open_pedestal', tile, { coveted: tag });
+            const [spot] = [layout.around(tile), undefined].flatMap(from => layout.take(1, { from }));
+            if (spot) this._addMachineActor(this._pickCreature(prize.creature, plan), spot, { covets: tag });
         } else if (held === 'cage') {
             const link = { machine_id: `${name}_cage` };
             holder = this._addMachineActor('open_pedestal', tile, { ...link, open: false, solid: true, locked: true });

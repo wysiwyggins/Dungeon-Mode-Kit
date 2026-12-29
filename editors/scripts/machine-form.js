@@ -18,7 +18,7 @@
 /* ---- Kinds of parts. Each lists the fields that belong to it alone. ---- */
 
 const ENTRANCE_KINDS = [
-    { value: 'key', label: 'colored lock, its key elsewhere', fields: ['key_held_by'] },
+    { value: 'key', label: 'colored lock, its key elsewhere', fields: ['key_held_by', 'carried_by'] },
     { value: 'lever', label: 'gate and a lever elsewhere', fields: ['hidden'] },
     { value: 'plate', label: 'gate and a stone to push onto a plate', fields: [] },
     { value: 'throw_plate', label: 'gate and a plate in a pit, to throw something on', fields: [] },
@@ -31,10 +31,10 @@ const ENTRANCE_KINDS = [
 ];
 
 const OBSTACLE_KINDS = [
-    { value: 'moat', label: 'moat around the prize', fields: ['actor', 'bridged'], needsPrize: true, once: true },
+    { value: 'moat', label: 'moat around the prize', fields: ['actor', 'bridged', 'raised_by'], needsPrize: true, once: true },
     { value: 'pits', label: 'weak floor over a drop', fields: ['cover'] },
     { value: 'barricade', label: 'timber around the prize', fields: [], needsPrize: true, once: true },
-    { value: 'traps', label: 'hidden traps', fields: ['vent', 'count'] },
+    { value: 'traps', label: 'traps', fields: ['vent', 'count', 'near', 'hidden'] },
     { value: 'pools', label: 'pools', fields: ['actor', 'count', 'size', 'creature'] },
 ];
 
@@ -52,6 +52,7 @@ const HOLDERS = [
     { value: 'pedestal', label: 'a pedestal', fields: [] },
     { value: 'chest', label: 'a chest', fields: [] },
     { value: 'creature', label: 'a creature', fields: ['creature'] },
+    { value: 'thief', label: 'a pedestal, until a thief sees the player', fields: ['creature'] },
     { value: 'cage', label: 'a shut case', fields: ['release'] },
 ];
 
@@ -82,6 +83,7 @@ const canHoldKey = (def) => !isArea(def) && (def.prizes ?? []).some(prize => pri
 function partNeedingPrize(def) {
     const obstacle = obstaclesOf(def).find(o => o.kind === 'moat' || o.kind === 'barricade');
     if (obstacle) return obstacle.kind;
+    if (obstaclesOf(def).some(o => o.near === 'prize')) return 'the traps';
     if (def.on_take?.length) return 'what happens when it’s taken';
     if ((def.on_step ?? []).some(effect => effect.do === 'collapse' || effect.near === 'prize')) return 'an effect';
     return !isArea(def) && (def.guardians ?? []).some(row => row.near === 'prize') ? 'a guardian' : null;
@@ -302,7 +304,9 @@ function entranceSection(def) {
     const { kind } = entrance;
     if (kind === 'key') {
         body.appendChild(pickRows('Key held by', entrance, 'key_held_by', 'key_machine', { always: true, addLabel: '+ Add Machine',
-            tip: 'Machines that can hold the key. One is built on the same floor. None: the key lies on the floor.' }));
+            tip: 'Machines that can hold the key. One is built on the same floor.' }));
+        body.appendChild(pickRows('Or carried by', entrance, 'carried_by', 'actor', { always: true, addLabel: '+ Add Creature',
+            tip: 'A creature somewhere on the floor that has the key when no machine does. None: the key lies on the floor.' }));
     } else if (kind === 'lever') {
         body.appendChild(flagRow('The lever looks like a wall', entrance, 'hidden'));
     } else if (kind === 'burn' || kind === 'shatter') {
@@ -368,7 +372,7 @@ function prizeCard(def, prize, area) {
         rows.push(labelled('Held by', kindSelect(HOLDERS, prize.held_by, value => changeKind(prize, 'held_by', HOLDERS, value),
             { blank: def.on_take ? 'the usual (a pedestal)' : 'the usual (the floor)',
                 why: kind => (kind.value === 'floor' && def.on_take ? 'taking it has an effect' : null) })));
-        if (prize.held_by === 'creature') rows.push(pickRows('Creature', prize, 'creature', 'actor'));
+        if (prize.held_by === 'creature' || prize.held_by === 'thief') rows.push(pickRows('Creature', prize, 'creature', 'actor'));
         if (prize.held_by === 'cage') {
             const releases = [{ value: 'lever', label: 'a lever elsewhere' }, { value: 'throw_plate', label: 'a plate in a pit, to throw something on' }, { value: 'kill', label: 'killing what guards it' }];
             rows.push(labelled('Opened by', kindSelect(releases, prize.release ?? 'lever',
@@ -433,14 +437,23 @@ function obstacleFields(def, obstacle) {
                 isPit ? null : refRow('Liquid', obstacle, 'actor', 'actor'),
                 labelled('Way across', kindSelect(ways, current, (value) => {
                     setOrDelete(obstacle, 'bridged', value === 'straight' ? true : value);
+                    if (!value) switchOff(obstacle, 'raised_by'); else if (!current) switchOn(obstacle, {}, 'raised_by');
                     followMoat(def);
                 }, { blank: 'none' })),
+                obstacle.bridged ? labelled('Raised by', kindSelect(
+                    [{ value: 'lever', label: 'a lever outside, near the door' }, { value: 'hidden_lever', label: 'a lever hidden in the wall by the door' }],
+                    obstacle.raised_by, value => setOrDelete(obstacle, 'raised_by', value), { blank: 'nothing: it’s there already' })) : null,
             ];
         }
         case 'pits':
             return [sliderRow('Covers', obstacle, 'cover', { min: 5, max: 80, def: 35, suffix: '%', tip: 'How much of the floor is weak. There is always a sound path.' })];
         case 'traps':
-            return [namesRow('Vent', obstacle, 'vent', 'actor', { tip: 'What each trap lets out: one of these.' }), countRow('How many', obstacle, 'count', { min: 1 })];
+            return [namesRow('Vent', obstacle, 'vent', 'actor', { tip: 'What each trap lets out: one of these.' }), countRow('How many', obstacle, 'count', { min: 1 }),
+                labelled('Vents', kindSelect([{ value: 'prize', label: 'close to the prize' }], obstacle.near,
+                    value => setOrDelete(obstacle, 'near', value),
+                    { blank: 'anywhere', why: () => (def.prizes?.length ? null : NEEDS_PRIZE) })),
+                labelled('Plates', kindSelect([{ value: 'seen', label: 'in plain sight' }], obstacle.hidden === false ? 'seen' : undefined,
+                    value => setOrDelete(obstacle, 'hidden', value ? false : undefined), { blank: 'hidden' }))];
         case 'pools':
             return [refRow('Liquid', obstacle, 'actor', 'actor', undefined, 'deep_water'),
                 countRow('How many', obstacle, 'count', { min: 1 }), countRow('Tiles in each', obstacle, 'size', { min: 1, fallback: 5 }),
@@ -472,7 +485,7 @@ function effectFields(effect, hasPrize) {
     switch (effect.do) {
         case 'release':
             return [pickRows('Creature', effect, 'actor', 'actor'), countRow('How many', effect, 'count', { min: 1 }),
-                labelled('Come out of', kindSelect([{ value: 'statue', label: 'statues' }, { value: 'coffin', label: 'coffins' }, { value: 'wall', label: 'the walls' }],
+                labelled('Come out of', kindSelect([{ value: 'statue', label: 'statues' }, { value: 'grave', label: 'graves' }, { value: 'wall', label: 'the walls' }],
                     effect.from, value => setOrDelete(effect, 'from', value), { blank: 'nowhere' })), delay];
         case 'vent':
             return [refRow('Vent', effect, 'actor', 'actor'), countRow('How many', effect, 'count', { min: 1 }),

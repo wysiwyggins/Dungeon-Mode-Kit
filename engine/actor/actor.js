@@ -716,7 +716,48 @@ export class Actor extends Entity {
             );
         }
         this._announceSwitch();
+        if (this.isHeldPlate()) this.setAttribute('pressed_down', true);
         this._propagateSwitchEffects(true);
+    }
+
+    /**
+     * A plate whose effects last only while something is on it. A `keyed` one always
+     * works that way unless `held` is false; `held` does the same for any other plate.
+     */
+    isHeldPlate() {
+        return !this.hasAttribute('solid') && !!(this.getAttribute('held') ?? this.hasAttribute('keyed'));
+    }
+
+    /** Can this press the plate it's on? Only its own stone presses a `keyed` one. */
+    isPressedBy(entity) {
+        return !this.hasAttribute('keyed')
+            || entity.getAttribute?.('machine_id') === this.getAttribute('machine_id');
+    }
+
+    /**
+     * Undo a held plate's effects once it's clear. Read off what is on the tile, not
+     * _pressedBy, which isn't saved. A gate waits for its doorway to empty, and stays
+     * open while another plate on the same machine_id is still down.
+     */
+    _releaseHeldPlate() {
+        const em = this.engine.entityManager;
+        const isOn = (e) => e !== this && !e.isDead && e.x === this.x && e.y === this.y && this.isPressedBy(e);
+        if (em.items.some(isOn)) return;
+        if (em.actors.some(a => isOn(a) && a.hasAttribute('solid') && !a.hasStateProperty?.('flying'))) return;
+
+        const machineId = this.getAttribute('machine_id');
+        const linked = machineId ? em.actors.filter(a => a !== this && !a.isDead && a.getAttribute('machine_id') === machineId) : [];
+        const isStillHeld = linked.some(a => a.hasAttribute('pressed_down'));
+        if (!isStillHeld && this.data?.switch_effects?.open) {
+            const isJammed = (gate) => em.getActorsAt(gate.x, gate.y).some(a => a !== gate && !a.isDead && a.hasAttribute('solid'));
+            if (linked.some(a => a.hasAttribute('openable') && isJammed(a))) return;
+        }
+
+        this.setAttribute('pressed_down', false);
+        this._pressedBy?.clear();
+        this._showToggledTile(false);
+        this.playSound(this.data?.switch_sound || this.getAttribute('collision_sound') || 'tap2');
+        if (!isStillHeld) this._propagateSwitchEffects(false);
     }
 
     /** Drop anything that's no longer holding this plate down: dead, moved off, or gone. */
@@ -735,6 +776,10 @@ export class Actor extends Entity {
      * sunken `_toggled` tile shows only while something is actually on it.
      */
     releaseIfClear() {
+        if (this.hasAttribute('pressed_down')) {
+            this._releaseHeldPlate();
+            return;
+        }
         if (!this._pressedBy?.size) return;
         this._prunePressedBy();
         if (this._pressedBy.size === 0) this._showToggledTile(false);
@@ -811,6 +856,9 @@ export class Actor extends Entity {
         // Nothing sitting on the switch is its target — in particular the keyed wall
         // that just pressed a keyed plate shares its machine_id but must stay solid.
         targets = targets.filter(a => a.x !== this.x || a.y !== this.y);
+        // Nor are the stones and plates that work a held plate's gates.
+        const isHeld = this.isHeldPlate();
+        if (isHeld) targets = targets.filter(a => !a.hasAttribute('pushable') && !a.hasAttribute('switchable'));
 
         for (const target of targets) {
             // A condition lock may share a machine_id with its guardian (for
@@ -846,10 +894,13 @@ export class Actor extends Entity {
                 if (shouldOpen) {
                     if (target.hasAttribute('locked')) {
                         target.setAttribute('locked', false);
+                        if (isHeld) target.setAttribute('relocks', true);
                     }
-                    target.open();
+                    if (!isHeld || !target.hasAttribute('open')) target.open();
                 } else {
-                    target.close(true);
+                    target.close(!isHeld);
+                    // Or it could be bumped open again.
+                    if (isHeld && target.hasAttribute('relocks')) target.setAttribute('locked', true);
                 }
             }
 
@@ -884,7 +935,10 @@ export class Actor extends Entity {
             topZ - 0.5,
             { flipH: item.flipH, flipV: item.flipV }
         ) || null;
-        if (this.spriteDisplay) this.displayedItem = item;
+        if (!this.spriteDisplay) return;
+        // In the item's own color. createActorSprite gave it the pedestal's.
+        this.spriteDisplay.tint = item.tint ?? 0xFFFFFF;
+        this.displayedItem = item;
     }
 
     spike() {

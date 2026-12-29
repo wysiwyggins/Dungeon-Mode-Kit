@@ -24,20 +24,29 @@ const EFFECTS = {
     bridge: 'Stone grinds on stone, and a way back appears.',
 };
 
-/** Where `release` keeps its creatures until then: solid furniture they burst out of. */
-const HIDING_PLACES = { statue: 'statue', coffin: 'coffin' };
+/** Where `release` keeps its creatures until then: what they break out of, one after another. */
+const HIDING_PLACES = {
+    statue: { actor: 'statue', solid: true, message: 'A statue bursts apart!' },
+    grave: { actor: 'grave', solid: false, message: 'A grave breaks open!' },
+};
+
+/** What raises the path over a moat, by `raised_by`. */
+const PATH_RAISERS = ['lever', 'hidden_lever'];
 
 export const EntityManagerMachinePuzzles = {
     /** What's wrong with a machine's kinds of obstacle and effect, or null. */
     _unknownPuzzlePart(def) {
         const obstacle = [].concat(def.obstacle ?? []).find(o => !OBSTACLES.includes(o.kind));
         if (obstacle) return `unknown obstacle kind "${obstacle.kind}"`;
+        const moat = [].concat(def.obstacle ?? []).find(o => o.raised_by);
+        if (moat && !PATH_RAISERS.includes(moat.raised_by)) return `unknown raised_by "${moat.raised_by}"`;
+        if (moat && !moat.bridged) return '"raised_by" needs "bridged", the path it raises';
         const effects = [...(def.on_take ?? []), ...(def.on_step ?? [])];
         const effect = effects.find(e => !EFFECTS[e.do]);
         if (effect) return `unknown effect "${effect.do}"`;
         if (def.entrance && effects.some(e => e.do === 'seal')) return '"seal" needs an open doorway, so no entrance';
         if (!def.prizes?.length) {
-            const lost = [].concat(def.obstacle ?? []).find(o => o.kind === 'moat' || o.kind === 'barricade')?.kind
+            const lost = [].concat(def.obstacle ?? []).find(o => o.kind === 'moat' || o.kind === 'barricade' || o.near === 'prize')?.kind
                 ?? effects.find(e => e.do === 'collapse' || e.near === 'prize')?.do;
             if (lost) return `"${lost}" needs a prize`;
             if (def.guardians?.some(row => row.near === 'prize')) return 'its guardians are near a prize it doesn\'t have';
@@ -77,7 +86,7 @@ export const EntityManagerMachinePuzzles = {
         }
         for (const effect of [...(def.on_take ?? []), ...(def.on_step ?? [])]) {
             if (effect.do !== 'release' || !HIDING_PLACES[effect.from]) continue;
-            const tiles = layout.take(rollCount(effect.count), { solid: true });
+            const tiles = layout.take(rollCount(effect.count), { solid: HIDING_PLACES[effect.from].solid });
             if (tiles.length === 0) return false;
             layout.spots.set(effect, tiles);
         }
@@ -95,7 +104,9 @@ export const EntityManagerMachinePuzzles = {
             const map = this.engine.mapManager;
             if (obstacle.kind === 'moat') {
                 plan.moat = { ...spots, isPit: obstacle.actor === 'pit' };
-                if (plan.moat.isPit) {
+                if (obstacle.raised_by && this._buildRaisedPath(obstacle, plan, ground)) {
+                    // Nothing else to do until it rises.
+                } else if (plan.moat.isPit) {
                     // A winding way across is solid ground; a straight one is a rope bridge.
                     const isWinding = obstacle.bridged === 'winding';
                     map.digMachinePit(isWinding ? spots.moat.filter(t => !spots.path.includes(t)) : spots.moat);
@@ -127,16 +138,57 @@ export const EntityManagerMachinePuzzles = {
         }
     },
 
-    /** Hidden plates, each firing a hidden vent close by. */
+    /**
+     * A moat whose way across comes up from the door's side, a tile a round, when a
+     * lever is pulled. It's in the room's own walls if it's hidden, and if not, near
+     * the door outside.
+     * @returns {boolean} False if there's nowhere for a lever, so the path has to be there already
+     */
+    _buildRaisedPath(obstacle, plan, ground) {
+        const { layout, moat, name, inside } = plan;
+        const link = { machine_id: `${name}_path` };
+        const hidden = obstacle.raised_by === 'hidden_lever'
+            && this._hideLeverInWall(layout.around(inside), null, link);
+        const lever = hidden || this._placeLever(ground, link, this._groundNearDoor(plan, ground, 12))
+            || this._placeLever(ground, link);
+        if (!lever) return false;
+        lever.data = { ...lever.data, switch_message: 'You pull [name], and something heavy begins to rise.' };
+
+        const map = this.engine.mapManager;
+        const path = new Set(moat.path.map(tileKey));
+        const steps = layout.stepsFrom(layout.around(inside), new Set([...layout.around(inside).map(tileKey), ...path]));
+        const rises = (t) => ({ ...link, fuse: steps.get(tileKey(t)) ?? 1 });
+        if (moat.isPit) {
+            map.digMachinePit(moat.moat);
+            const becomes = obstacle.bridged === 'winding' ? 'false_floor' : 'rope_bridge';
+            for (const t of moat.path) this._addMachineActor('machine_marker', t, { ...rises(t), becomes });
+        } else {
+            map.closeToSpawns(new Set(moat.moat.map(tileKey)));
+            for (const t of moat.moat) {
+                this._addMachineActor(obstacle.actor, t, path.has(tileKey(t)) ? { ...rises(t), becomes: 'nothing' } : {});
+            }
+        }
+        return true;
+    },
+
+    /** Plates, hidden unless `hidden` is false, each firing a hidden vent close by. */
     _buildTraps(obstacle, plan) {
         const { layout, name } = plan;
-        const plates = layout.take(rollCount(obstacle.count));
+        // A machine can have several rows of traps, and every trap needs a link of its own.
+        const row = [].concat(plan.def.obstacle).indexOf(obstacle);
+        const isNearPrize = obstacle.near === 'prize';
+        const count = rollCount(obstacle.count);
+        // The vent goes as close to the prize as it can, to reach what surrounds it.
+        const aim = isNearPrize ? layout.take(count, { from: layout.around(layout.prizes[0], 2) }) : [];
+        const plates = isNearPrize ? aim.map(vent => layout.take(1, { from: layout.around(vent, 3) })[0]).filter(Boolean)
+            : layout.take(count);
         plates.forEach((plate, i) => {
-            const link = { machine_id: `${name}_trap_${i}` };
+            const link = { machine_id: `${name}_trap_${row}_${i}` };
             const near = layout.around(plate, 2).filter(t => t !== plate && t !== plan.inside);
-            const [vent] = layout.take(1, { from: near });
+            const vent = isNearPrize ? aim[i] : layout.take(1, { from: near })[0];
             if (!vent) return;
-            this._addMachineActor('pressure_plate', plate, { ...link, hidden: true, trap: true, one_shot: false });
+            this._addMachineActor('pressure_plate', plate,
+                { ...link, hidden: obstacle.hidden !== false, trap: true, one_shot: false });
             this._addMachineActor(randomElement([].concat(obstacle.vent)), vent, link);
         });
     },
@@ -222,13 +274,15 @@ export const EntityManagerMachinePuzzles = {
         }
     },
 
-    /** Creatures kept in statues, coffins or the walls, or that come out of nowhere. */
+    /** Creatures kept in statues, graves or the walls, or that come out of nowhere. */
     _buildRelease(effect, plan, link, mark) {
         const { layout } = plan;
         const pick = () => this._pickCreature(effect.actor, plan);
         const furniture = HIDING_PLACES[effect.from];
         if (furniture) {
-            for (const t of layout.spots.get(effect)) this._addMachineActor(furniture, t, { ...link, becomes: pick() });
+            // One a round, so each gets its moment.
+            layout.spots.get(effect).forEach((t, i) => this._addMachineActor(furniture.actor, t,
+                { ...link, becomes: pick(), fuse: (effect.delay ?? 0) + i + 1, death_description: furniture.message }));
             return;
         }
         const count = rollCount(effect.count);

@@ -91,9 +91,16 @@ export const ActorMachineParts = {
         }
 
         const wasSolid = this.hasAttribute('solid');
+        const remains = this.getAttribute('remains');
+        const isFurniture = wasSolid || !!remains;
         if (wasSolid) this.die();
         else this.collapse();
         if (wasSolid) em.revealDugArea([{ x, y }]);
+        else if (remains) em.spawnEntity(remains, x, y);
+        // A creature breaking out of a statue, a grave or a wall.
+        if (isFurniture && data?.stats?.health && this.engine.isTileVisible?.(x, y)) {
+            this.engine.renderer?.effectRunner?.apply('burst_shake');
+        }
 
         if (data) {
             const actor = em.spawnActor(spec.type, x, y);

@@ -1,8 +1,17 @@
 {
   "locked_vault": {
-    "description": "A chest in a sealed room, behind a colored lock. The key is somewhere else on the floor.",
+    "description": "A chest in a sealed room, behind a colored lock. Another machine holds the key, or a creature carries it.",
     "room": { "size": [4, 150], "wall": "metal_wall" },
-    "entrance": { "kind": "key" },
+    "entrance": {
+      "kind": "key",
+      "key_held_by": ["boss_lair", "guarded_cage", "lever_cage", "throwing_cage"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
+    },
     "prizes": [{ "holds": ["weapon", "staff"], "held_by": "chest" }]
   },
   "lever_vault": {
@@ -19,7 +28,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "take_one": true,
     "prizes": [
@@ -38,7 +53,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "take_one": true,
     "prizes": [{ "holds": "staff", "good": true, "count": 3 }]
@@ -51,7 +72,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "take_one": true,
     "prizes": [{ "holds": "ring", "good": true, "count": 3 }]
@@ -64,7 +91,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "take_one": true,
     "prizes": [{ "holds": "weapon", "good": true, "count": 2 }, { "holds": "armor", "good": true, "count": 2 }]
@@ -77,7 +110,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "prizes": [{ "holds": "potion", "count": [3, 5] }]
   },
@@ -89,7 +128,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "prizes": [{ "holds": "scroll", "count": [3, 5] }]
   },
@@ -101,7 +146,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "prizes": [{ "holds": ["weapon", "armor", "staff", "ring"], "good": true, "held_by": "pedestal" }]
   },
@@ -113,7 +164,13 @@
       "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
         "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "gas_explosion",
         "burning_grass", "statuary", "guardian_gauntlet", "swarm_in_the_walls", "crypt", "haunted_room",
-        "turret_ambush", "boss_lair", "nested_choice"]
+        "turret_ambush", "boss_lair", "nested_choice"],
+      "carried_by": [
+        { "id": "goblin", "max": 5 },
+        { "id": "bear", "min": 3, "max": 8 },
+        { "id": "ogre", "min": 6 },
+        { "id": "vampire", "min": 12 }
+      ]
     },
     "prizes": [{ "holds": ["life_potion", "scroll_of_enchantment"], "held_by": "pedestal" }]
   },
@@ -126,7 +183,7 @@
     "dressing": [{ "entity": "mud", "cover": 20 }, { "entity": "log", "count": [1, 2] }]
   },
   "hidden_lever_vault": {
-    "description": "A gate whose lever is disguised as part of a wall somewhere on the floor.",
+    "description": "A gate whose lever is disguised as part of a wall close by.",
     "room": { "size": [6, 150], "wall": "metal_wall" },
     "entrance": { "kind": "lever", "hidden": true },
     "prizes": [{ "holds": ["weapon", "armor", "staff", "ring"], "held_by": "chest" }]
@@ -253,19 +310,20 @@
     "on_take": [{ "do": "flood", "actor": "deep_water" }]
   },
   "fire_trap_room": {
-    "description": "Hidden fire traps, with a little water to stand in.",
+    "description": "Timber surrounds the prize, and sewage fills the air with gas that burns. One fire trap is in plain sight, for something to be thrown on.",
     "room": { "size": [40, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "obstacle": [
-      { "kind": "traps", "vent": "fire_vent", "count": [3, 5] },
-      { "kind": "pools", "actor": "water", "count": 2, "size": 4 }
+      { "kind": "barricade" },
+      { "kind": "traps", "vent": "fire_vent", "count": 1, "near": "prize", "hidden": false },
+      { "kind": "traps", "vent": "fire_vent", "count": [2, 4] },
+      { "kind": "pools", "actor": "sewage", "count": 2, "size": 5 }
     ]
   },
   "thief": {
-    "description": "Something quick has the prize, and runs from the player.",
+    "description": "Something quick waits beside the prize. When it sees the player it takes the prize and runs.",
     "room": { "size": [20, 180] },
-    "prizes": [{ "holds": "held_key", "good": true, "held_by": "creature", "creature": "monkey" }],
-    "dressing": [{ "actor": "open_pedestal", "count": 1 }]
+    "prizes": [{ "holds": "held_key", "good": true, "held_by": "thief", "creature": "monkey" }]
   },
   "collapsing_room": {
     "description": "Taking the prize makes the floor fall away, furthest from the door first.",
@@ -335,7 +393,7 @@
     "dressing": [{ "actor": "dry_grass", "cover": 75 }]
   },
   "statuary": {
-    "description": "Taking the prize brings some of the statues to life.",
+    "description": "Taking the prize brings some of the statues to life, one by one.",
     "room": { "size": [40, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "on_take": [{
@@ -369,11 +427,11 @@
     "dressing": [{ "entity": "mud", "cover": 40 }]
   },
   "crypt": {
-    "description": "Taking the prize opens the coffins.",
+    "description": "Taking the prize opens the graves, one by one.",
     "room": { "size": [35, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "on_take": [{
-      "do": "release", "from": "coffin", "count": [3, 5],
+      "do": "release", "from": "grave", "count": [3, 5],
       "actor": [{ "id": "skeleton" }, { "id": "ghast", "min": 6 }, { "id": "vampire", "min": 13, "weight": 0.3 }]
     }],
     "dressing": [{ "actor": "brazier", "count": 1 }]
@@ -431,26 +489,25 @@
     "dressing": [{ "actor": "sacred_glyph", "count": 4 }, { "entity": "moss", "cover": 15 }]
   },
   "lava_causeway": {
-    "description": "Lava surrounds the prize, with a winding strip of ground across it.",
+    "description": "Lava surrounds the prize. A lever hidden in the wall by the door raises a winding path across it.",
     "room": { "size": [45, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
-    "obstacle": { "kind": "moat", "actor": "lava", "bridged": "winding" }
+    "obstacle": { "kind": "moat", "actor": "lava", "bridged": "winding", "raised_by": "hidden_lever" }
   },
   "winding_ledge": {
-    "description": "A winding ledge over a pit, and something quick on the far side.",
+    "description": "A pit, and something quick on the far side. A lever outside raises a winding ledge across.",
     "room": { "size": [45, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
-    "obstacle": { "kind": "moat", "actor": "pit", "bridged": "winding" },
+    "obstacle": { "kind": "moat", "actor": "pit", "bridged": "winding", "raised_by": "lever" },
     "guardians": [{ "actor": [{ "id": "jackal", "max": 8 }, { "id": "goblin", "min": 5 }], "near": "prize" }]
   },
   "swamp": {
-    "description": "Mud and standing water, with something living in it.",
+    "description": "Standing water with moss and fungus around it, and something living in it.",
     "area": { "size": [45, 90] },
     "patches": [
-      { "entity": "mud", "start": 100, "drop": 9 },
-      { "actor": "water", "start": 90, "drop": 13, "near": "mud", "count": [1, 2] },
-      { "actor": "tall_fungus", "start": 40, "drop": 20, "near": "mud", "count": [1, 3] },
-      { "entity": "moss", "start": 70, "drop": 20, "count": [1, 3] }
+      { "entity": "moss", "start": 100, "drop": 9 },
+      { "actor": "water", "start": 90, "drop": 13, "near": "moss", "count": [1, 2] },
+      { "actor": "tall_fungus", "start": 40, "drop": 20, "near": "moss", "count": [1, 3] }
     ],
     "guardians": [{ "actor": "eel", "near": "water" }, { "actor": "toad", "count": [0, 2] }]
   },
@@ -482,5 +539,15 @@
       { "entity": "log", "count": [1, 2] }
     ],
     "guardians": [{ "actor": "deer", "count": [0, 1] }]
+  },
+  "sunlit_pool": {
+    "description": "Grass and a pool under an opening to the sky. Best on the first floors, near the surface.",
+    "area": { "size": [40, 80] },
+    "patches": [
+      { "entity": "grass", "start": 100, "drop": 8 },
+      { "actor": "water", "start": 100, "drop": 20, "near": "grass" },
+      { "actor": "tall_fungus", "start": 30, "drop": 20, "near": "grass", "count": [0, 2] }
+    ],
+    "guardians": [{ "actor": "oculus", "near": "water" }, { "actor": "deer", "near": "grass", "count": [0, 1] }]
   }
 }

@@ -1926,8 +1926,9 @@
     "description": "A plinth with a glass case hanging open over it.",
     "tileIndexBase": "WHITE_DOOR_TOP",
     "tileIndexTop": "BELL_JAR",
-    "tileIndexBase_open": "WHITE_DOOR_TOP",
+    "tileIndexBase_open": "DOOR_TOP",
     "tileIndexTop_open": "BLANK",
+    "tint": "#D9583B",
     "collision_description": "The case is shut tight.",
     "attributes": {
       "display_inventory": true,
@@ -1944,8 +1945,8 @@
   "wooden_barricade": {
     "name": "wooden barricade",
     "description": "Dry timber nailed into a solid mass. It won't budge, but it would burn.",
-    "tileIndexBase": "NUMBER_SIGN",
-    "tileIndexTop": "NUMBER_SIGN",
+    "tileIndexBase": "WHITE_NUMBER_SIGN",
+    "tileIndexTop": "WHITE_NUMBER_SIGN",
     "tint": "#A9713A",
     "collision_description": "The barricade won't budge. It looks very dry.",
     "attributes": {
@@ -1955,23 +1956,9 @@
       "remains": null
     }
   },
-  "coffin": {
-    "name": "coffin",
-    "description": "A long box with a heavy lid.",
-    "tileIndexBase": "OPAQUE_PRISON_WINDOW",
-    "tileIndexTop": "PARTIAL_WHITE_UNDERSCORE",
-    "tint": "#7A5A46",
-    "collision_description": "The lid is nailed down.",
-    "death_description": "A coffin bursts open!",
-    "attributes": {
-      "opaque": false,
-      "breakable": true,
-      "remains": null
-    }
-  },
   "dry_grass": {
     "name": "dead grass",
-    "tileIndexBase": "QUOTATION_MARK",
+    "tileIndexBase": "IMPERFECT_DOTTED_WHITE_SHADE",
     "tint": "#B89B4C",
     "attributes": {
       "solid": false,

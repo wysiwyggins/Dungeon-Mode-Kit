@@ -3,7 +3,7 @@
   "description": "One machine on every floor, in the order they appear in data/machines.json.",
   "loaded_sound": "levelout",
   "turn_speed": 50,
-  "floors": 57,
+  "floors": 58,
   "mechanics": {
     "visibility": "everything",
     "viewport_width": 50,
@@ -456,6 +456,13 @@
       "machines": {
         "from": [
           "dry_clearing"
+        ]
+      }
+    },
+    "57": {
+      "machines": {
+        "from": [
+          "sunlit_pool"
         ]
       }
     }

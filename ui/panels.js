@@ -520,7 +520,7 @@ export const UIPanels = {
         const visibleActors = actors.filter(a =>
             this.engine.isTileVisible(a.x, a.y) &&
             (a.hasAttribute('controlled') || (a.stats && Object.keys(a.stats).length > 0)) &&
-            (!a.isUnseen?.() || a.hasAttribute('controlled'))
+            ((!a.isUnseen?.() && a.hasAttribute('visible') && !a.hasAttribute('hidden')) || a.hasAttribute('controlled'))
         );
 
         // Sort: controlled actors first, then non-controlled by distance to the
@@ -547,10 +547,8 @@ export const UIPanels = {
             // name belongs to the hover and info-panel path, where you're looking at
             // one specific thing; a list of them wants the plain anonymous word.
             //
-            // `isAnonymous()` is true for invisible and `visible: false` actors too, so
-            // the hallucination check is what keeps those on the normal path — the
-            // list already filters out `isUnseen()` actors but not `visible: false`
-            // ones. The player is exempt: isAnonymous() returns false for the
+            // Actors the player can't see (invisible, hidden, `visible: false`) never get
+            // this far; the filter above leaves them out. The player is exempt: isAnonymous() returns false for the
             // controlled actor, so you always know yourself.
             const hallucinating = this.isViewerHallucinating();
             const deceived = actor.isAnonymous?.() && (hallucinating || this.isViewerBlind());

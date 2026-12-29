@@ -7,6 +7,7 @@
 
 ## Tweaks
 
+- wearing a ring when two are already worn should ask which one you take off
 - pushing a pushable actor onto a teleporter ought to teleport it.
 - There are a lot of items and actors in default data. Always be looking for opportunities to create types in data and move specific data to prototypes so that designers aren't overwhelmed by default actors and items.
 - **`flicker_tint` (the effect) vs `tint_flicker` (the primitive)** — the words are reversed between the two layers, which is genuinely confusing when reading `vfx.json`. Renaming either breaks data or code, so left alone for now.
@@ -17,7 +18,7 @@
 
 ### Machines.json
 
-- **Mostly done**: see [Machines](MACHINES.md). `data/machines.json` has 56 designs, and there's a machine editor.
+- **Mostly done**: see [Machines](MACHINES.md). `data/machines.json` has 57 designs, and there's a machine editor.
 - [ ] Play through `machine_showcase` and vet each one.
 - [ ] Decide which biomes use which machines. They only use `locked_vault` so far, and none use `at_least_every` or areas.
 - [ ] Busier areas, by mixing in other generator methods (lakes, caves) with the patches

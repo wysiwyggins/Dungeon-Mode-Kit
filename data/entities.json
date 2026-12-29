@@ -4,6 +4,7 @@
     "tileIndex": null,
     "fillColor": "#8B0000",
     "attributes": {
+      "mass_noun": true,
       "walk_description": "You trod through a pool of blood.",
       "visible": true
     }
@@ -13,6 +14,7 @@
     "tileIndex": null,
     "fillColor": "#ebf38f",
     "attributes": {
+      "mass_noun": true,
       "visible": true,
       "walk_description": "The floor here is green and slippery."
     }
@@ -31,13 +33,16 @@
     "tileIndex": null,
     "fillColor": "#a77b00",
     "attributes": {
-      "visible": true
+      "mass_noun": true,
+      "visible": true,
+      "walk_description": "Thick mud pulls at your feet."
     }
   },
   "rubble": {
     "name": "rubble",
     "tileIndex": "IMPERFECT_DOTTED_LIGHT_SHADE",
     "attributes": {
+      "mass_noun": true,
       "visible": true,
       "walk_description": "You crunch through loose rubble."
     }
@@ -47,6 +52,7 @@
     "tileIndex": "OPAQUE_DOTTED_LIGHT_SHADE",
     "tint": "#9A9B73",
     "attributes": {
+      "mass_noun": true,
       "visible": true,
       "walk_description": "You trod a small hill of soil and leaf litter."
     }
@@ -57,6 +63,7 @@
     "fillColor": "#d6d6d6",
     "tint": "#aaaaaa",
     "attributes": {
+      "mass_noun": true,
       "visible": true,
       "walk_description": "you trod through soft, fine ash"
     }
@@ -64,10 +71,22 @@
   "moss": {
     "name": "moss",
     "tileIndex": "IMPERFECT_DOTTED_WHITE_SHADE",
+    "fillColor": "#56704a",
     "tint": "#96d35f",
     "attributes": {
+      "mass_noun": true,
       "visible": true,
       "walk_description": "Patches of moss and lichen show where moisture has been."
+    }
+  },
+  "grass": {
+    "name": "grass",
+    "tileIndex": "IMPERFECT_DOTTED_WHITE_SHADE",
+    "tint": "#5fae3b",
+    "attributes": {
+      "mass_noun": true,
+      "visible": true,
+      "walk_description": "Soft grass, growing where daylight reaches."
     }
   },
   "hole": {

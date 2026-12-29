@@ -239,6 +239,7 @@ Actors can be connected together by a `machine_id` attribute (a string like a na
 | `toggled` | boolean | Current toggle state. Drives the `*_toggled` tile/flip variants. |
 | `one_shot` | boolean | Toggles once and then stays put. Without it a pressure plate re-arms: it fires each time something steps onto it while it's empty, and its `*_toggled` tiles show only while something is on it. |
 | `keyed` | boolean | A floor plate that only something sharing its `machine_id` can press, such as the one pushable wall made for it. Other walls rest on it with a message; creatures and items do nothing. |
+| `held` | boolean | A floor plate that works only while something is on it. When it clears, its gates shut and lock again, once nobody is standing in them. Two plates on one `machine_id` each hold the gate open. `keyed` plates do this unless `held` is false. |
 | `pausable` | boolean | Can be paused/resumed by bumping (e.g. a clock countdown). |
 | `gate` | boolean | A barrier that receives propagated switch effects. |
 | `lockable` | boolean | Any key unlocks it when locked (doors). A gate sets it false, since only its switch moves it. |

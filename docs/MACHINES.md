@@ -42,7 +42,7 @@ Room machines need a map with rooms, so they work with the `dungeon`, `digger` a
 "locked_vault": {
   "description": "A chest in a sealed room, behind a colored lock.",
   "room": { "size": [4, 150], "wall": "metal_wall" },
-  "entrance": { "kind": "key" },
+  "entrance": { "kind": "key", "carried_by": "goblin" },
   "prizes": [{ "holds": ["weapon", "staff"], "held_by": "chest" }],
   "guardians": [{ "actor": "skeleton", "count": [1, 2] }]
 }
@@ -66,8 +66,8 @@ Wherever a machine names a creature, it can be one id or a list of rows with `we
 | `kind` | How the player gets in |
 | --- | --- |
 | `key` | A colored lock. Its key is elsewhere on the floor. |
-| `lever` | A gate, and a lever elsewhere. `"hidden": true` disguises the lever as a wall. |
-| `plate` | A gate that opens when the stone beside a plate is pushed onto it. |
+| `lever` | A gate, and a lever elsewhere. `"hidden": true` disguises the lever as part of a wall within a few steps of the gate. |
+| `plate` | A gate that opens when a stone is pushed onto its plate, a few tiles away and round a corner if there's space. It shuts again if the stone comes off. |
 | `throw_plate` | A gate whose plate has a pit all round it, so something has to be thrown on it. |
 | `kill` | A gate that opens when a creature elsewhere on the floor (`actor`) is dead. |
 | `burn` | Timber, and something that burns it elsewhere. |
@@ -78,20 +78,20 @@ Wherever a machine names a creature, it can be one id or a list of rows with `we
 
 ### Keys held by other machines
 
-`"key_held_by"` on a `key` entrance lists machines that can hold the key. One of them is built on the same floor, and the key is its prize. That machine can need a key of its own, up to three rooms deep. If there's no room for one, the key is left out on the floor.
+`"key_held_by"` on a `key` entrance lists machines that can hold the key. One of them is built on the same floor, and the key is its prize. That machine can need a key of its own, up to three rooms deep. If there's no room for one, or the entrance names none, a creature from `"carried_by"` has the key somewhere on the floor. Without that the key is left lying out.
 
 A machine that can hold a key has a prize with `"holds": "held_key"`. It can also be used by itself, and then it holds something from the prize's `otherwise` list, or a staff, ring, weapon or armor. In a `take_one` room the key is one of the choices.
 
 ### What holds a prize
 
-`held_by` is `floor`, `pedestal`, `chest`, `creature` or `cage`. Rooms with `take_one` or `on_take` use a pedestal unless told otherwise. A `creature` carries the prize until it dies, and is named by the prize's `creature`. A `cage` is a shut case, opened by its `release`: `lever`, `throw_plate`, or `kill` for everything guarding it.
+`held_by` is `floor`, `pedestal`, `chest`, `creature`, `thief` or `cage`. Rooms with `take_one` or `on_take` use a pedestal unless told otherwise. A `creature` carries the prize until it dies, and is named by the prize's `creature`. With `thief`, the prize is on a pedestal and the `creature` waits beside it until it sees the player, then takes it and runs. That needs a creature with the `pickpocket` personality. A `cage` is a shut case, opened by its `release`: `lever`, `throw_plate`, or `kill` for everything guarding it.
 
 ### Obstacles
 
-- `moat` surrounds the prize with an `actor` such as `lava`, or with `"pit"`. `"bridged": true` leaves the shortest way across, as a rope bridge or a causeway. `"bridged": "winding"` fills the moat in at random and leaves whatever ground is still needed to reach the prize, which makes a crooked path.
+- `moat` surrounds the prize with an `actor` such as `lava`, or with `"pit"`. `"bridged": true` leaves the shortest way across, as a rope bridge or a causeway. `"bridged": "winding"` fills the moat in at random and leaves whatever ground is still needed to reach the prize, which makes a crooked path. `"raised_by": "lever"` keeps either path out of sight until a lever near the door outside is pulled, and `"hidden_lever"` disguises that lever as part of the wall just inside the door.
 - `pits` hides weak floor over a drop, on the percentage of the floor to `cover`. There is always a sound path.
 - `barricade` rings the prize with timber.
-- `traps` hides `count` plates, each with a `vent` close by.
+- `traps` hides `count` plates, each with a `vent` close by. `"hidden": false` leaves the plates in plain sight, for something to be thrown on, and `"near": "prize"` puts the vents close enough to burn a barricade.
 - `pools` adds water or another liquid, with an optional `creature` in each.
 
 `provides` leaves one of the listed items elsewhere on the floor. Use it whenever the obstacle can't be passed without one.
@@ -100,7 +100,7 @@ A machine that can hold a key has a prize with `"holds": "held_key"`. It can als
 
 | `do` | Effect |
 | --- | --- |
-| `release` | Brings out creatures (`actor`, `count`), from a `statue`, `coffin` or `wall`, or out of nowhere. |
+| `release` | Brings out creatures (`actor`, `count`), from a `statue`, `grave` or `wall`, or out of nowhere. Statues and graves open one at a time. |
 | `vent` | Opens a hidden vent (`actor`). `near` is `door` or `prize`. |
 | `collapse` | The floor falls away, starting furthest from the door. |
 | `flood` | Water, or another `actor`, fills the room. |
@@ -117,8 +117,8 @@ A machine with an `area` in place of a `room` has no walls or door. It takes a r
 "swamp": {
   "area": { "size": [45, 90] },
   "patches": [
-    { "entity": "mud", "start": 100, "drop": 9 },
-    { "actor": "water", "start": 90, "drop": 13, "near": "mud", "count": [1, 2] }
+    { "entity": "moss", "start": 100, "drop": 9 },
+    { "actor": "water", "start": 90, "drop": 13, "near": "moss", "count": [1, 2] }
   ],
   "guardians": [{ "actor": "eel", "near": "water" }]
 }
@@ -129,7 +129,7 @@ A machine with an `area` in place of a `room` has no walls or door. It takes a r
 - **`near`** starts a patch inside an earlier one, named by its actor or entity, or beside it if it's solid. The first patch starts in the middle of the area, and others with no `near` start anywhere in it.
 - `count` repeats a patch, and `attributes` are set on its actors. Where patches overlap, the later one is on top.
 
-An area can have `guardians`, `dressing` and `prizes` too. Its prizes lie on the floor, and its guardians can be `near` a patch. Doors, obstacles, and effects when something is taken need a room.
+An area can have `guardians`, `dressing` and `prizes` too. Its prizes lie on the floor, and its guardians can be `near` a patch. A guardian needn't be a creature: `sunlit_pool` puts an `oculus`, a shaft of daylight, over its water. Limit a machine like that to the first floors with `max` where it's chosen. Doors, obstacles, and effects when something is taken need a room.
 
 ## What the generator promises
 

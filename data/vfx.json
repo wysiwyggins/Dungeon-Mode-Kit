@@ -65,6 +65,12 @@
       { "primitive": "screen_shake", "params": { "intensity": 3, "duration_ms": 300 } }
     ]
   },
+  "burst_shake": {
+    "target": "stage",
+    "layers": [
+      { "primitive": "screen_shake", "params": { "intensity": 6, "duration_ms": 350 } }
+    ]
+  },
   "white_flash": {
     "target": "stage",
     "layers": [

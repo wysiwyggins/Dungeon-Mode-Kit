@@ -417,11 +417,11 @@ export const BehaviorsSpecial = {
             stolen.owner = actor;
             actor.inventory.push(stolen);
 
-            actor._hasLoot = true;
+            actor.setAttribute('has_loot', true);
 
             const displayName = stolen.getDisplayName ? stolen.getDisplayName() : stolen.name;
             actor.engine.inputManager?.showMessage(`${actor.getNameWithArticle(true)} snatches your ${displayName}!`);
-            actor.engine.playSound?.('grab');
+            actor.engine.playSound?.('pickup');
 
             return true;
         }
@@ -430,11 +430,47 @@ export const BehaviorsSpecial = {
     },
 
     /**
+     * Wait beside a pedestal until the player comes into view, then take what's on it.
+     * `covets` on this actor matches `coveted` on the pedestal (a machine's `thief`
+     * prize sets both). Does nothing once the prize is gone.
+     */
+    snatch_prize: (actor) => {
+        const tag = actor.getAttribute('covets');
+        if (!tag) return false;
+        const entityManager = actor.engine.entityManager;
+        const pedestal = entityManager.actors.find(a => !a.isDead && a.inventory.length > 0
+            && a.getAttribute('coveted') === tag && !a.hasAttribute('solid'));
+        if (!pedestal) {
+            actor.setAttribute('covets', false);
+            return false;
+        }
+        const player = entityManager.findNearestPlayer(actor);
+        if (!player || !actor.canSeeTarget(player)) return true;
+        if (getChebyshevDistance(actor.x, actor.y, pedestal.x, pedestal.y) > 1) {
+            return actor.moveToward(pedestal.x, pedestal.y);
+        }
+
+        const item = pedestal.inventory.pop();
+        actor.holdItem(item);
+        actor.setAttribute('has_loot', true);
+        actor.setAttribute('covets', false);
+        pedestal.updateInventoryDisplay();
+        const name = item.getDisplayName ? item.getDisplayName() : item.name;
+        actor.engine.inputManager?.showMessage(
+            `${actor.getNameWithArticle(true)} snatches the ${name} from ${pedestal.getNameWithArticle()}!`,
+            { x: actor.x, y: actor.y }
+        );
+        actor.engine.playSound?.('pickup');
+        pedestal.onTakenFrom(actor);
+        return true;
+    },
+
+    /**
      * Flee away from the nearest player, preferring directions toward deep liquid.
      * If standing on deep liquid with loot, drop the item and stop fleeing.
      */
     flee_with_loot: (actor, data) => {
-        if (!actor._hasLoot || actor.inventory.length === 0) return false;
+        if (!actor.getAttribute('has_loot') || actor.inventory.length === 0) return false;
 
         const entityManager = actor.engine.entityManager;
 
@@ -455,7 +491,7 @@ export const BehaviorsSpecial = {
                 `The ${actor.name} drops your ${displayName} into the ${deepHere.name}!`
             );
 
-            actor._hasLoot = actor.inventory.length > 0;
+            actor.setAttribute('has_loot', actor.inventory.length > 0);
             return true;
         }
 
@@ -574,8 +610,15 @@ export const BehaviorsSpecial = {
         actor.y = dest.y;
         actor.updateSpritePosition();
         actor.engine.lightingManager?.computeLighting();
-        actor.engine.playSound?.(data.blink_sound ?? 'magic');
-        actor.engine.renderer?.effectRunner?.apply(data.blink_vfx ?? data.blink_effect ?? 'blink');
+        // Like the staff of blinking: a sound, a flash, and a streak from here to there.
+        const engine = actor.engine;
+        if (engine.isTileVisible?.(prevX, prevY) || engine.isTileVisible?.(dest.x, dest.y)) {
+            engine.playSound?.(data.blink_sound ?? 'magic');
+            engine.renderer?.effectRunner?.apply(data.blink_vfx ?? data.blink_effect ?? 'blink');
+            const spell = engine.currentPrototype?.spells?.blinking;
+            const streak = getLinePath(prevX, prevY, dest.x, dest.y).filter(t => engine.isTileVisible(t.x, t.y));
+            if (spell?.projectile) engine.animateSpellProjectile(actor, spell, streak, null, () => {});
+        }
 
         if (data.blink_spawn) {
             entityManager.spawnActor(data.blink_spawn, prevX, prevY);

@@ -229,6 +229,10 @@ export const RenderSprites = {
             // A hidden actor with disguise tiles still renders — as its disguise.
             if (actor.isUnsprited()) continue;
 
+            // The dead stay in the list, and are saved with the floor: a stretch of
+            // floor that fell away, or a burned bridge, must not be drawn again.
+            if (actor.isDead) continue;
+
             // Skip actors that already have sprites (e.g., dynamically spawned
             // by spawnActor before renderActors runs)
             if (actor.spriteBase) {
@@ -416,7 +420,8 @@ export const RenderSprites = {
      */
     _applySavedToggle(actor) {
         if (actor.hasAttribute('openable') && actor.hasAttribute('open')) actor.showOpenTiles();
-        if (!actor.hasAttribute('toggled') || !actor.tileIndexBase_toggled) return;
+        if (!actor.hasAttribute('toggled') && !actor.hasAttribute('pressed_down')) return;
+        if (!actor.tileIndexBase_toggled) return;
         if (actor.isDisguised?.()) return;
         actor._showToggledTile(true);
     },

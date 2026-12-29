@@ -183,7 +183,8 @@ class Game {
     }
 
     async enter(plan, isKeyHolder, kind, onFloor, doorId, door) {
-        const { em, hero } = this;
+        const { em } = this;
+        let { hero } = this;
         const { def, outside } = plan;
         const fail = (text) => this.fail(`${plan.id}: ${text}`);
         const doorActor = () => this.at(door, a => a.hasAttribute('solid') || a.hasAttribute('openable'));
@@ -192,19 +193,43 @@ class Game {
             const color = doorActor()?.getAttribute('lock_color');
             const held = hero.inventory.find(i => i.type === 'key' && i.getAttribute('lock_color') === color);
             const loose = em.items.find(i => i.type === 'key' && i.getAttribute('lock_color') === color);
-            if (!held && !loose) return fail('no key for the door');
-            if (!held) {
+            const carrier = !held && !loose && em.actors.find(a => !a.isDead && a !== hero
+                && a.inventory.some(i => i.type === 'key' && i.getAttribute('lock_color') === color));
+            if (carrier) {
+                if (!this.canReach(this.start, carrier, { searching: true })) fail('whoever has the key can\'t be reached');
+                hero.holdItem(carrier.inventory.splice(carrier.inventory.findIndex(i => i.type === 'key'), 1)[0]);
+            } else if (!held && !loose) return fail('no key for the door');
+            if (loose && !held) {
                 if (!this.canReach(this.start, loose, { searching: true })) fail('key can\'t be reached');
                 hero.pickUpItem(loose);
             }
         } else if (kind === 'lever') this.pull(plan, doorId);
         else if (kind === 'plate') {
             const [stone] = this.linked(doorId, a => a.hasAttribute('pushable'));
-            const [plate] = this.linked(doorId, a => a.type === 'pressure_plate');
-            const from = { x: 2 * stone.x - plate.x, y: 2 * stone.y - plate.y };
-            if (!this.canReach(this.start, from, { searching: true })) return fail('no way behind the stone');
-            this.put(from.x, from.y);
-            hero.tryMove(stone.x, stone.y);
+            const route = plan.pushRoute;
+            if (route.length < 4) fail('the stone starts too close to its plate');
+            Object.assign(hero, this.start);
+            for (let i = 1; i < route.length; i++) {
+                const from = { x: 2 * route[i - 1].x - route[i].x, y: 2 * route[i - 1].y - route[i].y };
+                if (!this.canReach(hero, from, { searching: true })) return fail(`no way behind the stone at step ${i}`);
+                this.put(from.x, from.y);
+                hero.tryMove(stone.x, stone.y);
+                if (stone.x !== route[i].x || stone.y !== route[i].y) return fail(`the stone wouldn't move at step ${i}`);
+            }
+            const isOpen = () => doorActor()?.hasAttribute('open');
+            if (!isOpen()) fail('the stone didn\'t press its plate');
+            // Off the plate the gate shuts, with a save in between; back on, it opens.
+            await this.saveAndRestore();
+            hero = this.hero;
+            const [moved] = this.linked(doorId, a => a.hasAttribute('pushable'));
+            const [x, y] = [moved.x, moved.y];
+            Object.assign(moved, route.at(-2));
+            await this.round();
+            if (isOpen() || !doorActor()?.hasAttribute('locked')) fail('the gate stayed open without the stone');
+            Object.assign(moved, { x, y });
+            em.notifyTileEntered(moved, x, y);
+            await this.round();
+            if (!isOpen()) fail('the gate didn\'t open again');
         } else if (kind === 'throw_plate') this.throwOnPlate(doorId);
         else if (kind === 'burn') {
             if (!onFloor(['incendiary_dart', 'incinertion_potion'])) fail('nothing to burn it with');
@@ -261,10 +286,10 @@ class Game {
         return undefined;
     }
 
-    throwOnPlate(machineId) {
+    throwOnPlate(machineId, { inReach = false } = {}) {
         const [plate] = this.linked(machineId, a => a.type === 'pressure_plate');
         if (!plate) return this.fail('no plate to throw on');
-        if (this.canReach(this.start, plate, { searching: true })) this.fail('the plate can be walked to');
+        if (!inReach && this.canReach(this.start, plate, { searching: true })) this.fail('the plate can be walked to');
         const item = this.hero.inventory.find(i => i.type === 'dagger') ?? this.hero.inventory[0];
         this.hero.inventory.splice(this.hero.inventory.indexOf(item), 1);
         Object.assign(item, { owner: null, x: plate.x, y: plate.y });
@@ -294,7 +319,22 @@ class Game {
         const isWanted = !isKeyHolder || row.holds === 'held_key';
 
         let holder = this.at(tile, a => a.inventory.length > 0);
-        if (row.held_by === 'creature') {
+        if (row.held_by === 'thief') {
+            const thief = em.actors.find(a => !a.isDead && a.getAttribute('covets'));
+            if (!thief || !holder) return fail('no thief, or nothing to steal');
+            this.put(this.start.x, this.start.y);
+            for (let n = 0; n < 5; n++) await this.round();
+            if (!holder.inventory.length && !thief.canSeeTarget(hero)) fail('the thief didn\'t wait to be seen');
+            this.put(plan.inside.x, plan.inside.y);
+            for (let n = 0; n < 12 && holder.inventory.length; n++) await this.round();
+            // Too far off to have been seen, in a big room.
+            const near = plan.interior.filter(t => this.canStand(t.x, t.y, {}) && !em.getSolidActorAt(t.x, t.y)
+                && Math.max(Math.abs(t.x - tile.x), Math.abs(t.y - tile.y)) === 3);
+            if (holder.inventory.length && near.length) this.put(near[0].x, near[0].y);
+            for (let n = 0; n < 12 && holder.inventory.length; n++) await this.round();
+            if (holder.inventory.length || !thief.inventory.length) return fail('the thief never took it');
+        }
+        if (row.held_by === 'creature' || row.held_by === 'thief') {
             holder = em.actors.find(a => !a.isDead && a.personality && a !== hero && a.inventory.some(x => !x.isDead)
                 && plan.interior.some(t => t.x === a.x && t.y === a.y)) ?? holder;
             if (!holder) return fail('nobody has the prize');
@@ -327,13 +367,25 @@ class Game {
                 fail(`none of ${wanted} can be reached`);
             }
         }
+        if (obstacles.some(o => o.raised_by)) {
+            if (this.canReachBeside(door, tile)) fail('the way across is there already');
+            this.pull(plan, `${name}_path`, door);
+            const rising = () => this.linked(`${name}_path`, a => a.getAttribute('becomes'));
+            for (let n = 0; n < 60 && rising().length; n++) await this.round();
+            if (rising().length) fail(`${rising().length} tiles of the path never rose`);
+            this.put(door.x, door.y);
+        }
         const inReach = this.canReachBeside(door, tile);
         if (isCutOff && i === 0 && inReach) fail('the obstacle can be walked round');
         if (!isCutOff && !inReach) fail(`no way to the prize at ${key(tile.x, tile.y)}`);
         if (obstacles.some(o => o.kind === 'barricade')) {
             const timber = () => layout.around(tile).filter(t => this.at(t, a => a.type === 'wooden_barricade'));
             this.put(this.start.x, this.start.y);
-            em.spawnActor('fire', timber()[0].x, timber()[0].y);
+            // A plate in plain sight sets it off; without one, bring fire.
+            const plate = em.actors.find(a => !a.isDead && a.type === 'pressure_plate' && !a.hasAttribute('hidden')
+                && a.getAttribute('machine_id')?.startsWith(`${name}_trap_`));
+            if (plate) this.throwOnPlate(plate.getAttribute('machine_id'), { inReach: true });
+            else em.spawnActor('fire', timber()[0].x, timber()[0].y);
             for (let n = 0; n < 40 && timber().length; n++) await this.round();
             for (let n = 0; n < 20; n++) await this.round();
             if (timber().length) fail(`${timber().length} pieces of the barricade never burned`);

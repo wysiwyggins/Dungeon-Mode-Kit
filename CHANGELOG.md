@@ -14,7 +14,10 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Machines.** Treasure rooms are now designs in `data/machines.json` (see `docs/MACHINES.md`), chosen with a `machines` block in a prototype, biome or floor. The first two are a locked vault and one whose gate is opened by a lever elsewhere.
 - **Fifty machines.** `data/machines.json` now has rooms where only one treasure can be taken, keys held by other machines, and puzzles based on Brogue's, such as lava moats, collapsing floors and statues that wake. The `machine_showcase` prototype has one on each floor.
 - **Swamps, ponds and camps.** A machine can now have an `area` of open floor in place of a room, with patches of things that belong together. Four are in `data/machines.json`.
-- **Winding paths over lava and pits.** `"bridged": "winding"` on a moat leaves a crooked strip of ground across it.
+- **Winding paths over lava and pits.** `"bridged": "winding"` on a moat leaves a crooked strip of ground across it, and `raised_by` keeps it hidden until a lever is pulled.
+- **Keys that aren't left lying around.** The key to a locked vault is now held by another machine, or carried by a creature (`carried_by`).
+- **Thieves that wait for you.** A prize held by a `thief` stays on its pedestal until the thief sees the player, then it's snatched.
+- **Grass, and names for what covers the floor.** Hovering over mud, moss or blood now names it, and `sunlit_pool` is a new machine with grass and water under an oculus.
 - **No long waits for treasure.** `at_least_every` builds a treasure room once too many floors have gone without one. `machines` can also be a list, so scenery and treasure have separate odds.
 - **Machine editor.** Make and change machines in `editors/machine-editor.html`. The prototype and biome editors have a Machines section, in place of the "machines %" slider, to choose which ones a level uses.
 - **Actors that change when a switch fires them.** `becomes` turns an actor into another one, `fuse` delays it, and `fires_near` sets it off as the player approaches. Taking what an actor holds can work as a switch too, with `fires_on_take`.
@@ -32,8 +35,16 @@ These versions are pretty arbitrary, I know. When (if) other folks get involved,
 - **Build your own stats in the actor editor.** The Stats section can now make stats that change over time, speed up or slow down with other stats, pay for each other, and cause messages, states or changes to other stats at chosen levels. Each stat can be a bar, a number or hidden, and can kill when empty or full.
 - **Book pages turn.** Turning a page wipes diagonally across one side of the book, then the other, showing the new page behind it.
 
+### Changed
+
+- **Stones hold their gates open.** A `keyed` plate now works only while its stone is on it, and the gate shuts again when the stone comes off. The new `held` attribute does the same for any plate.
+
 ### Fixed
 
+- **Collapsed floors stay collapsed.** Floor that had fallen away, and burned bridges, were drawn again after resuming a save.
+- **Unseen creatures stay out of the sidebar.** Ghasts and other permanently invisible actors were listed by name.
+- **Items on pedestals keep their own color.** Open pedestals are black, and shut ones are red or the color of the lever that opens them.
+- **Phantom hounds blink like the staff.** They leave the staff's streak behind them, and a blink out of sight no longer flashes the screen.
 - **Open doors look open after coming back.** Doors and lids left open now show their open tiles when a floor is revisited or a save is resumed.
 - **Treasure rooms no longer cut a floor in two.** A room is only sealed if everything else can still be reached, and stairs, keys and levers are kept out of sealed rooms and off the far side of lava. Random teleports no longer land in one.
 - **Flipped animated tiles.** An actor's flip settings now apply in the game when its tile is animated, as the actor editor already showed.

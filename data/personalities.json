@@ -466,6 +466,7 @@
     "behaviors": [
       "flee_from_danger",
       "flee_with_loot",
+      "snatch_prize",
       "pickpocket_adjacent",
       "pursue_target",
       "random_walk"
