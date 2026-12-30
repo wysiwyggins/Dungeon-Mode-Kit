@@ -3,7 +3,7 @@
   "description": "One machine on every floor, in the order they appear in data/machines.json.",
   "loaded_sound": "levelout",
   "turn_speed": 50,
-  "floors": 58,
+  "floors": 59,
   "mechanics": {
     "visibility": "everything",
     "viewport_width": 50,
@@ -463,6 +463,13 @@
       "machines": {
         "from": [
           "sunlit_pool"
+        ]
+      }
+    },
+    "58": {
+      "machines": {
+        "from": [
+          "borrowed_stone"
         ]
       }
     }

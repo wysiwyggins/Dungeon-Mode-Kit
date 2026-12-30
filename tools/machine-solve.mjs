@@ -185,7 +185,7 @@ class Game {
     async enter(plan, isKeyHolder, kind, onFloor, doorId, door) {
         const { em } = this;
         let { hero } = this;
-        const { def, outside } = plan;
+        const { def, outside, name } = plan;
         const fail = (text) => this.fail(`${plan.id}: ${text}`);
         const doorActor = () => this.at(door, a => a.hasAttribute('solid') || a.hasAttribute('openable'));
 
@@ -204,10 +204,34 @@ class Game {
                 hero.pickUpItem(loose);
             }
         } else if (kind === 'lever') this.pull(plan, doorId);
-        else if (kind === 'plate') {
+        else if (kind === 'plate' || kind === 'two_plates') {
             const [stone] = this.linked(doorId, a => a.hasAttribute('pushable'));
-            const route = plan.pushRoute;
+            const { route, turns } = plan.push;
             if (route.length < 4) fail('the stone starts too close to its plate');
+            if (turns < def.entrance.turns) fail(`only ${turns} turns`);
+            const easiest = this.fewestTurns(stone, route.at(-1));
+            if (easiest !== turns) fail(`${easiest} turns would do, not ${turns}`);
+            if (kind === 'two_plates') {
+                const [box] = this.linked(`${name}_case`, a => a.hasAttribute('container'));
+                const isShut = () => box.hasAttribute('locked') && box.hasAttribute('solid');
+                Object.assign(hero, this.start);
+                await this.round();
+                if (isShut()) fail('the case is shut before the stone moves');
+                if (!this.canReach(this.start, box, { searching: true })) fail('the case can\'t be reached');
+                // Off its plate the case shuts, and back on it opens.
+                const { x, y } = stone;
+                Object.assign(stone, route[1]);
+                await this.round();
+                if (!isShut()) fail('the case stayed open without the stone');
+                Object.assign(stone, { x, y });
+                em.notifyTileEntered(stone, x, y);
+                await this.round();
+                if (isShut()) fail('the case didn\'t open again');
+                const beside = BESIDE.map(([dx, dy]) => ({ x: box.x + dx, y: box.y + dy })).find(t => this.canStand(t.x, t.y, {}));
+                this.put(beside.x, beside.y);
+                hero.tryMove(box.x, box.y);
+                if (!hero.inventory.some(i => i.type === 'key')) fail('couldn\'t take the key from the case');
+            }
             Object.assign(hero, this.start);
             for (let i = 1; i < route.length; i++) {
                 const from = { x: 2 * route[i - 1].x - route[i].x, y: 2 * route[i - 1].y - route[i].y };
@@ -272,6 +296,44 @@ class Game {
         if (def.on_step) await this.stepOnPlate(plan);
         for (let i = 0; i < plan.layout.rows.length; i++) await this.takePrize(plan, i, isKeyHolder);
         return undefined;
+    }
+
+    /**
+     * The fewest changes of direction that get a stone to its plate, found by trying
+     * every push there is from the start, with secret doors unfound. (push-puzzle.js works back from the plate.)
+     */
+    fewestTurns(stone, plate) {
+        const home = { x: stone.x, y: stone.y };
+        const seen = new Set();
+        const isShove = (from, to) => this.canStand(to.x, to.y, {}) && !this.em.getSolidActorAt(to.x, to.y)
+            && !this.em.getActorsAt(to.x, to.y).some(a => a.hasAttribute('stairway'))
+            && !(from.x !== stone.x && from.y !== stone.y
+                && (this.em.blocksDiagonalAt(from.x, stone.y) || this.em.blocksDiagonalAt(stone.x, from.y)));
+        let layer = [{ ...home, from: this.start, d: -1 }];
+        try {
+            for (let turns = -1; layer.length && turns < 12; turns++) {
+                const later = [];
+                for (const { x, y, from, d } of layer) {
+                    if (x === plate.x && y === plate.y) return turns;
+                    if (seen.has(`${x},${y},${d}`)) continue;
+                    seen.add(`${x},${y},${d}`);
+                    Object.assign(stone, { x, y });
+                    this.em._solidPosCache = null;
+                    const reached = this.reach(from);
+                    STEPS.forEach(([dx, dy], n) => {
+                        const behind = { x: x - dx, y: y - dy };
+                        const to = { x: x + dx, y: y + dy };
+                        if (!reached.has(key(behind.x, behind.y)) || !isShove(behind, to)) return;
+                        (n === d ? layer : later).push({ ...to, from: { x, y }, d: n });
+                    });
+                }
+                layer = later;
+            }
+            return -1;
+        } finally {
+            Object.assign(stone, home);
+            this.em._solidPosCache = null;
+        }
     }
 
     pull(plan, machineId, from = this.start) {
