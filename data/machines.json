@@ -234,9 +234,9 @@
     "prizes": [{ "holds": ["weapon", "armor", "staff", "ring"], "held_by": "chest" }]
   },
   "weighted_gate": {
-    "description": "A stone has to be pushed onto the plate that works the gate.",
+    "description": "A stone has to be pushed onto the plate that works the gate, round pits and columns that can spoil it.",
     "room": { "size": [6, 150], "wall": "metal_wall" },
-    "entrance": { "kind": "plate" },
+    "entrance": { "kind": "plate", "turns": 3 },
     "prizes": [{ "holds": ["weapon", "armor", "staff", "ring"], "held_by": "chest" }]
   },
   "throwing_gate": {
@@ -557,5 +557,11 @@
       { "actor": "tall_fungus", "start": 30, "drop": 20, "near": "grass", "count": [0, 2] }
     ],
     "guardians": [{ "actor": "oculus", "near": "water" }, { "actor": "deer", "near": "grass", "count": [0, 1] }]
+  },
+  "borrowed_stone": {
+    "description": "One stone, two plates. Where it stands, it holds open the case with the key; the gate needs it moved.",
+    "room": { "size": [6, 150], "wall": "metal_wall" },
+    "entrance": { "kind": "two_plates", "turns": 2 },
+    "prizes": [{ "holds": ["weapon", "armor", "staff", "ring"], "good": true, "held_by": "locked_chest" }]
   }
 }

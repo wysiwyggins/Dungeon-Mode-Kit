@@ -20,7 +20,8 @@
 const ENTRANCE_KINDS = [
     { value: 'key', label: 'colored lock, its key elsewhere', fields: ['key_held_by', 'carried_by'] },
     { value: 'lever', label: 'gate and a lever elsewhere', fields: ['hidden'] },
-    { value: 'plate', label: 'gate and a stone to push onto a plate', fields: [] },
+    { value: 'plate', label: 'gate and a stone to push onto a plate', fields: ['turns'] },
+    { value: 'two_plates', label: 'the same, but moving the stone shuts a case', fields: ['turns'] },
     { value: 'throw_plate', label: 'gate and a plate in a pit, to throw something on', fields: [] },
     { value: 'kill', label: 'gate, opened by killing a creature elsewhere', fields: ['actor'] },
     { value: 'burn', label: 'timber to burn', fields: ['provides'] },
@@ -51,6 +52,7 @@ const HOLDERS = [
     { value: 'floor', label: 'the floor', fields: [] },
     { value: 'pedestal', label: 'a pedestal', fields: [] },
     { value: 'chest', label: 'a chest', fields: [] },
+    { value: 'locked_chest', label: 'a locked chest', fields: [] },
     { value: 'creature', label: 'a creature', fields: ['creature'] },
     { value: 'thief', label: 'a pedestal, until a thief sees the player', fields: ['creature'] },
     { value: 'cage', label: 'a shut case', fields: ['release'] },
@@ -66,6 +68,9 @@ const NEEDS_PRIZE = 'needs a prize';
 
 /** What a prize that holds no key falls back on (DEFAULT_PRIZE in engine/entity-manager/machines.js). */
 const USUAL_PRIZE = ['staff', 'ring', 'weapon', 'armor'];
+
+/** Turns when there's no `turns` (DEFAULT_PUSH_TURNS in the same file). */
+const PUSH_TURNS = { plate: 3, two_plates: 2 };
 
 /* ---- Reading the machine ---- */
 
@@ -309,6 +314,12 @@ function entranceSection(def) {
             tip: 'A creature somewhere on the floor that has the key when no machine does. None: the key lies on the floor.' }));
     } else if (kind === 'lever') {
         body.appendChild(flagRow('The lever looks like a wall', entrance, 'hidden'));
+    } else if (kind === 'plate' || kind === 'two_plates') {
+        body.appendChild(sliderRow('Turns', entrance, 'turns', { min: 0, max: 6, def: PUSH_TURNS[kind],
+            tip: 'How many times the stone has to change direction, at the least. Pits and columns are put in the way until it does, or as near as there’s room for.' }));
+        if (kind === 'two_plates') {
+            body.appendChild(el('p', { class: 'hint' }, 'The case holds the key to a prize in a locked chest. With no locked chest, it holds a staff, ring, weapon or armor.'));
+        }
     } else if (kind === 'burn' || kind === 'shatter') {
         body.appendChild(namesRow('Left out', entrance, 'provides', 'item', {
             tip: `One of these is left elsewhere on the floor. None: ${kind === 'burn' ? 'an incendiary dart or potion of incineration' : 'a scroll of shattering'}.` }));

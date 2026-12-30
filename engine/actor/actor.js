@@ -728,10 +728,14 @@ export class Actor extends Entity {
         return !this.hasAttribute('solid') && !!(this.getAttribute('held') ?? this.hasAttribute('keyed'));
     }
 
-    /** Can this press the plate it's on? Only its own stone presses a `keyed` one. */
+    /**
+     * Can this press the plate it's on? Only its own stone presses a `keyed` one: the
+     * one with the plate's machine_id, or the machine_id `keyed` names.
+     */
     isPressedBy(entity) {
-        return !this.hasAttribute('keyed')
-            || entity.getAttribute?.('machine_id') === this.getAttribute('machine_id');
+        const keyed = this.getAttribute('keyed');
+        return !keyed
+            || entity.getAttribute?.('machine_id') === (keyed === true ? this.getAttribute('machine_id') : keyed);
     }
 
     /**

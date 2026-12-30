@@ -6,10 +6,11 @@
  * such as a swamp, in machine-areas.js.
  */
 
-import { CARDINAL_DIRS, randomElement } from '../../core/util.js';
+import { ALL_DIRS, CARDINAL_DIRS, randomElement } from '../../core/util.js';
 import { Actor } from '../actor/actor.js';
 import { Item } from '../item.js';
 import { RoomLayout, tileKey } from './machine-layout.js';
+import { PushGround, layOutPushPuzzle } from './push-puzzle.js';
 
 /**
  * Ways in, by `entrance.kind`. A machine with no entrance is an open doorway.
@@ -25,14 +26,18 @@ const ENTRANCES = {
     shatter: { actor: 'statue', provides: ['scroll_of_shattering'] },
     ambush: {},
     plate: {},
+    two_plates: {},
     throw_plate: { pit: true },
     kill: {},
 };
 
-const HOLDERS = ['pedestal', 'cage', 'chest', 'creature', 'thief', 'floor'];
+const HOLDERS = ['pedestal', 'cage', 'chest', 'locked_chest', 'creature', 'thief', 'floor'];
 
 /** How far from a door, in steps, to look for the place to hide the lever that works it. */
 const HIDDEN_LEVER_REACH = 8;
+
+/** Changes of direction it takes to get a stone onto its plate, unless `turns` says. */
+const DEFAULT_PUSH_TURNS = { plate: 3, two_plates: 2 };
 
 /** A room holding the key to another, whose own key is in another, and so on. */
 const MAX_KEY_CHAIN = 3;
@@ -233,6 +238,8 @@ export const EntityManagerMachines = {
 
         this._buildObstacles(plan, ground);
         this._buildPrizes(plan, ground, heldKey);
+        // With no locked chest for its key to go to, the case has something worth taking.
+        if (plan.heldCase?.inventory.length === 0) plan.heldCase.holdItem(this._makeItem(DEFAULT_PRIZE));
         this._buildEffects(plan);
         for (const row of plan.def.guardians || []) {
             const link = plan.killId && !row.bystander ? { machine_id: plan.killId } : {};
@@ -289,6 +296,7 @@ export const EntityManagerMachines = {
             lever: () => (def.entrance.hidden ? this._hideLeverNearDoor(plan, gate, ground, link)
                 : this._placeLever(ground, link)),
             plate: () => this._placePlateAndBlock(plan, ground, link),
+            two_plates: () => this._placePlateAndBlock(plan, ground, link),
             throw_plate: () => this._placePlateInPit(plan, ground, link),
             kill: () => {
                 gate.setAttribute('unlock_conditions', ['killed:linked']);
@@ -322,7 +330,7 @@ export const EntityManagerMachines = {
 
     /** A key no other machine holds: a creature somewhere on the floor has it, or it's left lying there. */
     _leaveKey(key, plan, ground) {
-        const { carried_by: carriers } = plan.def.entrance;
+        const { carried_by: carriers } = plan.def.entrance ?? {};
         const tile = carriers && this._freeMachineTile(this._groundTiles(ground));
         const carrier = tile && this._addMachineActor(this._pickCreature(carriers, plan), tile);
         if (carrier) carrier.holdItem(key);
@@ -407,56 +415,60 @@ export const EntityManagerMachines = {
             .map(center => ({ center, tiles: around(center) }));
     },
 
-    /** A stone, and some way off a plate only that stone can press. */
+    /**
+     * A stone and a plate only that stone can press, with pits and columns in between
+     * (push-puzzle.js). It can be spoiled: a stone in a pit, or stuck, stays that way.
+     * With `two_plates` the stone starts on another plate, holding open a case that
+     * shuts as soon as it's moved. _buildPrizes puts something in the case.
+     */
     _placePlateAndBlock(plan, ground, link) {
         const map = this.engine.mapManager;
-        const route = this._pushRoute(plan, ground);
-        if (!route) return null;
-        const plate = route.at(-1);
+        const puzzle = this._layOutPush(plan, ground);
+        if (!puzzle) return null;
+        const { plate, route, pits, columns, caseTile } = puzzle;
+        map.digMachinePit(pits);
+        for (const t of columns) this._addMachineActor('column', t);
         this._addMachineActor('pressure_plate', plate, { ...link, keyed: true });
         const stone = this._addMachineActor('pushable_wall', route[0], link);
-        ground.delete(tileKey(route[0]));
-        ground.delete(tileKey(plate));
-        map.closeToSpawns(new Set(route.map(tileKey)));
-        plan.pushRoute = route;
+        if (caseTile) {
+            const held = { machine_id: `${plan.name}_case` };
+            this._addMachineActor('pressure_plate', route[0], { ...held, keyed: link.machine_id, pressed_down: true });
+            plan.heldCase = this._addMachineActor('open_pedestal', caseTile, { ...held, relocks: true });
+        }
+        for (const t of [...pits, ...columns, plate, route[0], ...[caseTile ?? []].flat()]) ground.delete(tileKey(t));
+        map.closeToSpawns(this._besideTiles([...route, ...[caseTile ?? []].flat()]));
+        plan.push = puzzle;
         return stone;
     },
 
-    /**
-     * The tiles to push a stone over, from where it starts to its plate: round one
-     * corner if there's space, or else straight. The plate is as near the door as it
-     * can be. There is room to stand behind the stone, and to walk round it at the corner.
-     * @returns {{x,y}[]|null}
-     */
-    _pushRoute({ door }, ground) {
+    _layOutPush({ door, def }, ground) {
+        const { kind, turns } = def.entrance;
         const map = this.engine.mapManager;
         const free = new Set(this._freeMachineTiles(this._groundTiles(ground)).map(tileKey));
-        const isFree = (t) => free.has(tileKey(t));
-        const from = (t, d, n) => ({ x: t.x + d.dx * n, y: t.y + d.dy * n });
         const distance = (t) => Math.abs(t.x - door.x) + Math.abs(t.y - door.y);
-        const plates = this._groundTiles(ground).filter(t => isFree(t) && distance(t) > 2)
-            .sort((a, b) => distance(a) - distance(b)).slice(0, 120);
-        const shapes = CARDINAL_DIRS.flatMap(d1 => CARDINAL_DIRS
-            .filter(d2 => d1.dx * d2.dx + d1.dy * d2.dy === 0)
-            .flatMap(d2 => [2, 3, 4].flatMap(n1 => [2, 3, 4].map(n2 => ({ d1, n1, d2, n2 })))));
-        const straight = CARDINAL_DIRS.flatMap(d1 => [6, 5, 4, 3].map(n1 => ({ d1, n1, d2: d1, n2: 0 })));
+        const plates = this._groundTiles(ground)
+            .filter(t => distance(t) > 2 && ALL_DIRS.every(d => free.has(`${t.x + d.dx},${t.y + d.dy}`)))
+            .sort((a, b) => distance(a) - distance(b));
+        // The nearest, and then some further off in case the room by the door is small.
+        const spread = Math.max(1, Math.floor(plates.length / 16));
+        return layOutPushPuzzle([...plates.slice(0, 8), ...plates.slice(8).filter((_, i) => i % spread === 0)], {
+            turns: turns ?? DEFAULT_PUSH_TURNS[kind],
+            withCase: kind === 'two_plates',
+            canDig: this.engine.hasFloorBelow(),
+            ground: new PushGround(map, {
+                isGround: (t) => ground.has(tileKey(t)),
+                isPushable: (t) => !this.getSolidActorAt(t.x, t.y)
+                    && !this.getActorsAt(t.x, t.y).some(a => a.hasAttribute('stairway')),
+                isFree: (t) => free.has(tileKey(t)),
+                isCorner: (t) => this.blocksDiagonalAt(t.x, t.y),
+            }),
+            canBlock: (tiles) => map.canBlockGround(ground, tiles),
+        });
+    },
 
-        for (const choices of [ROT.RNG.shuffle(shapes), straight]) {
-            for (const plate of plates) {
-                for (const { d1, n1, d2, n2 } of choices) {
-                    const corner = from(plate, d1, n1);
-                    const stone = from(corner, d2, n2);
-                    const route = [
-                        ...Array.from({ length: n2 }, (_, i) => from(stone, d2, -i)),
-                        ...Array.from({ length: n1 + 1 }, (_, i) => from(corner, d1, -i)),
-                    ];
-                    const standing = n2 ? [from(corner, d1, 1), from(from(corner, d1, 1), d2, 1)] : [];
-                    if (![...route, ...standing, from(stone, d2, 1)].every(isFree)) continue;
-                    if (map.canBlockGround(ground, [plate]) && map.canBlockGround(ground, [stone])) return route;
-                }
-            }
-        }
-        return null;
+    /** These tiles and the ones round them, as a set of keys. */
+    _besideTiles(tiles) {
+        return new Set(tiles.flatMap(t => [t, ...ALL_DIRS.map(d => ({ x: t.x + d.dx, y: t.y + d.dy }))]).map(tileKey));
     },
 
     /** A plate with a pit all round it, for something to be thrown on. */
@@ -518,6 +530,16 @@ export const EntityManagerMachines = {
         if (key) this._leaveOnGround(key, ground);
     },
 
+    /** A chest with a colored lock. Its key is in the case a stone holds open, or somewhere on the floor. */
+    _placeLockedChest(plan, tile, ground) {
+        const chest = this._addMachineActor('locked_chest', tile, { trap_chance: 0, drops: undefined });
+        // Chest before key, as with a locked door: the next key made takes its color.
+        const key = this._makeItem('key');
+        if (plan.heldCase && plan.heldCase.inventory.length === 0) plan.heldCase.holdItem(key);
+        else this._leaveKey(key, plan, ground);
+        return chest;
+    },
+
     /** @returns {Actor|null} What holds the item; null if it's loose on the floor */
     _placePrize(plan, prize, tile, item, ground) {
         const { def, name, layout } = plan;
@@ -525,6 +547,7 @@ export const EntityManagerMachines = {
         let holder = null;
         if (held === 'pedestal') holder = this._addMachineActor('open_pedestal', tile);
         else if (held === 'chest') holder = this._addMachineActor('wooden_chest', tile, { trap_chance: 0, drops: undefined });
+        else if (held === 'locked_chest') holder = this._placeLockedChest(plan, tile, ground);
         else if (held === 'creature') {
             holder = this._addMachineActor(this._pickCreature(prize.creature, plan), tile);
             // What a pickpocket sets on itself once it has something to run off with.
