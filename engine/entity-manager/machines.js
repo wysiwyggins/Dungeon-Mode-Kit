@@ -125,13 +125,18 @@ export const EntityManagerMachines = {
 
     /** A machine from these rows (ids, or { id, weight, min, max }) that suits this floor. */
     _pickMachine(rows, floor) {
-        return this._pickByFloor([].concat(rows ?? []).filter(row => this._canUseMachine(row.id ?? row)), floor);
+        const { machines } = this.engine.currentPrototype;
+        // A machine's own `min` and `max` hold unless the row that names it has others.
+        const suited = [].concat(rows ?? []).filter(row => this._canUseMachine(row.id ?? row))
+            .map(row => (typeof row === 'string' ? { id: row } : row))
+            .map(row => ({ min: machines[row.id].min, max: machines[row.id].max, ...row }));
+        return this._pickByFloor(suited, floor);
     },
 
     /** A weighted pick from rows that may be limited to a range of floors. */
     _pickByFloor(rows, floor) {
         const suited = rows.map(row => (typeof row === 'string' ? { id: row } : row))
-            .filter(row => floor >= (row.min ?? 1) && floor <= (row.max ?? Infinity));
+            .filter(row => floor >= (row.min ?? 1) && floor <= (row.max ?? Infinity) && row.weight !== 0);
         if (suited.length === 0) return null;
         return ROT.RNG.getWeightedValue(Object.fromEntries(suited.map(row => [row.id, row.weight ?? 1])));
     },
@@ -184,14 +189,29 @@ export const EntityManagerMachines = {
         const plan = { ...room, id, def, layout, floor, name: `machine_${rooms.length}`, keyHolder: null };
         rooms.push(plan);
 
-        const holders = def.entrance?.kind === 'key' && depth < MAX_KEY_CHAIN ? def.entrance.key_held_by : null;
-        const isRoom = (row) => !this.engine.currentPrototype.machines[row.id ?? row]?.area;
-        const holderId = holders && this._pickMachine([].concat(holders).filter(isRoom), floor);
+        const holders = def.entrance?.kind === 'key' && depth < MAX_KEY_CHAIN ? this._keyHolderRows(id) : [];
+        const holderId = this._pickMachine(holders, floor);
         if (holderId) {
             plan.keyHolder = this._planMachine(holderId, floor, rooms, depth + 1);
             if (plan.keyHolder) plan.keyHolder.isKeyHolder = true;
         }
         return plan;
+    },
+
+    /**
+     * Rows of the machines that can hold this one's key. "any" stands for every room
+     * with a `held_key` prize; rows beside it change the odds of the ones they name.
+     */
+    _keyHolderRows(id) {
+        const { machines } = this.engine.currentPrototype;
+        const listed = [].concat(machines[id].entrance.key_held_by ?? []);
+        const rows = listed.filter(row => row !== 'any');
+        if (rows.length < listed.length) {
+            const named = new Set(rows.map(row => row.id ?? row));
+            rows.push(...Object.keys(machines).filter(other => other !== id && !named.has(other)
+                && machines[other].prizes?.some(prize => prize.holds === 'held_key')));
+        }
+        return rows.filter(row => !machines[row.id ?? row]?.area);
     },
 
     /** Decide where everything in the room goes, or null if it doesn't fit. */

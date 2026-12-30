@@ -181,6 +181,8 @@ function usersOf(key) {
     const config = state.protoData['prototype.json'];
     return [
         ...Object.entries(state.mergedMachines).filter(([, def]) => names(def.entrance?.key_held_by).includes(key)).map(([id]) => `${id} (holds its key)`),
+        ...(canHoldKey(state.machine) && Object.values(state.mergedMachines).some(def => names(def.entrance?.key_held_by).includes('any'))
+            ? ['machines whose key can be in any other'] : []),
         ...Object.entries(merged('biomes.json')).filter(([, biome]) => picks(biome)).map(([id]) => `${id} (biome)`),
         ...(picks(config) ? ['this prototype'] : []),
         ...Object.entries(config.levels ?? {}).filter(([, level]) => picks(level)).map(([floor]) => `floor ${floor}`),

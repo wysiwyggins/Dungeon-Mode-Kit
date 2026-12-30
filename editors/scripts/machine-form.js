@@ -286,6 +286,14 @@ function placeSection(def) {
         wall.addEventListener('input', () => { attach(); commit(); });
         body.appendChild(wall);
     }
+    const floors = el('div', { class: 'field-row' }, labelEl('Floors', 'The first and last it suits. A level can still pick it on others by giving floors of its own.'));
+    for (const [field, placeholder] of [['min', 'first'], ['max', 'last']]) {
+        const input = el('input', { type: 'number', class: 'width-small', min: 1, value: def[field], placeholder });
+        input.addEventListener('input', () => { setOrDelete(def, field, numberOf(input)); commit(); });
+        if (field === 'max') floors.appendChild(el('span', {}, 'to'));
+        floors.appendChild(input);
+    }
+    body.appendChild(floors);
     return det;
 }
 
@@ -296,6 +304,7 @@ function entranceSection(def) {
         if (!kind) { switchOff(def, 'entrance'); return; }
         if (!def.entrance) switchOn(def, { entrance: {} });
         changeKind(def.entrance, 'kind', ENTRANCE_KINDS, kind);
+        if (kind === 'key' && !def.entrance.key_held_by && !def.entrance.carried_by) def.entrance.key_held_by = 'any';
     }, {
         blank: 'open',
         why: () => (hasSeal(def) ? 'an effect shuts the open doorway' : null),
@@ -303,9 +312,10 @@ function entranceSection(def) {
     if (!entrance) return det;
     const { kind } = entrance;
     if (kind === 'key') {
-        body.appendChild(pickRows('Key held by', entrance, 'key_held_by', 'key_machine', { always: true, addLabel: '+ Add Machine',
-            tip: 'Machines that can hold the key. One is built on the same floor.' }));
-        body.appendChild(pickRows('Or carried by', entrance, 'carried_by', 'actor', { always: true, addLabel: '+ Add Creature',
+        body.appendChild(pickRows('Key held by', entrance, 'key_held_by', 'key_machine', { always: true, addText: 'add a machine…',
+            any: { label: 'any machine that can hold one', only: 'only these machines', addText: 'change the odds of one of them…' },
+            tip: 'One of them is built on the same floor, with the key as its prize.' }));
+        body.appendChild(pickRows('Or carried by', entrance, 'carried_by', 'actor', { always: true, addText: 'add a creature…',
             tip: 'A creature somewhere on the floor that has the key when no machine does. None: the key lies on the floor.' }));
     } else if (kind === 'lever') {
         body.appendChild(flagRow('The lever looks like a wall', entrance, 'hidden'));

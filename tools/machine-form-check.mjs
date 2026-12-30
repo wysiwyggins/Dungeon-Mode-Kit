@@ -150,6 +150,40 @@ for (const [id, original] of Object.entries(library)) {
     }
 }
 
+// A weighted pick: adding, weighing and dropping one, and "any" with changed odds.
+{
+    const def = { entrance: { kind: 'key', key_held_by: 'any' }, prizes: [{ holds: 'staff' }] };
+    page.openMachine(def);
+    const expect = (what, value) => { if (!same(def.entrance.key_held_by, value)) failures.push(`key_held_by, ${what}: ${JSON.stringify(def.entrance.key_held_by)}`); };
+    const row = () => controls(n => n.className === 'names-row' || n.className === 'field-row names-row')[0];
+    const inRow = (test) => row().all().filter(test);
+    const add = (name) => {
+        const [box] = inRow(n => n.className === 'pick-add');
+        box.querySelector('input').value = name;
+        box.querySelector('button').fire('click');
+    };
+    const weigh = (value) => { const [input] = inRow(n => n.type === 'number'); input.value = value; input.fire('input'); };
+    const switchTo = (value) => { const [select] = inRow(n => n.tag === 'select'); select.value = value; select.fire('change'); };
+    expect('opened', 'any');
+    add('thief');
+    expect('one added', ['any', 'thief']);
+    add('thief');
+    expect('the same again', ['any', 'thief']);
+    weigh(0);
+    expect('never', ['any', { id: 'thief', weight: 0 }]);
+    add('crypt');
+    switchTo('only');
+    expect('only these', [{ id: 'thief', weight: 0 }, 'crypt']);
+    weigh('');
+    expect('weight cleared', ['thief', 'crypt']);
+    switchTo('any');
+    inRow(n => n.className === 'remove-btn')[0].fire('click');
+    expect('one removed', ['any', 'crypt']);
+    inRow(n => n.className === 'remove-btn')[0].fire('click');
+    page.openMachine(def);
+    if (inRow(n => n.className === 'pick-row').length) failures.push('key_held_by: rows left after removing them all');
+}
+
 // The section that picks machines for a level.
 const levels = [
     [{}, true], [{}, false], [{ machines: false }, true],

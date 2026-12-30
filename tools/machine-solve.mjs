@@ -327,8 +327,8 @@ class Game {
             if (!holder.inventory.length && !thief.canSeeTarget(hero)) fail('the thief didn\'t wait to be seen');
             this.put(plan.inside.x, plan.inside.y);
             for (let n = 0; n < 12 && holder.inventory.length; n++) await this.round();
-            // Too far off to have been seen, in a big room.
-            const near = plan.interior.filter(t => this.canStand(t.x, t.y, {}) && !em.getSolidActorAt(t.x, t.y)
+            // Too far off to have been seen, in a big room, or round a corner.
+            const near = plan.interior.filter(t => this.canStand(t.x, t.y, {}) && !em.getSolidActorAt(t.x, t.y) && thief.canSeeTarget(t)
                 && Math.max(Math.abs(t.x - tile.x), Math.abs(t.y - tile.y)) === 3);
             if (holder.inventory.length && near.length) this.put(near[0].x, near[0].y);
             for (let n = 0; n < 12 && holder.inventory.length; n++) await this.round();

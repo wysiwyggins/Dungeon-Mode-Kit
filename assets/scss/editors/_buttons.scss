@@ -55,6 +55,11 @@ body.editor {
         @include button($button-danger, $button-danger, none, $button-danger, $button-hover-text);
         padding: 0 $space-small;
     }
+    .pick-floors {   // a weighted pick's floor limits, folded up
+        @include button($button-muted, transparent, none);
+        font-size: $font-size-small;
+        padding: 0 $space-small;
+    }
     .capability-chip {   // item editor's "+ Launcher" chips
         @include button($button-muted, $button-muted, none, $button-muted, $button-hover-text);
         font-size: $font-size-small;

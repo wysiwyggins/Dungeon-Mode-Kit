@@ -152,5 +152,8 @@ const RefFields = (() => {
         update();
     }
 
-    return { define, attach, attachAll, refresh, update, keysOf, actorStateKeysOf, valuesInUse, variablesIn };
+    /** Is this a name the source has? Free-text sources take anything. */
+    const knows = (name, value) => sources[name]?.kind !== 'ref' || sources[name].names().includes(value);
+
+    return { knows, define, attach, attachAll, refresh, update, keysOf, actorStateKeysOf, valuesInUse, variablesIn };
 })();

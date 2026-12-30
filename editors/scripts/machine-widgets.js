@@ -77,46 +77,112 @@ function namesRow(label, obj, key, ref, opts = {}) {
     return el('div', { class: 'field-row names-row' }, labelEl(label, opts.tip), list);
 }
 
+const ANY = 'any';
+
+/** "floors 3–8", or whatever its limits come to. */
+function floorsText({ min, max }) {
+    if (min === undefined && max === undefined) return 'any floor';
+    if (max === undefined) return `floor ${min} on`;
+    return min === undefined ? `to floor ${max}` : min === max ? `floor ${min}` : `floors ${min}–${max}`;
+}
+
 /**
- * A weighted pick: rows of { id, weight, min, max }, min and max being floors. A row
- * with only a name is stored as the name, and a single one of those by itself.
- * opts: tip, addLabel, always (always store a list), onChange (after names change)
+ * A weighted pick: rows of { id, weight, min, max }, min and max being floors. Only
+ * what's been picked is listed, and more are added by name at the bottom. A row with
+ * only a name is stored as the name, and a single one of those by itself.
+ * opts: tip, addText (prompt in the add box), always (always store a list), onChange
+ * (after a row comes or goes), any ({ label, only, addText }: offer "any", which rows
+ * then only change the odds of)
  */
 function pickRows(label, obj, key, ref, opts = {}) {
     const isList = opts.always || Array.isArray(obj[key]);
-    const rows = [].concat(obj[key] ?? []).map(row => (typeof row === 'string' ? { id: row } : { ...row }));
+    const stored = [].concat(obj[key] ?? []);
+    let isAny = !!opts.any && stored.includes(ANY);
+    const rows = stored.filter(row => !isAny || row !== ANY).map(row => (typeof row === 'string' ? { id: row } : { ...row }));
     // One written as { id } stays that way.
-    const written = new Set(rows.filter((_, i) => typeof [].concat(obj[key])[i] === 'object'));
-    const list = el('div', { class: 'dynamic-list' });
+    const written = new Set(rows.filter(row => stored.some(from => typeof from === 'object' && from.id === row.id)));
+    const openFloors = new Set();
+    const list = el('div', { class: 'pick-list' });
+
     const write = () => {
-        const kept = rows.filter(row => row.id).map(row => (Object.keys(row).length === 1 && !written.has(row) ? row.id : row));
-        setOrDelete(obj, key, kept.length === 1 && !isList ? kept[0] : kept);
+        const kept = rows.map(row => (Object.keys(row).length === 1 && !written.has(row) ? row.id : row));
+        if (isAny) obj[key] = kept.length || Array.isArray(obj[key]) ? [ANY, ...kept] : ANY;
+        else setOrDelete(obj, key, kept.length === 1 && !isList ? kept[0] : kept);
         commit();
     };
-    const number = (row, field, name, title) => {
-        const input = el('input', { type: 'number', class: 'width-small', min: field === 'weight' ? 0 : 1,
-            value: row[field], placeholder: name, title });
-        input.addEventListener('input', () => { setOrDelete(row, field, numberOf(input)); write(); });
+    const number = (row, field, placeholder, title, after = () => {}) => {
+        const input = el('input', { type: 'number', min: field === 'weight' ? 0 : 1, value: row[field], placeholder, title });
+        input.addEventListener('input', () => { setOrDelete(row, field, numberOf(input)); write(); after(); });
         return input;
     };
-    const redraw = () => {
-        const isAlone = rows.length < 2;
-        list.replaceChildren(...rows.map((row, i) => {
-            const input = el('input', { type: 'text', value: row.id });
-            input.addEventListener('input', () => { row.id = input.value.trim(); write(); });
-            input.addEventListener('change', () => opts.onChange?.());
-            const line = el('div', { class: 'list-item' }, input,
-                // One choice has nothing to be weighed against.
-                isAlone && row.weight === undefined ? null : number(row, 'weight', 'weight', 'How likely, against the others. Blank: 1.'),
-                number(row, 'min', 'from', 'First floor it can be picked on. Blank: any.'),
-                number(row, 'max', 'to', 'Last floor it can be picked on. Blank: any.'),
-                removeButton(() => { rows.splice(i, 1); write(); redraw(); opts.onChange?.(); }));
-            RefFields.attach(input, ref);
-            return line;
-        }), el('button', { type: 'button', class: 'add-btn', onclick: () => { rows.push({ id: '' }); redraw(); } }, opts.addLabel ?? '+ Add'));
+
+    let shares = [];
+    const drawShares = () => {
+        const total = rows.reduce((sum, row) => sum + (row.weight ?? 1), 0);
+        rows.forEach((row, i) => {
+            const share = total ? Math.round((row.weight ?? 1) / total * 100) : 0;
+            shares[i].textContent = isAny ? (row.weight === 0 ? 'never' : '') : `${share}%`;
+        });
     };
+    const floorsPart = (row) => {
+        if (!openFloors.has(row)) {
+            return el('button', { type: 'button', class: 'pick-floors', title: 'Limit it to some floors',
+                onclick: () => { openFloors.add(row); redraw(); } }, floorsText(row));
+        }
+        return el('span', { class: 'pick-limits' }, 'floors',
+            number(row, 'min', 'first', 'First floor it can be picked on. Blank: any.'), 'to',
+            number(row, 'max', 'last', 'Last floor it can be picked on. Blank: any.'));
+    };
+    const redraw = () => {
+        shares = rows.map(() => el('span', { class: 'pick-share', title: 'Its share of the odds, on floors where everything here can be picked' }));
+        // One choice has nothing to be weighed against.
+        const isWeighed = (row) => isAny || rows.length > 1 || row.weight !== undefined;
+        list.replaceChildren(...rows.map((row, i) => {
+            const isKnown = RefFields.knows(ref, row.id);
+            return el('div', { class: 'pick-row' },
+                el('span', { class: `pick-name${isKnown ? '' : ' warning'}`, title: isKnown ? row.id : 'Nothing has this name' }, isKnown ? row.id : `${row.id} (unknown)`),
+                isWeighed(row) ? el('label', { class: 'pick-weight' }, 'weight',
+                    number(row, 'weight', '1', isAny ? 'How likely, against the others at 1. 0: never.' : 'How likely, against the others. Blank: 1.', drawShares)) : null,
+                isWeighed(row) ? shares[i] : null,
+                floorsPart(row),
+                removeButton(() => { rows.splice(i, 1); write(); redraw(); opts.onChange?.(); }));
+        }));
+        list.hidden = rows.length === 0;
+        drawShares();
+    };
+
+    const input = el('input', { type: 'text' });
+    const add = () => {
+        const id = input.value.trim();
+        if (!id) return;
+        input.value = '';
+        RefFields.update();   // or its warning about what was typed stays
+        // Picking one that's here already changes nothing.
+        if (rows.some(row => row.id === id)) return;
+        rows.push({ id });
+        write();
+        redraw();
+        opts.onChange?.();
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    // Clicking a suggestion fires `input` with no typing behind it.
+    input.addEventListener('input', (e) => {
+        if ((!e.inputType || e.inputType === 'insertReplacementText') && RefFields.knows(ref, input.value.trim())) add();
+    });
+    const adder = el('div', { class: 'pick-add' }, input,
+        el('button', { type: 'button', class: 'add-btn', onclick: add }, '+ Add'));
+    RefFields.attach(input, ref);
+    const prompt = () => { input.placeholder = (isAny ? opts.any.addText : opts.addText) ?? 'add one by name…'; };
+
+    let mode = null;
+    if (opts.any) {
+        mode = el('select', {}, el('option', { value: 'any' }, opts.any.label), el('option', { value: 'only' }, opts.any.only));
+        mode.value = isAny ? 'any' : 'only';
+        mode.addEventListener('change', () => { isAny = mode.value === 'any'; write(); prompt(); redraw(); });
+    }
+    prompt();
     redraw();
-    return el('div', { class: 'field-row names-row' }, labelEl(label, opts.tip), list);
+    return el('div', { class: 'field-row names-row' }, el('div', { class: 'pick-head' }, labelEl(label, opts.tip), mode), list, adder);
 }
 
 /* ---- The Machines section of a prototype, biome or floor ---- */
@@ -199,7 +265,7 @@ function sectionMachines(obj, inherits) {
         };
         drawCatchUp();
         card.append(catchUp,
-            pickRows('Pick from', block, 'from', 'machine', { always: true, addLabel: '+ Add Machine', onChange: drawCatchUp }));
+            pickRows('Pick from', block, 'from', 'machine', { always: true, addText: 'add a machine…', onChange: drawCatchUp }));
         if (obj.machines === undefined) {
             const store = () => { setMachineBlocks(obj, blocks); commit(); };
             card.addEventListener('input', store);

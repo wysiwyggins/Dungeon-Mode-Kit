@@ -42,7 +42,7 @@ Room machines need a map with rooms, so they work with the `dungeon`, `digger` a
 "locked_vault": {
   "description": "A chest in a sealed room, behind a colored lock.",
   "room": { "size": [4, 150], "wall": "metal_wall" },
-  "entrance": { "kind": "key", "carried_by": "goblin" },
+  "entrance": { "kind": "key", "key_held_by": "any", "carried_by": "goblin" },
   "prizes": [{ "holds": ["weapon", "staff"], "held_by": "chest" }],
   "guardians": [{ "actor": "skeleton", "count": [1, 2] }]
 }
@@ -50,6 +50,7 @@ Room machines need a map with rooms, so they work with the `dungeon`, `digger` a
 
 Everything here but `room` is optional. A machine with an entrance is a vault. One without is an open room with a catch.
 
+- **`min`** and **`max`** are the first and last floors it suits. A row in `from` or `key_held_by` with its own `min` or `max` goes by those instead.
 - **`room`** is the size of room to look for, in floor tiles, and the actor its walls turn into. Without `wall` they stay as they are, so the player may be able to dig in.
 - **`entrance`** is what's in the doorway (see below). With no entrance the doorway is open.
 - **`prizes`** are what's inside. `holds` lists item ids or [types](TYPES.md), and one is picked for each prize. `count` repeats a prize. `good` rolls again until the item isn't cursed and has an enchantment if it can.
@@ -78,7 +79,7 @@ Wherever a machine names a creature, it can be one id or a list of rows with `we
 
 ### Keys held by other machines
 
-`"key_held_by"` on a `key` entrance lists machines that can hold the key. One of them is built on the same floor, and the key is its prize. That machine can need a key of its own, up to three rooms deep. If there's no room for one, or the entrance names none, a creature from `"carried_by"` has the key somewhere on the floor. Without that the key is left lying out.
+`"key_held_by"` on a `key` entrance says which machines can hold the key: `"any"` for every one that can, or a list. In a list, `"any"` beside other rows leaves everything possible and changes the odds of the ones named, so `["any", { "id": "thief", "weight": 3 }]` makes a thief likelier, and a weight of 0 rules it out. One of them is built on the same floor, and the key is its prize. That machine can need a key of its own, up to three rooms deep. If there's no room for one, or the entrance names none, a creature from `"carried_by"` has the key somewhere on the floor. Without that the key is left lying out.
 
 A machine that can hold a key has a prize with `"holds": "held_key"`. It can also be used by itself, and then it holds something from the prize's `otherwise` list, or a staff, ring, weapon or armor. In a `take_one` room the key is one of the choices.
 

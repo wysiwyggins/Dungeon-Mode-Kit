@@ -25,11 +25,7 @@
     "room": { "size": [20, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -51,11 +47,7 @@
     "room": { "size": [16, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -71,11 +63,7 @@
     "room": { "size": [16, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -91,11 +79,7 @@
     "room": { "size": [16, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -111,11 +95,7 @@
     "room": { "size": [12, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -130,11 +110,7 @@
     "room": { "size": [12, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -149,11 +125,7 @@
     "room": { "size": [6, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -168,11 +140,7 @@
     "room": { "size": [6, 150], "wall": "metal_wall" },
     "entrance": {
       "kind": "key",
-      "key_held_by": ["secret_closet", "throwing_cage", "rat_trap", "barricaded_prize", "flood_room", "fire_trap_room",
-        "thief", "collapsing_room", "pit_traps", "chasm_room", "lava_moat", "gas_trap", "burning_grass",
-        "statuary", "swarm_in_the_walls", "crypt", "boss_lair", "nested_choice", "lava_causeway", "winding_ledge",
-        { "id": "gas_explosion", "min": 4 }, { "id": "guardian_gauntlet", "min": 5 },
-        { "id": "haunted_room", "min": 8 }, { "id": "turret_ambush", "min": 9 }],
+      "key_held_by": "any",
       "carried_by": [
         { "id": "goblin", "max": 5 },
         { "id": "bear", "min": 3, "max": 8 },
@@ -355,6 +323,7 @@
   },
   "spider_chasm": {
     "description": "A spider beside the prize spins webs across the pit, and they can be climbed.",
+    "min": 6,
     "room": { "size": [40, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "obstacle": { "kind": "moat", "actor": "pit", "provides": "levitation_potion" },
@@ -370,6 +339,7 @@
   },
   "catwalk": {
     "description": "A rope bridge over a pit, in range of turrets.",
+    "min": 9,
     "room": { "size": [45, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "obstacle": { "kind": "moat", "actor": "pit", "bridged": true },
@@ -386,6 +356,7 @@
   },
   "gas_explosion": {
     "description": "Taking the prize fills the room with marsh gas, and a flame is on its way.",
+    "min": 4,
     "room": { "size": [35, 150] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "on_take": [
@@ -412,6 +383,7 @@
   },
   "guardian_gauntlet": {
     "description": "Guardians that nothing can hurt move only while the player stands on their glyphs.",
+    "min": 5,
     "room": { "size": [45, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "guardians": [{ "actor": "guardian", "count": [1, 2] }],
@@ -446,6 +418,7 @@
   },
   "haunted_room": {
     "description": "Taking the prize calls up the dead.",
+    "min": 8,
     "room": { "size": [30, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "on_take": [{
@@ -456,6 +429,7 @@
   },
   "turret_ambush": {
     "description": "Taking the prize uncovers turrets in the walls.",
+    "min": 9,
     "room": { "size": [30, 180] },
     "prizes": [{ "holds": "held_key", "good": true }],
     "on_take": [{ "do": "release", "actor": "turret", "from": "wall", "count": [2, 4], "message": "Panels slide open in the walls!" }]

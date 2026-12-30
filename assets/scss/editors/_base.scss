@@ -211,6 +211,41 @@ body.editor {
         flex-direction: column;     // the rows need the full width
         align-items: stretch;
         .list-item input { min-width: 0; }
+
+        // A weighted pick (pickRows in scripts/machine-widgets.js): a compact row for each
+        // thing picked, side by side where there's space, and a box to add another.
+        .pick-head { @include row; select { flex: 1; min-width: 0; } }
+        .pick-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: $space-small;
+            &[hidden] { display: none; }
+        }
+        .pick-row {
+            @include row;
+            @include nested-box(var(--field));
+            padding: $space-small $space;
+            .pick-name { @include ellipsis; flex: 1; min-width: 0; }
+            input[type="number"] { width: 52px; min-width: 52px; background: var(--nested); }
+            .remove-btn { padding: 0 $space-small; }
+        }
+        .pick-weight, .pick-limits {
+            @include row($space-small);
+            @include note;
+            flex: none;
+            width: auto;
+            min-width: 0;
+        }
+        .pick-share { @include note; flex: none; min-width: 34px; text-align: right; }
+        .pick-add {
+            @include row;
+            input { flex: 1; min-width: 0; }
+            .add-btn { margin-top: 0; flex: none; }
+        }
+    }
+    .pattern-box .names-row .pick-row {   // a card is already the field color
+        background: var(--nested);
+        input[type="number"] { background: var(--field); }
     }
 
     // Typed attributes (actor & item editors): two columns of compact fields,

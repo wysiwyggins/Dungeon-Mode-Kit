@@ -423,7 +423,7 @@
           { "id": "guarded_cage" },
           { "id": "choice_room", "weight": 2 },
           { "id": "reliquary" },
-          { "id": "haunted_room", "weight": 2, "min": 8 },
+          { "id": "haunted_room", "weight": 2 },
           { "id": "shrine" }
         ]
       },
